@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Shanwen Wang, Hanliu Jiang
 -/
 
-import Mathlib.NumberTheory.Padics.PSAC2
+import PadicFunctionalAnalysis.PSAC2
 import Mathlib.RingTheory.Kaehler.Basic
 
 
@@ -107,7 +107,7 @@ p_sequence_coeff (p:=p) a.1.1 f* p_sequence_coeff (p:=p) a.1.2 g =
   refine helper3 _  _ ?_
   unfold CauSeq.LimZero
   simp only [gt_iff_lt, ge_iff_le, sub_apply, const_apply]
-  
+
 
 
 

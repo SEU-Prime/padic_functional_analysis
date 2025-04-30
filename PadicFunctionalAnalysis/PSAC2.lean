@@ -3,7 +3,7 @@ Copyright (c) 2025 Hanliu Jiang. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Shanwen Wang, Hanliu Jiang
 -/
-import Mathlib.NumberTheory.Padics.PSAC
+import PadicFunctionalAnalysis.PSAC
 
 set_option maxHeartbeats 10000000000000
 set_option synthInstance.maxHeartbeats 10000000000000

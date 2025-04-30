@@ -63,7 +63,7 @@ noncomputable def Amice_iso_1 (b: ℕ→ ℤ_[p]):C(ℤ_[p],ℤ_[p]) →L[ℤ_[p
   map_add' x y:= by
         simp
         ring_nf
-        refine tsum_add (HasSum.summable (dns  b x)) (HasSum.summable (dns  b y))
+        refine Summable.tsum_add (HasSum.summable (dns  b x)) (HasSum.summable (dns  b y))
   map_smul' x u:= by
     simp_all
     ring_nf
@@ -84,7 +84,7 @@ noncomputable def Amice_iso_1 (b: ℕ→ ℤ_[p]):C(ℤ_[p],ℤ_[p]) →L[ℤ_[p
        constructor
        · exact _root_.div_pos es (zero_lt_two)
        · intro x' sx'
-         rw[Eq.symm (tsum_sub (HasSum.summable (dns  b x')) (HasSum.summable (dns  b g)))]
+         rw[Eq.symm (Summable.tsum_sub (HasSum.summable (dns  b x')) (HasSum.summable (dns  b g)))]
          refine lt_of_le_of_lt (IsUltrametricDist.norm_tsum_le_of_forall_le_of_nonneg
           (le_of_lt  (_root_.div_pos es  (zero_lt_two))) ?_) ( div_two_lt_of_pos es)
          intro i

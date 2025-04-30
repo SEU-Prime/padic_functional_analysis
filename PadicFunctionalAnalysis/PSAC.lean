@@ -3,14 +3,14 @@ Copyright (c) 2025 Hanliu Jiang. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Shanwen Wang, Hanliu Jiang
 -/
-import Mathlib.NumberTheory.Padics.AmiceTrans
+import PadicFunctionalAnalysis.AmiceTrans
 import Mathlib.RingTheory.PowerSeries.Basic
 import Mathlib.RingTheory.LaurentSeries
 import Mathlib.RingTheory.AdicCompletion.Functoriality
 import Mathlib.Algebra.Exact
-import Mathlib.Topology.ContinuousMap.ZeroAtBot
-import Mathlib.Analysis.Normed.Ring.Lemmas2
-import Mathlib.RingTheory.AdicCompletion.Lemma
+import PadicFunctionalAnalysis.ZeroAtBot
+import PadicFunctionalAnalysis.Lemmas2
+import PadicFunctionalAnalysis.Lemma
 import Mathlib.RingTheory.AdicCompletion.Algebra
 
 set_option maxHeartbeats 10000000000000
