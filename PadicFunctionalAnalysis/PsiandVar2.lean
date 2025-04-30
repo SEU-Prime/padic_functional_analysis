@@ -6,8 +6,8 @@ Authors: Shanwen Wang, Hanliu Jiang
 
 
 
-import Mathlib.NumberTheory.Padics.PSAC3
-import Mathlib.NumberTheory.Padics.PsiandVar
+import PadicFunctionalAnalysis.PSAC3
+import PadicFunctionalAnalysis.PsiandVar
 
 open Finset IsUltrametricDist NNReal Filter  CauSeq  zero_atBot KaehlerDifferential
 open scoped fwdDiff ZeroAtInfty Topology  LaurentSeries PowerSeries

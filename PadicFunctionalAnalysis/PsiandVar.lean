@@ -65,7 +65,7 @@ noncomputable def action (c:ℤ_[p]):(C(ℤ_[p],ℤ_[p]) →L[ℤ_[p]]  ℤ_[p])
   map_smul' a b :=by
      ext c
      simp
-#check  MeasureTheory.integral_integral_swap_of_hasCompactSupport
+
 
 noncomputable def ϕ :(C(ℤ_[p],ℤ_[p]) →L[ℤ_[p]]  ℤ_[p] ) →ₗ[ℤ_[p]]
 (C(ℤ_[p],ℤ_[p]) →L[ℤ_[p]]  ℤ_[p] ) := (action p)
@@ -106,7 +106,8 @@ lemma div_p (b:ℤ_[p])(sh:b∈ (Clopen_set_padic_nonunit)) :  ‖b.1 / ↑p‖ 
   simp
   simp at this
   have:=mul_le_mul_of_nonneg_right this (Nat.cast_nonneg' p)
-  simp at this
+  rw[ inv_mul_cancel₀ (Ne.symm (NeZero.ne' (p:ℝ)))] at this
+
   exact this
 
 

@@ -1,7 +1,7 @@
-import Mathlib.NumberTheory.Padics.PSAC3
+import PadicFunctionalAnalysis.PSAC3
 import Mathlib.Analysis.Normed.Ring.Units
 import Mathlib.Analysis.Normed.Group.Ultra
-import Mathlib.MeasureTheory.Integral.Prod
+ 
 open Filter
 variable {p : ℕ} [hp : Fact p.Prime]
 set_option maxHeartbeats 0
