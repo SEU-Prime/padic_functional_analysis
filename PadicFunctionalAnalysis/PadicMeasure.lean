@@ -1,19 +1,15 @@
-import PadicFunctionalAnalysis.PSAC3
+import PadicFunctionalAnalysis.PadicLim
 import Mathlib.Analysis.Normed.Ring.Units
 import Mathlib.Analysis.Normed.Group.Ultra
- 
+
 open Filter
 variable {p : ℕ} [hp : Fact p.Prime]
-set_option maxHeartbeats 0
-namespace PadicInt
 
-noncomputable def Convolution :(C(ℤ_[p],ℤ_[p]) →L[ℤ_[p]]  ℤ_[p] ) →
-(C(ℤ_[p],ℤ_[p]) →L[ℤ_[p]]  ℤ_[p] )→ (C(ℤ_[p],ℤ_[p]) →L[ℤ_[p]]  ℤ_[p] )
-| μ_1 ,μ_2 => {
-    toFun g:=μ_2 {
-       toFun b:= μ_1 ⟨(g)∘(fun( x :ℤ_[p])=> x+b),Continuous.comp g.2 (continuous_add_right b)⟩
-       continuous_toFun :=by
-         refine Continuous.comp' μ_1.2 ?_
+
+namespace PadicInt
+lemma help7 (μ :(C(ℤ_[p],ℤ_[p]) →L[ℤ_[p]]  ℤ_[p] ) ) (g :C(ℤ_[p],ℤ_[p])) :Continuous
+fun b=> μ ⟨g∘(fun( x :ℤ_[p])=> x+b),Continuous.comp g.2 (continuous_add_right b)⟩ :=by
+         refine Continuous.comp' μ.2 ?_
          rw[continuous_iff_continuousAt]
          intro x
          unfold ContinuousAt
@@ -32,7 +28,12 @@ noncomputable def Convolution :(C(ℤ_[p],ℤ_[p]) →L[ℤ_[p]]  ℤ_[p] ) →
              rw[add_sub_add_left_eq_sub]
              exact fs
            exact hsw this
-           }
+
+noncomputable def Convolution :(C(ℤ_[p],ℤ_[p]) →L[ℤ_[p]]  ℤ_[p] ) →
+(C(ℤ_[p],ℤ_[p]) →L[ℤ_[p]]  ℤ_[p] )→ (C(ℤ_[p],ℤ_[p]) →L[ℤ_[p]]  ℤ_[p] )
+| μ_1 ,μ_2 => {
+    toFun g:=μ_2 ⟨fun b=> μ_1 ⟨(g)∘(fun( x :ℤ_[p])=> x+b),Continuous.comp g.2 (continuous_add_right b)⟩,
+     help7 μ_1 g⟩
 
 --这些括号可能可以修剪更加简单
     map_add' x y:=by
@@ -86,10 +87,24 @@ noncomputable def Convolution :(C(ℤ_[p],ℤ_[p]) →L[ℤ_[p]]  ℤ_[p] ) →
   }
 
 variable {μ_1 μ_2 μ_3 : (C(ℤ_[p],ℤ_[p]) →L[ℤ_[p]]  ℤ_[p] )}
-lemma hle1 :  Convolution μ_1 μ_2 =   Convolution μ_2 μ_1 :=by
+
+lemma Convolution_Comm :  Convolution μ_1 μ_2 =   Convolution μ_2 μ_1 :=by
  unfold Convolution
  ext f
- simp only [ContinuousLinearMap.coe_mk', LinearMap.coe_mk, AddHom.coe_mk]
+ have l1:=Riemann_Sum (μ_2)  ⟨fun b=> μ_1 ⟨(f)∘(fun( x :ℤ_[p])=> x+b),Continuous.comp f.2 (continuous_add_right b)⟩,
+     help7 μ_1 f⟩
+ have l2:=Riemann_Sum (μ_1)  ⟨fun b=> μ_2 ⟨(f)∘(fun( x :ℤ_[p])=> x+b),Continuous.comp f.2 (continuous_add_right b)⟩,
+     help7 μ_2 f⟩
+ have l3 (n:ℕ)(x_1:Fin (p^n)):=
+ Riemann_Sum (μ_1)  ⟨(f)∘(fun( x :ℤ_[p])=> x+x_1),Continuous.comp f.2 (continuous_add_right (x_1:ℤ_[p]))⟩
+ have l4 (n:ℕ)(x_2:Fin (p^n)):=
+ Riemann_Sum (μ_2)  ⟨(f)∘(fun( x :ℤ_[p])=> x+x_2),Continuous.comp f.2 (continuous_add_right (x_2:ℤ_[p]))⟩
+ simp_all
+ rw[NormedAddCommGroup.tendsto_atTop] at l1 l2
+ 
+
+
+
 
  sorry
 
