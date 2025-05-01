@@ -131,22 +131,8 @@ noncomputable abbrev p_adic_cover (n :ℕ )(a :ℕ):C(ℤ_[p],ℤ_[p]) :=
 ⟨Set.indicator (padicBasis (p:=p) n a) 1,
 IsClopen.continuous_indicator (IsClopen n a) continuous_one⟩
 
-lemma Riemann_Sum (μ :(C(ℤ_[p],ℤ_[p]) →L[ℤ_[p]] ℤ_[p] ))(f:C(ℤ_[p],ℤ_[p]) ) :
-Tendsto (fun n :ℕ  ↦ ∑ (i: Fin (p^n) ) ,f i * (restriction ⟨padicBasis (p:=p) n i,IsClopen n i ⟩ μ 1) )
-(atTop) (nhds (μ f)) :=by
-   rw[NormedAddCommGroup.tendsto_atTop]
-   intro ε hε
-   have:=Continuous.tendsto' μ.2 0 0 (ContinuousLinearMap.map_zero μ)
-   rw[NormedAddCommGroup.tendsto_nhds_nhds] at this
-   simp at this
-   choose h1 sh use using (this  ε hε)
-   choose e se hsw using (ContinuousMap.uniform_continuity f h1 sh)
-   obtain ⟨ms, hm⟩ := exists_pow_neg_lt p se
-   use ms
-   intro n snm
-   have : μ f =  ∑ (i: Fin (p^n) ) , μ ((p_adic_cover (p:=p) n i )•  f):=by
-     rw[← map_sum]
-     refine DFunLike.congr rfl ?_
+lemma help41 (n:ℕ )(f:C(ℤ_[p],ℤ_[p]) ) :
+ f =  ∑ (i: Fin (p^n) ) , ((p_adic_cover (p:=p) n i )•  f):=by
      ext m
      simp
      have l1 (i:Fin (p^n)) : (padicBasis n i).indicator (1:ℤ_[p] → ℤ_[p]) m = if i =⟨(m.appr n),appr_lt m n⟩ then 1
@@ -179,8 +165,12 @@ Tendsto (fun n :ℕ  ↦ ∑ (i: Fin (p^n) ) ,f i * (restriction ⟨padicBasis (
      rw[Fintype.sum_ite_eq' _ fun j ↦ 1] at flk
      simp only [mul_one] at flk
      exact id (Eq.symm flk)
-   rw[this]
-   have:∑ (i: Fin (p^n) ), f i * (restriction ⟨padicBasis (p:=p) n i,IsClopen n i ⟩ μ) 1 -
+lemma help4 (n:ℕ )(μ :(C(ℤ_[p],ℤ_[p]) →L[ℤ_[p]] ℤ_[p] ))(f:C(ℤ_[p],ℤ_[p]) ) :
+ μ f =  ∑ (i: Fin (p^n) ) , μ ((p_adic_cover (p:=p) n i )•  f):=by
+      rw[← map_sum]
+      refine DFunLike.congr rfl ?_
+      exact help41 n f
+lemma help5 (n:ℕ )(μ :(C(ℤ_[p],ℤ_[p]) →L[ℤ_[p]] ℤ_[p] ))(f:C(ℤ_[p],ℤ_[p]) ):∑ (i: Fin (p^n) ), f i * (restriction ⟨padicBasis (p:=p) n i,IsClopen n i ⟩ μ) 1 -
      ∑ (i: Fin (p^n) ), μ (p_adic_cover (p:=p) n i • f) = ∑ (i: Fin (p^n) ), μ (
         f i • p_adic_cover (p:=p) n i -p_adic_cover (p:=p) n i •f) :=by
        refine sub_eq_of_eq_add ?_
@@ -190,7 +180,20 @@ Tendsto (fun n :ℕ  ↦ ∑ (i: Fin (p^n) ) ,f i * (restriction ⟨padicBasis (
        unfold p_adic_cover restriction Mul_measure_by_continuous_function
        simp only [TopologicalSpace.Clopens.coe_mk, smul_eq_mul, ContinuousLinearMap.coe_mk',
          LinearMap.coe_mk, AddHom.coe_mk, one_mul, map_sub, map_smul, sub_add_cancel]
-   rw[this,Eq.symm (Finset.sum_range fun i ↦ μ (f ↑i • p_adic_cover n i - p_adic_cover n i • f))]
+lemma Riemann_Sum (μ :(C(ℤ_[p],ℤ_[p]) →L[ℤ_[p]] ℤ_[p] ))(f:C(ℤ_[p],ℤ_[p]) ) :
+Tendsto (fun n :ℕ  ↦ ∑ (i: Fin (p^n) ) ,f i * (restriction ⟨padicBasis (p:=p) n i,IsClopen n i ⟩ μ 1) )
+(atTop) (nhds (μ f)) :=by
+   rw[NormedAddCommGroup.tendsto_atTop]
+   intro ε hε
+   have:=Continuous.tendsto' μ.2 0 0 (ContinuousLinearMap.map_zero μ)
+   rw[NormedAddCommGroup.tendsto_nhds_nhds] at this
+   simp at this
+   choose h1 sh use using (this  ε hε)
+   choose e se hsw using (ContinuousMap.uniform_continuity f h1 sh)
+   obtain ⟨ms, hm⟩ := exists_pow_neg_lt p se
+   use ms
+   intro n snm
+   rw[help4,help5,Eq.symm (Finset.sum_range fun i ↦ μ (f ↑i • p_adic_cover n i - p_adic_cover n i • f))]
    refine help3 (p:=p) (Aesop.range_nonempty (Ne.symm (NeZero.ne' (p ^ n)))) ?_
    intro m fm
    refine use _ ?_
