@@ -6,6 +6,7 @@ Authors: Shanwen Wang, Hanliu Jiang
 import Mathlib.Topology.Algebra.InfiniteSum.Module
 import Mathlib.NumberTheory.Padics.MahlerBasis
 import Mathlib.RingTheory.PowerSeries.Basic
+import PadicFunctionalAnalysis.PadicMeasure
 /-!
 # The Amice Transform of p-adic measure
 
@@ -191,19 +192,68 @@ noncomputable def Amice_iso :(C(ℤ_[p],ℤ_[p]) →L[ℤ_[p]]  ℤ_[p] ) ≃ₗ
           exact rfl
         rw[this,sh b b]
         simp
-noncomputable def Amice_iso_2:( C(ℤ_[p],ℤ_[p])→L[ℤ_[p]] ℤ_[p])
- ≃ₗ[ℤ_[p]] ℤ_[p]⟦X⟧ where
+lemma Amice_Mul (μ_1 μ_2 :(C(ℤ_[p],ℤ_[p])→L[ℤ_[p]] ℤ_[p])):PowerSeries.mk (Amice_iso μ_1)*
+PowerSeries.mk (Amice_iso μ_2) = PowerSeries.mk (Amice_iso (Convolution  μ_1 μ_2)) :=by
+  ext  n
+  rw[coeff_mul ]
+  unfold Amice_iso
+  unfold Convolution
+  simp only [LinearEquiv.coe_mk, coeff_mk, ContinuousLinearMap.coe_mk', LinearMap.coe_mk,
+    AddHom.coe_mk,←smul_eq_mul,← ContinuousLinearMap.map_smul_of_tower,← map_sum]
+  refine DFunLike.congr rfl ?_
+  ext s
+  simp only [ContinuousMap.coe_sum, ContinuousMap.coe_smul, sum_apply, Pi.smul_apply, smul_eq_mul,
+    ContinuousMap.coe_mk]
+  simp[ mul_comm (μ_1 (mahler (p:=p) _)) ((mahler _) s)]
+  simp only [←smul_eq_mul,← ContinuousLinearMap.map_smul_of_tower,← map_sum]
+  refine DFunLike.congr rfl ?_
+  ext t
+  unfold mahler
+  simp only [ContinuousMap.coe_mk, ContinuousMap.coe_sum, ContinuousMap.coe_smul, sum_apply,
+    Pi.smul_apply, smul_eq_mul, Function.comp_apply]
+  rw[Ring.add_choose_eq n (Commute.all t s)]
+  simp only[mul_comm]
+
+
+lemma Amice_commutes' (a :ℤ_[p]) : PowerSeries.mk (Amice_iso (p:=p)
+ ((algebraMap ℤ_[p] (C(ℤ_[p], ℤ_[p]) →L[ℤ_[p]] ℤ_[p])) a))=((C ℤ_[p]) a) :=by
+  have :((algebraMap ℤ_[p] (C(ℤ_[p], ℤ_[p]) →L[ℤ_[p]] ℤ_[p])) a) = a• (Measure_One (p:=p))
+   :=rfl
+  rw[this]
+  unfold Amice_iso Measure_One
+  simp only [map_smul, LinearEquiv.coe_mk, ContinuousLinearMap.coe_mk', LinearMap.coe_mk,
+    AddHom.coe_mk]
+  ext n
+  simp only [coeff_mk, Pi.smul_apply, smul_eq_mul]
+  rcases (Nat.eq_zero_or_pos n) with l1|l2
+  · rw[l1]
+    simp only [coeff_zero_C]
+    unfold mahler
+    simp
+  unfold mahler
+  simp only [ContinuousMap.coe_mk,]
+  rw[Ring.choose_zero_pos ℤ_[p] l2]
+  simp only [mul_zero]
+  refine Eq.symm (coeff_ne_zero_C (Nat.ne_zero_of_lt l2))
+noncomputable def Amice_iso_2:(C(ℤ_[p],ℤ_[p])→L[ℤ_[p]] ℤ_[p])
+ ≃ₐ[ℤ_[p]] ℤ_[p]⟦X⟧ where
+
    toFun a:=PowerSeries.mk (Amice_iso a)
    map_add'  _ _:=by
        simp
        exact rfl
-   map_smul' a b:=by
-       simp
-       exact rfl
+   map_mul' a b:=by
+      calc
+       _= PowerSeries.mk (Amice_iso ((Convolution  a b))):=rfl
+       _=_ :=(Amice_Mul _  _).symm
    invFun a := Amice_iso.symm (fun n=> a.coeff  ℤ_[p] n)
    left_inv r :=by
      simp
    right_inv  g :=by
      ext n
      simp
+   commutes' r:=by
+    simp only [algebraMap_eq]
+    exact Amice_commutes' r
+
 end PadicInt
