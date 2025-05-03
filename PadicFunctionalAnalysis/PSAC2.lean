@@ -161,7 +161,7 @@ noncomputable def Adic_Complection_tofun : C_₀(ℤ,ℤ_[p]) →
    }
 
 
-lemma help1 (r:
+lemma help10 (r:
  AdicCompletion.AdicCauchySequence (Ideal.span {(p:ℤ_[p]⸨X⸩)}) ℤ_[p]⸨X⸩)(s:ℤ):
  IsCauSeq norm ( fun n ↦ (r n).coeff s ) :=by
     have: ( fun n ↦ (r n).coeff s ) =
@@ -178,17 +178,17 @@ lemma help1 (r:
     simp
     exact l2
 
-lemma help2 (r:
+lemma help11 (r:
  AdicCompletion.AdicCauchySequence (Ideal.span {(p:ℤ_[p]⸨X⸩)}) ℤ_[p]⸨X⸩):
 ∀ ε >0 , ∃ N ,∀ n≥ N ,∀  (s:ℤ),‖(r n).coeff s-
- CauSeq.lim ⟨fun n ↦ (r n).coeff s, help1 r s⟩‖ <  ε  :=by
+ CauSeq.lim ⟨fun n ↦ (r n).coeff s, help10 r s⟩‖ <  ε  :=by
   intro ε hε
   obtain ⟨m, hm⟩ := exists_pow_neg_lt p hε
   use m
   intro s hs s_1
   have: (r s).coeff s_1-
-   CauSeq.lim ⟨fun n ↦ (r n).coeff s_1, help1 r s_1⟩=
-   CauSeq.lim (const norm ((r s).coeff s_1)-⟨ fun n ↦ (r n).coeff s_1, help1 r s_1⟩) :=by
+   CauSeq.lim ⟨fun n ↦ (r n).coeff s_1, help10 r s_1⟩=
+   CauSeq.lim (const norm ((r s).coeff s_1)-⟨ fun n ↦ (r n).coeff s_1, help10 r s_1⟩) :=by
      nth_rw  2 [← Mathlib.Tactic.RingNF.add_neg]
      rw[← lim_add,lim_neg,lim_const ]
      ring
@@ -240,7 +240,7 @@ lemma ds3(a:AdicCompletion (Ideal.span {(p:ℤ_[p]⸨X⸩)})
      refine pow_pos ?_ g
      simp
      exact Nat.pos_of_neZero p
-  choose seg theg  using (help2 r ((p:ℝ)^(-g:ℤ)) this)
+  choose seg theg  using (help11 r ((p:ℝ)^(-g:ℤ)) this)
   use (max g seg)
   constructor
   · exact Nat.le_max_left g seg
@@ -265,8 +265,8 @@ lemma ds3(a:AdicCompletion (Ideal.span {(p:ℤ_[p]⸨X⸩)})
         simp only[Ideal.span_singleton_pow, ← norm_le_pow_iff_mem_span_pow]
         have ln:=theg (max g seg) (Nat.le_max_right g seg) s
         have :=norm_add_le  ((r (g ⊔ seg)).coeff s -
-         CauSeq.lim ⟨fun n ↦ (r n).coeff s,  help1 r s⟩)
-          (CauSeq.lim ⟨fun n ↦ (r n).coeff s,  help1 r s⟩)
+         CauSeq.lim ⟨fun n ↦ (r n).coeff s,  help10 r s⟩)
+          (CauSeq.lim ⟨fun n ↦ (r n).coeff s,  help10 r s⟩)
         rw[sub_add_cancel] at this
         have ln2:=add_lt_add_of_lt_of_le ln r3
         have:=lt_of_le_of_lt this ln2

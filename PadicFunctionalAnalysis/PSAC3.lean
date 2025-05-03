@@ -6,7 +6,7 @@ Authors: Shanwen Wang, Hanliu Jiang
 
 import PadicFunctionalAnalysis.PSAC2
 import Mathlib.RingTheory.Kaehler.Basic
-
+import Mathlib.RingTheory.PowerSeries.Binomial
 
 set_option maxHeartbeats 10000000000000
 set_option synthInstance.maxHeartbeats 10000000000000
@@ -56,7 +56,7 @@ lemma ds4(a:C_₀(ℤ,ℤ_[p]))(r:ℤ) :p_sequence_coeff (p:=p) r
     simp only[this]
     simp
     exact hs
-noncomputable def Adic_Complection_equiv_srmm: (AdicCompletion (Ideal.span {(p:ℤ_[p]⸨X⸩)})
+noncomputable def Adic_Complection_equiv: (AdicCompletion (Ideal.span {(p:ℤ_[p]⸨X⸩)})
  (ℤ_[p]⸨X⸩)) ≃ₗ[ℤ_[p]]
  C_₀(ℤ,ℤ_[p]) where
    toFun a:= ⟨⟨fun n ↦  p_sequence_coeff (p:=p) n a,continuous_of_discreteTopology⟩,
@@ -77,12 +77,14 @@ noncomputable def Adic_Complection_equiv_srmm: (AdicCompletion (Ideal.span {(p:�
 #check HahnSeries.coeff_mul
 #check  Set.Elem
 
-lemma  help6 (f:(AdicCompletion.AdicCauchySequence (Ideal.span {(p:ℤ_[p]⸨X⸩)}) (ℤ_[p]⸨X⸩))):
+lemma  help13 (f:(AdicCompletion.AdicCauchySequence (Ideal.span {(p:ℤ_[p]⸨X⸩)}) (ℤ_[p]⸨X⸩))):
      ((AdicCompletion.mk (Ideal.span {(p:ℤ_[p]⸨X⸩)}) ℤ_[p]⸨X⸩) f)=
      ((AdicCompletion.mkₐ (Ideal.span {(p:ℤ_[p]⸨X⸩)})) f) :=by rfl
+lemma p_sequence_coeff_summable(n:ℤ)( f:(AdicCompletion (Ideal.span {(p:ℤ_[p]⸨X⸩)}) (ℤ_[p]⸨X⸩))):
+Summable (fun  a : (Set.mulAntidiagonal ⊤ ⊤ n) ↦ (p_sequence_coeff a.1.1) f * (p_sequence_coeff a.1.2) f):=sorry
 theorem p_sequence_coeff_mul (n:ℤ)
 (f g:(AdicCompletion (Ideal.span {(p:ℤ_[p]⸨X⸩)}) (ℤ_[p]⸨X⸩))):
-p_sequence_coeff (p:=p) n (f*g) =∑' ( a : (Set.mulAntidiagonal ⊤ ⊤ n) ),
+p_sequence_coeff (p:=p) n (f*g) =∑' ( a : (Set.addAntidiagonal ⊤ ⊤ n) ),
 p_sequence_coeff (p:=p) a.1.1 f* p_sequence_coeff (p:=p) a.1.2 g :=by
   have:=by
       exact AdicCompletion.mk_surjective (Ideal.span {(p:ℤ_[p]⸨X⸩)}) ℤ_[p]⸨X⸩
@@ -91,8 +93,8 @@ p_sequence_coeff (p:=p) a.1.1 f* p_sequence_coeff (p:=p) a.1.2 g :=by
   rcases (this (g)) with ⟨g1,g2⟩
   have le:
   ((AdicCompletion.mk (Ideal.span {(p:ℤ_[p]⸨X⸩)}) ℤ_[p]⸨X⸩) (f1*g1))=f*g :=by
-    rw[help6,map_mul,← help6,← help6,f2,g2]
-  have( a : (Set.mulAntidiagonal ⊤ ⊤ n) ):
+    rw[help13,map_mul,← help13,← help13,f2,g2]
+  have( a : (Set.addAntidiagonal ⊤ ⊤ n) ):
 p_sequence_coeff (p:=p) a.1.1 f* p_sequence_coeff (p:=p) a.1.2 g =
     cauchy_sequence_coeff (p:=p) a.1.1 f1* cauchy_sequence_coeff (p:=p) a.1.2 g1 :=by
      rw[esg a.1.1 f f1 f2,esg a.1.2 g g1 g2]
@@ -108,14 +110,146 @@ p_sequence_coeff (p:=p) a.1.1 f* p_sequence_coeff (p:=p) a.1.2 g =
   unfold CauSeq.LimZero
   simp only [gt_iff_lt, ge_iff_le, sub_apply, const_apply]
 
-
-
-
-
-
   sorry
+lemma p_sequence_one_coeff_zero (n:ℤ)(hn :¬ n=0 ) :p_sequence_coeff (p:=p) n 1 =0 :=sorry
+#check  Ω[(AdicCompletion.AdicCauchySequence (Ideal.span {(p:ℤ_[p]⸨X⸩)}) (ℤ_[p]⸨X⸩)) ⁄ℤ_[p]]
+noncomputable def derivativefun0  : C_₀(ℤ,ℤ_[p]) →ₗ[ℤ_[p]] C_₀(ℤ,ℤ_[p]) where
+  toFun f:= {
+    toFun n:=(n+1)•(f (n+1))
+    zero_atBot' :=by
+      rcases f with ⟨⟨l1,l2⟩,l3⟩
+      simp only [ZeroAtBotContinuousMap.coe_mk, zsmul_eq_mul]
+      simp at l3
+      rw[NormedAddCommGroup.tendsto_atBot] at l3
+      rw[NormedAddCommGroup.tendsto_atBot]
+      intro ε hε
+      choose N HN using (l3 ε hε)
+      use N-1
+      intro s s1
+      simp only [sub_zero, norm_mul]
+      have:=HN (s+1) (Int.add_le_of_le_sub_right s1)
+      simp at this
+      rw[← one_mul ε]
+      refine mul_lt_mul_of_nonneg_of_pos' ( norm_le_one _) this ( norm_nonneg _ ) (Real.zero_lt_one)
+  }
+  map_add' a b :=by
+    ext n
+    simp only [ZeroAtBotContinuousMap.coe_add, Pi.add_apply, smul_add, zsmul_eq_mul,
+      ZeroAtBotContinuousMap.coe_mk]
+  map_smul' a b :=by
+    ext n
+    simp only [ZeroAtBotContinuousMap.coe_smul, Pi.smul_apply, smul_eq_mul, zsmul_eq_mul,
+      ZeroAtBotContinuousMap.coe_mk, RingHom.id_apply]
+    ring
+lemma help17(a b :(AdicCompletion
+(Ideal.span {(p:ℤ_[p]⸨X⸩)}) (ℤ_[p]⸨X⸩)) ) : a=b ↔  (Adic_Complection_equiv (p:=p)) a=(Adic_Complection_equiv (p:=p)) b :=by
+  constructor
+  · intro sab
+    rw[sab]
+  · intro sab
+    rw[← LinearEquiv.symm_apply_apply (Adic_Complection_equiv (p:=p))  a ,
+     ← LinearEquiv.symm_apply_apply (Adic_Complection_equiv (p:=p))  b ,sab]
+
+
+noncomputable def derivativefun : (AdicCompletion
+(Ideal.span {(p:ℤ_[p]⸨X⸩)}) (ℤ_[p]⸨X⸩)) →ₗ[ℤ_[p]] (AdicCompletion
+(Ideal.span {(p:ℤ_[p]⸨X⸩)}) (ℤ_[p]⸨X⸩)) := ((Adic_Complection_equiv (p:=p)).symm).toLinearMap ∘ₗ
+ derivativefun0  ∘ₗ  (Adic_Complection_equiv (p:=p)).toLinearMap
+lemma help20 (f  : (AdicCompletion (Ideal.span {(p:ℤ_[p]⸨X⸩)}) (ℤ_[p]⸨X⸩)))(n:ℤ):p_sequence_coeff (p:=p) n
+ (derivativefun (p:=p) f )
+= (n+1)•(p_sequence_coeff (p:=p) (n+1) (f)) :=by
+  have kl:  ((Adic_Complection_equiv (p:=p)).toLinearMap  ∘ₗ  (derivativefun (p:=p))) f =
+   ((derivativefun0 (p:=p)) ∘ₗ  (Adic_Complection_equiv (p:=p)).toLinearMap) f :=by
+     unfold  derivativefun
+     simp
+  have:p_sequence_coeff (p:=p) n (derivativefun (p:=p) f ) =
+   (((Adic_Complection_equiv (p:=p)).toLinearMap  ∘ₗ  (derivativefun (p:=p))) f) n :=by
+    unfold Adic_Complection_equiv
+    simp only [LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply, LinearMap.coe_mk,
+      AddHom.coe_mk, ZeroAtBotContinuousMap.coe_mk]
+  rw[this,kl]
+  unfold Adic_Complection_equiv derivativefun0
+  simp only [ Int.cast_add, Int.cast_one, LinearMap.coe_comp, LinearEquiv.coe_coe,
+    Function.comp_apply, LinearMap.coe_mk, AddHom.coe_mk, ZeroAtBotContinuousMap.coe_mk]
+lemma derivativefun_mul (f g : (AdicCompletion
+(Ideal.span {(p:ℤ_[p]⸨X⸩)}) (ℤ_[p]⸨X⸩))) :
+    derivativefun (p:=p) (f * g) = f •(derivativefun (p:=p) g) + g • (derivativefun (p:=p) f)  :=by
+    rw[help17]
+    ext n
+    unfold Adic_Complection_equiv
+    simp only [map_add,LinearEquiv.coe_coe, Function.comp_apply, LinearEquiv.coe_mk,
+      ZeroAtBotContinuousMap.coe_mk, smul_eq_mul, ZeroAtBotContinuousMap.coe_add, Pi.add_apply]
+    rw[CommMonoid.mul_comm f (derivativefun  (p:=p) g) ,CommMonoid.mul_comm f g,help20,p_sequence_coeff_mul,p_sequence_coeff_mul,p_sequence_coeff_mul]
+    simp only[help20]
+    sorry
 
 
 
 
+
+lemma derivativefun_one : derivativefun (p:=p) 1 = 0 :=by
+ rw[help17]
+ simp only [map_zero]
+ ext n
+ unfold Adic_Complection_equiv
+ simp only [LinearEquiv.coe_coe, Function.comp_apply, LinearEquiv.coe_mk,
+   ZeroAtBotContinuousMap.coe_mk, ZeroAtBotContinuousMap.coe_zero, Pi.zero_apply]
+ rw[help20]
+ rcases eq_or_ne (n + 1) 0 with j1|j2
+ · rw[j1,zero_smul]
+ rw[p_sequence_one_coeff_zero _ j2,smul_zero]
+
+noncomputable def single := algebraMap _ (AdicCompletion
+(Ideal.span {(p:ℤ_[p]⸨X⸩)}) (ℤ_[p]⸨X⸩)) ((HahnSeries.single 1 1) :(ℤ_[p]⸨X⸩))
+
+noncomputable def derivative : Derivation ℤ_[p] (AdicCompletion
+(Ideal.span {(p:ℤ_[p]⸨X⸩)}) (ℤ_[p]⸨X⸩)) (AdicCompletion
+(Ideal.span {(p:ℤ_[p]⸨X⸩)}) (ℤ_[p]⸨X⸩)) where
+  toFun a := (derivativefun (p:=p) a)
+  map_add' _ _:=map_add _ _ _
+  map_smul' _ _ := by simp only [map_smul, RingHom.id_apply]
+  map_one_eq_zero' :=derivativefun_one
+  leibniz' a b :=by
+   simp only [LinearMap.coe_mk, AddHom.coe_mk]
+   rw[derivativefun_mul]
+
+ --  exact derivativefun_mul (p:=p) _  _
+scoped notation "dX" => derivative
+
+noncomputable def KaehlerDifferential_equiv :  Ω[(AdicCompletion
+(Ideal.span {(p:ℤ_[p]⸨X⸩)}) (ℤ_[p]⸨X⸩)) ⁄ℤ_[p]]
+ ≃ₗ[(AdicCompletion (Ideal.span {(p:ℤ_[p]⸨X⸩)}) (ℤ_[p]⸨X⸩))]
+ (AdicCompletion (Ideal.span {(p:ℤ_[p]⸨X⸩)}) (ℤ_[p]⸨X⸩))  where
+   __ := (derivative (p:=p)).liftKaehlerDifferential
+   invFun :=(Algebra.lsmul ℤ_[p] ℤ_[p] _).toLinearMap.flip (D ℤ_[p] (AdicCompletion (Ideal.span {(p:ℤ_[p]⸨X⸩)})
+    (ℤ_[p]⸨X⸩))  (single (p:=p)))
+   left_inv := sorry
+   right_inv := sorry
+
+noncomputable def Residue :
+Ω[(AdicCompletion (Ideal.span {(p:ℤ_[p]⸨X⸩)}) (ℤ_[p]⸨X⸩)) ⁄ℤ_[p]] →ₗ[ℤ_[p]] ℤ_[p] where
+  toFun a := p_sequence_coeff (p:=p) (-1) (KaehlerDifferential_equiv (p:=p) a)
+  map_add' a b:=by
+   sorry
+  map_smul' :=by sorry
+noncomputable def DerBasis :=((PowerSeries.binomialSeries ℤ_[p] (-1)):ℤ_[p]⸨X⸩)•
+(D ℤ_[p] (AdicCompletion (Ideal.span {(p:ℤ_[p]⸨X⸩)})
+    (ℤ_[p]⸨X⸩))  (single (p:=p)))
+example(a b :ℤ_[p]⸨X⸩): (a +b )• (DerBasis (p:=p))=a• (DerBasis (p:=p))+b• (DerBasis (p:=p)) :=by
+  exact Module.add_smul a b DerBasis
+noncomputable def AdicCompletion_to_Continuousfun :
+(AdicCompletion (Ideal.span {(p:ℤ_[p]⸨X⸩)}) (ℤ_[p]⸨X⸩))→ₗ[ℤ_[p]] C(ℤ_[p] ,ℤ_[p])where
+  toFun f:= {
+    toFun x:= Residue (( (((PowerSeries.binomialSeries ℤ_[p] x):ℤ_[p]⸨X⸩)•f)• (DerBasis (p:=p))))
+    continuous_toFun := sorry
+  }
+  map_add' a b:=by
+    ext x
+    simp only [smul_add, ContinuousMap.coe_mk, ContinuousMap.add_apply]
+    rw[Module.add_smul _ _ DerBasis,map_add Residue _ _ ]
+  map_smul' a b:=by
+    ext x
+    simp only [smul_assoc, ContinuousMap.coe_mk, RingHom.id_apply, ContinuousMap.coe_smul,
+      Pi.smul_apply, ←map_smul]
+    sorry
 end PadicInt

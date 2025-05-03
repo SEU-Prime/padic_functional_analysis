@@ -7,6 +7,8 @@ import Mathlib.Topology.Algebra.InfiniteSum.Module
 import Mathlib.NumberTheory.Padics.MahlerBasis
 import Mathlib.RingTheory.PowerSeries.Basic
 import PadicFunctionalAnalysis.PadicMeasure
+import Mathlib.Topology.Algebra.Module.WeakDual
+import Mathlib.Topology.Algebra.Nonarchimedean.AdicTopology
 /-!
 # The Amice Transform of p-adic measure
 
@@ -19,6 +21,8 @@ import PadicFunctionalAnalysis.PadicMeasure
 
 Bojanic
 -/
+set_option maxHeartbeats 10000000000000
+set_option synthInstance.maxHeartbeats 10000000000000
 
 open Finset IsUltrametricDist NNReal Filter PowerSeries
 
@@ -237,7 +241,6 @@ lemma Amice_commutes' (a :ℤ_[p]) : PowerSeries.mk (Amice_iso (p:=p)
   refine Eq.symm (coeff_ne_zero_C (Nat.ne_zero_of_lt l2))
 noncomputable def Amice_iso_2:(C(ℤ_[p],ℤ_[p])→L[ℤ_[p]] ℤ_[p])
  ≃ₐ[ℤ_[p]] ℤ_[p]⟦X⟧ where
-
    toFun a:=PowerSeries.mk (Amice_iso a)
    map_add'  _ _:=by
        simp
@@ -256,4 +259,21 @@ noncomputable def Amice_iso_2:(C(ℤ_[p],ℤ_[p])→L[ℤ_[p]] ℤ_[p])
     simp only [algebraMap_eq]
     exact Amice_commutes' r
 
+section WeakTopo
+noncomputable instance :TopologicalSpace (ℤ_[p]⟦X⟧) :=Ideal.adicTopology (Ideal.span {(p:ℤ_[p]⟦X⟧) ,X})
+lemma continuous_toFun :  Continuous fun ( a: WeakDual ℤ_[p] (C(ℤ_[p],ℤ_[p])))
+↦ PowerSeries.mk (Amice_iso a) :=by
+  sorry
+noncomputable def Amice_iso_3: ( WeakDual ℤ_[p] (C(ℤ_[p],ℤ_[p])))
+ ≃ₜ  ℤ_[p]⟦X⟧ where
+   toFun a :=PowerSeries.mk (Amice_iso a)
+   invFun a := Amice_iso.symm (fun n=> a.coeff  ℤ_[p] n)
+   left_inv r :=by
+     simp
+   right_inv  g :=by
+     ext n
+     simp
+   continuous_toFun := sorry
+   continuous_invFun := sorry
+end WeakTopo
 end PadicInt
