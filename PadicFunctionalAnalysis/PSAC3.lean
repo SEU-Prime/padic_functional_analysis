@@ -82,10 +82,11 @@ lemma  help13 (f:(AdicCompletion.AdicCauchySequence (Ideal.span {(p:ℤ_[p]⸨X�
      ((AdicCompletion.mkₐ (Ideal.span {(p:ℤ_[p]⸨X⸩)})) f) :=by rfl
 lemma p_sequence_coeff_summable(n:ℤ)( f:(AdicCompletion (Ideal.span {(p:ℤ_[p]⸨X⸩)}) (ℤ_[p]⸨X⸩))):
 Summable (fun  a : (Set.mulAntidiagonal ⊤ ⊤ n) ↦ (p_sequence_coeff a.1.1) f * (p_sequence_coeff a.1.2) f):=sorry
+
 theorem p_sequence_coeff_mul (n:ℤ)
 (f g:(AdicCompletion (Ideal.span {(p:ℤ_[p]⸨X⸩)}) (ℤ_[p]⸨X⸩))):
-p_sequence_coeff (p:=p) n (f*g) =∑' ( a : (Set.addAntidiagonal ⊤ ⊤ n) ),
-p_sequence_coeff (p:=p) a.1.1 f* p_sequence_coeff (p:=p) a.1.2 g :=by
+p_sequence_coeff (p:=p) n (f*g) =∑' a :(Set.addAntidiagonal ⊤ ⊤ n) ,
+(p_sequence_coeff (p:=p) a.1.1 f* p_sequence_coeff (p:=p) a.1.2 g ):=by
   have:=by
       exact AdicCompletion.mk_surjective (Ideal.span {(p:ℤ_[p]⸨X⸩)}) ℤ_[p]⸨X⸩
   unfold Function.Surjective at this
@@ -117,10 +118,9 @@ p_sequence_coeff (p:=p) a.1.1 f* p_sequence_coeff (p:=p) a.1.2 g =
   rw[NormedAddCommGroup.tendsto_atBot] at  ls3 ls4
   choose s3 hs3 using ls3 (ε/2) (half_pos hε)
   choose s4 hs4 using ls4 (ε/2) (half_pos hε)
-
-  have (m :ℕ): (∑ ij ∈ addAntidiagonal (f1 m).isPWO_support (g1 m).isPWO_support n, (f1 m).coeff ij.1 * (g1 m).coeff ij.2 )
-  =∑' ( a : (Set.addAntidiagonal ⊤ ⊤ n) ),  (f1 m).coeff a.1.1 * (g1 m).coeff a.1.2 :=by sorry
-
+  have (m :ℕ):∑' ( a : (Set.addAntidiagonal ⊤ ⊤ n) ),  (f1 m).coeff a.1.1 * (g1 m).coeff a.1.2 =(∑ ij ∈ addAntidiagonal
+  (f1 m).isPWO_support (g1 m).isPWO_support n, (f1 m).coeff ij.1 * (g1 m).coeff ij.2 ) :=by
+    sorry
   sorry
 lemma p_sequence_one_coeff_zero (n:ℤ)(hn :¬ n=0 ) :p_sequence_coeff (p:=p) n 1 =0 :=sorry
 #check  Ω[(AdicCompletion.AdicCauchySequence (Ideal.span {(p:ℤ_[p]⸨X⸩)}) (ℤ_[p]⸨X⸩)) ⁄ℤ_[p]]
@@ -152,6 +152,35 @@ noncomputable def derivativefun0  : C_₀(ℤ,ℤ_[p]) →ₗ[ℤ_[p]] C_₀(ℤ
     simp only [ZeroAtBotContinuousMap.coe_smul, Pi.smul_apply, smul_eq_mul, zsmul_eq_mul,
       ZeroAtBotContinuousMap.coe_mk, RingHom.id_apply]
     ring
+
+#check AdicCompletion.AdicCauchySequence.smul_apply
+
+lemma derivative_is_good : ∀ (n : ℕ),
+  ((Ideal.span {(p:ℤ_[p]⸨X⸩)}) ^ n • ⊤ :Submodule ℤ_[p]⸨X⸩ ℤ_[p]⸨X⸩).toAddSubmonoid ≤
+((Ideal.span {(p:ℤ_[p]⸨X⸩)}) ^ n • ⊤ :Submodule ℤ_[p]⸨X⸩ ℤ_[p]⸨X⸩ ).toAddSubmonoid.comap
+ (LaurentSeries.derivative ℤ_[p] (V:=ℤ_[p])):=by
+  intro a hs hns
+  simp only [ Submodule.mem_toAddSubmonoid,Ideal.span_singleton_pow] at hns
+  rw[Submodule.ideal_span_singleton_smul,← Submodule.singleton_set_smul,Submodule.mem_singleton_set_smul ] at hns
+  choose m hm hwm using hns
+  simp only [ Submodule.mem_toAddSubmonoid,Ideal.span_singleton_pow]
+  simp only [AddSubmonoid.mem_comap,  Submodule.mem_toAddSubmonoid]
+  rw[Submodule.ideal_span_singleton_smul,← Submodule.singleton_set_smul,Submodule.mem_singleton_set_smul ]
+  use (LaurentSeries.derivative ℤ_[p]) m
+  constructor
+  · simp
+  rw[hwm]
+  have(n:ℤ_[p]⸨X⸩):(p^ a:ℤ_[p]⸨X⸩)  • n =
+    (p)^a• n:=by
+       simp only [smul_eq_mul, nsmul_eq_mul, Nat.cast_pow]
+  simp only[this]
+  exact LinearMap.CompatibleSMul.map_smul (LaurentSeries.derivative ℤ_[p]) (p ^ a) m
+
+
+noncomputable def derivativefun1 :(AdicCompletion (Ideal.span {(p:ℤ_[p]⸨X⸩)}) (ℤ_[p]⸨X⸩))
+ →ₗ[ℤ_[p]] (AdicCompletion (Ideal.span {(p:ℤ_[p]⸨X⸩)}) (ℤ_[p]⸨X⸩)) :=
+  AdicCompletion.adicCompletionAux (Ideal.span {(p:ℤ_[p]⸨X⸩)}) (Ideal.span {(p:ℤ_[p]⸨X⸩)})
+   (LaurentSeries.derivative ℤ_[p] (V:=ℤ_[p])) derivative_is_good 
 lemma help17(a b :(AdicCompletion
 (Ideal.span {(p:ℤ_[p]⸨X⸩)}) (ℤ_[p]⸨X⸩)) ) : a=b ↔  (Adic_Complection_equiv (p:=p)) a=(Adic_Complection_equiv (p:=p)) b :=by
   constructor
@@ -190,6 +219,8 @@ lemma derivativefun_mul (f g : (AdicCompletion
     unfold Adic_Complection_equiv
     simp only [map_add,LinearEquiv.coe_coe, Function.comp_apply, LinearEquiv.coe_mk,
       ZeroAtBotContinuousMap.coe_mk, smul_eq_mul, ZeroAtBotContinuousMap.coe_add, Pi.add_apply]
+    simp only [ LinearEquiv.coe_coe, Function.comp_apply, LinearMap.coe_mk,
+      AddHom.coe_mk, ZeroAtBotContinuousMap.coe_mk]
     rw[CommMonoid.mul_comm f (derivativefun  (p:=p) g) ,CommMonoid.mul_comm f g,help20,p_sequence_coeff_mul,p_sequence_coeff_mul,p_sequence_coeff_mul]
     simp only[help20]
     have:  ∑'( a : (Set.addAntidiagonal ⊤ ⊤ n) ),
@@ -210,6 +241,8 @@ lemma derivativefun_one : derivativefun (p:=p) 1 = 0 :=by
  unfold Adic_Complection_equiv
  simp only [LinearEquiv.coe_coe, Function.comp_apply, LinearEquiv.coe_mk,
    ZeroAtBotContinuousMap.coe_mk, ZeroAtBotContinuousMap.coe_zero, Pi.zero_apply]
+ simp only [LinearEquiv.coe_coe, Function.comp_apply, LinearMap.coe_mk,
+   AddHom.coe_mk, ZeroAtBotContinuousMap.coe_mk]
  rw[help20]
  rcases eq_or_ne (n + 1) 0 with j1|j2
  · rw[j1,zero_smul]

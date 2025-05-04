@@ -100,10 +100,9 @@ noncomputable def Cauchy.seq_map :AdicCompletion.AdicCauchySequence
           ring
       simp[this]
       exact CauSeq.Completion.mk_eq.mp rfl
-lemma CauchyHanser (a:ℤ): ∀ n,
-((Ideal.span {(p:ℤ_[p]⸨X⸩)})^n • ⊤ : Submodule ℤ_[p]⸨X⸩ ℤ_[p]⸨X⸩).1 ≤
- (Submodule.comap (HahnSeries.coeff_map_0 a)
- ((IsLocalRing.maximalIdeal ℤ_[p])^n • ⊤ : Submodule ℤ_[p] ℤ_[p])).1:=by
+lemma CauchyHanser (a:ℤ): ∀ n, ((Ideal.span {(p:ℤ_[p]⸨X⸩)}) ^ n • ⊤ : Submodule ℤ_[p]⸨X⸩ ℤ_[p]⸨X⸩).toAddSubmonoid ≤
+(IsLocalRing.maximalIdeal ℤ_[p] ^ n • ⊤ :Submodule ℤ_[p] ℤ_[p]).toAddSubmonoid.comap (HahnSeries.coeff_map_0 a)
+:=by
   intro c  b hb
   simp only [Submodule.mem_toAddSubmonoid,
    Ideal.span_singleton_pow,Submodule.ideal_span_singleton_smul,← Submodule.singleton_set_smul,
@@ -127,8 +126,8 @@ lemma CauchyHanser (a:ℤ): ∀ n,
 (Cauchy.seq_map (p:=p))∘ₗ(AdicCompletion.AdicCauchySequence.map  (IsLocalRing.maximalIdeal ℤ_[p])
  (HahnSeries.coeff_map_0 (p:=p) 1))
 noncomputable abbrev cauchy_sequence_coeff (a:ℤ ) :=
- (Cauchy.seq_map (p:=p))∘ₗ (AdicCompletion.mapAlg (IsLocalRing.maximalIdeal ℤ_[p])
-    (Ideal.span {(p:ℤ_[p]⸨X⸩)}) (HahnSeries.coeff_map_0 (p:=p) a) (CauchyHanser a))
+ (Cauchy.seq_map (p:=p))∘ₗ (AdicCompletion.mapAlg (R:=ℤ_[p]) (Ideal.span {(p:ℤ_[p]⸨X⸩)})
+ (IsLocalRing.maximalIdeal ℤ_[p]) (HahnSeries.coeff_map_0 (p:=p) a) (CauchyHanser (p:=p) a))
 lemma powerseries_equiv(m:ℕ)(s :ℤ)(f g :ℤ_[p]⸨X⸩)
    (hs:f ≡ g [SMOD  ((Ideal.span {(p:ℤ_[p]⸨X⸩)}) ^ m • ⊤ : Submodule ℤ_[p]⸨X⸩ ℤ_[p]⸨X⸩)]):
 ((HahnSeries.coeff_map_0 s) f) -
@@ -255,8 +254,7 @@ noncomputable def FunctionTrans_1:(AdicCompletion.AdicCauchySequence
       (AdicCompletion.mk (IsLocalRing.maximalIdeal ℤ_[p]) ℤ_[p]).quotKerEquivOfSurjective
        (AdicCompletion.mk_surjective (IsLocalRing.maximalIdeal ℤ_[p]) ℤ_[p])
  noncomputable abbrev p_sequence_coeff_0 (a:ℤ ):=((FunctionTrans_1 (p:=p )).symm).toLinearMap
-  ∘ₗ  (AdicCompletion.adicCompletionAux (IsLocalRing.maximalIdeal ℤ_[p])
-  (Ideal.span {(p:ℤ_[p]⸨X⸩)})
+  ∘ₗ  (AdicCompletion.adicCompletionAux (Ideal.span {(p:ℤ_[p]⸨X⸩)}) (IsLocalRing.maximalIdeal ℤ_[p])
    (HahnSeries.coeff_map_0 (p:=p) a) (CauchyHanser a) )
 noncomputable abbrev p_sequence_coeff (a:ℤ ):=
     Submodule.liftQ (LinearMap.ker ((AdicCompletion.mk (IsLocalRing.maximalIdeal ℤ_[p]) ℤ_[p])))
@@ -279,9 +277,7 @@ lemma cauchy_sequence_coeff_tends_to_zero'
     exact w2
   unfold cauchy_sequence_coeff Cauchy.seq_map
   simp only [LinearMap.coe_comp, LinearMap.coe_mk, AddHom.coe_mk, Function.comp_apply]
-  refine CauchyL (p:=p) ((p:ℝ)^ (-m:ℤ)) (Cauchy_p_adic (((AdicCompletion.mapAlg
-   (IsLocalRing.maximalIdeal ℤ_[p])
-    (Ideal.span {(p:ℤ_[p]⸨X⸩)}) (HahnSeries.coeff_map_0 (p:=p) n) (CauchyHanser n))) f)) ?_
+  refine CauchyL (p:=p) ((p:ℝ)^ (-m:ℤ)) _ ?_
   use m
   intro l sl
   unfold Cauchy_p_adic
@@ -306,28 +302,21 @@ lemma cauchy_sequence_coeff_tends_to_zero'
 
 
 
-#check         (LinearMap.ker (AdicCompletion.mk
-        (IsLocalRing.maximalIdeal ℤ_[p]) ℤ_[p])).mkQ ∘ₗ
-         ((AdicCompletion.mapAlg (IsLocalRing.maximalIdeal ℤ_[p])
-    (Ideal.span {(p:ℤ_[p]⸨X⸩)}) (HahnSeries.coeff_map_0 (p:=p) 1) (CauchyHanser 1)))
+
 
 lemma esg (n:ℤ)(f:(AdicCompletion (Ideal.span {(p:ℤ_[p]⸨X⸩)}) (ℤ_[p]⸨X⸩)))
 (r : AdicCompletion.AdicCauchySequence (Ideal.span {(p:ℤ_[p]⸨X⸩)}) ℤ_[p]⸨X⸩)
 (rs : (AdicCompletion.mk (Ideal.span {(p:ℤ_[p]⸨X⸩)}) ℤ_[p]⸨X⸩) r = f):
 p_sequence_coeff (p:=p) n f=cauchy_sequence_coeff (p:=p) n r :=by
-  have:(p_sequence_coeff_0 (p:=p) n f)= (LinearMap.ker (AdicCompletion.mk
-        (IsLocalRing.maximalIdeal ℤ_[p]) ℤ_[p])).mkQ (
-         ((AdicCompletion.mapAlg (IsLocalRing.maximalIdeal ℤ_[p])
-    (Ideal.span {(p:ℤ_[p]⸨X⸩)}) (HahnSeries.coeff_map_0 (p:=p) n) (CauchyHanser n))) r) :=by
-           rw[← rs]
-           simp
-           unfold FunctionTrans_1
-           exact
-             (LinearEquiv.symm_apply_eq
-                   ((AdicCompletion.mk (IsLocalRing.maximalIdeal ℤ_[p])
-                         ℤ_[p]).quotKerEquivOfSurjective
-                     FunctionTrans_1._proof_28)).mpr
-               rfl
+  have:(p_sequence_coeff_0 (p:=p) n f)= (LinearMap.ker (AdicCompletion.mk (IsLocalRing.maximalIdeal ℤ_[p])
+  ℤ_[p])).mkQ ( ((AdicCompletion.mapAlg (Ideal.span {(p:ℤ_[p]⸨X⸩)}) (IsLocalRing.maximalIdeal ℤ_[p])
+   (HahnSeries.coeff_map_0 (p:=p) n) (CauchyHanser n))) r) :=by
+      rw[← rs]
+      simp
+      unfold FunctionTrans_1
+      exact
+        (LinearEquiv.symm_apply_eq ((AdicCompletion.mk (IsLocalRing.maximalIdeal ℤ_[p])
+         ℤ_[p]).quotKerEquivOfSurjective FunctionTrans_1._proof_28)).mpr rfl
   simp
   simp at this
   rw[this]

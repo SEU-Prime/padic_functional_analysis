@@ -191,7 +191,11 @@ noncomputable def Amice_iso :(C(ℤ_[p],ℤ_[p]) →L[ℤ_[p]]  ℤ_[p] ) ≃ₗ
         unfold mahlerEquiv at sh1
         simp only [ LinearIsometryEquiv.coe_mk, LinearEquiv.coe_mk,
           ZeroAtInftyContinuousMap.coe_mk] at sh1
-        rw[tsum_eq_sum (sh1 ),sum_singleton]
+        have: ∑' (n : ℕ), s n * (Δ_[1]^[n] ((mahler (p:=p) b))) 0 =
+          ∑ n ∈ {b}, s n * Δ_[1]^[n] ((mahler (p:=p) b)) 0:=by
+             exact tsum_eq_sum sh1
+
+        rw[this,sum_singleton]
         have:Δ_[1]^[b] (⇑(mahler b)) 0=((mahlerEquiv ℤ_[p]) (mahler b)) b :=by
           exact rfl
         rw[this,sh b b]

@@ -164,19 +164,16 @@ noncomputable def Adic_Complection_tofun : C_₀(ℤ,ℤ_[p]) →
 lemma help10 (r:
  AdicCompletion.AdicCauchySequence (Ideal.span {(p:ℤ_[p]⸨X⸩)}) ℤ_[p]⸨X⸩)(s:ℤ):
  IsCauSeq norm ( fun n ↦ (r n).coeff s ) :=by
-    have: ( fun n ↦ (r n).coeff s ) =
-     Cauchy_p_adic  (((AdicCompletion.mapAlg (IsLocalRing.maximalIdeal ℤ_[p])
-    (Ideal.span {(p:ℤ_[p]⸨X⸩)}) (HahnSeries.coeff_map_0 (p:=p) s) (CauchyHanser s))) r):=by
-      unfold  HahnSeries.coeff_map_0 Cauchy_p_adic
+  have: ( fun n ↦ (r n).coeff s ) = Cauchy_p_adic  (((AdicCompletion.mapAlg _ _ _ (CauchyHanser s))) r) :=by
       ext n
+      unfold  HahnSeries.coeff_map_0 Cauchy_p_adic
       simp
       rfl
-    rw[this]
-    rcases (Cauchy_p_adic (((AdicCompletion.mapAlg (IsLocalRing.maximalIdeal ℤ_[p])
-    (Ideal.span {(p:ℤ_[p]⸨X⸩)}) (HahnSeries.coeff_map_0 (p:=p) s) (CauchyHanser s))) r))
-     with ⟨l1,l2⟩
-    simp
-    exact l2
+  rw[this]
+  rcases ( Cauchy_p_adic  (((AdicCompletion.mapAlg _ _ _ (CauchyHanser s))) r) ) with ⟨j1,j2⟩
+  simp
+  exact j2
+
 
 lemma help11 (r:
  AdicCompletion.AdicCauchySequence (Ideal.span {(p:ℤ_[p]⸨X⸩)}) ℤ_[p]⸨X⸩):
