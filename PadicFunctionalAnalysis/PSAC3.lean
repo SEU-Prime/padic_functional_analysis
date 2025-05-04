@@ -109,6 +109,17 @@ p_sequence_coeff (p:=p) a.1.1 f* p_sequence_coeff (p:=p) a.1.2 g =
   refine helper3 _  _ ?_
   unfold CauSeq.LimZero
   simp only [gt_iff_lt, ge_iff_le, sub_apply, const_apply]
+  intro ε hε
+  choose s1 hs1 using help11 f1 (ε/2) (half_pos hε)
+  choose s2 hs2 using help11 g1 (ε/2) (half_pos hε)
+  have ls3:=cauchy_sequence_coeff_tends_to_zero' (p:=p) f1
+  have ls4:=cauchy_sequence_coeff_tends_to_zero' (p:=p) g1
+  rw[NormedAddCommGroup.tendsto_atBot] at  ls3 ls4
+  choose s3 hs3 using ls3 (ε/2) (half_pos hε)
+  choose s4 hs4 using ls4 (ε/2) (half_pos hε)
+
+  have (m :ℕ): (∑ ij ∈ addAntidiagonal (f1 m).isPWO_support (g1 m).isPWO_support n, (f1 m).coeff ij.1 * (g1 m).coeff ij.2 )
+  =∑' ( a : (Set.addAntidiagonal ⊤ ⊤ n) ),  (f1 m).coeff a.1.1 * (g1 m).coeff a.1.2 :=by sorry
 
   sorry
 lemma p_sequence_one_coeff_zero (n:ℤ)(hn :¬ n=0 ) :p_sequence_coeff (p:=p) n 1 =0 :=sorry
@@ -181,6 +192,11 @@ lemma derivativefun_mul (f g : (AdicCompletion
       ZeroAtBotContinuousMap.coe_mk, smul_eq_mul, ZeroAtBotContinuousMap.coe_add, Pi.add_apply]
     rw[CommMonoid.mul_comm f (derivativefun  (p:=p) g) ,CommMonoid.mul_comm f g,help20,p_sequence_coeff_mul,p_sequence_coeff_mul,p_sequence_coeff_mul]
     simp only[help20]
+    have:  ∑'( a : (Set.addAntidiagonal ⊤ ⊤ n) ),
+     (a.1.1 + 1) • (p_sequence_coeff (a.1.1 + 1)) g * (p_sequence_coeff a.1.2) f= ∑'( a : (Set.addAntidiagonal ⊤ ⊤ (n+1)) ),
+     (a.1.1) • (p_sequence_coeff a.1.1) g * (p_sequence_coeff a.1.2) f :=by
+      apply?
+
     sorry
 
 
