@@ -29,12 +29,13 @@ J.1 ≤ (ker f).1):
     f.toAddMonoidHom hp with
     map_smul' := by rintro a ⟨x⟩; exact f.map_smulₛₗ a x }
 
-private def mkQ1 {C : Type*} [CommRing C][Algebra R C](B:Ideal C):
+def mkQ1 {C : Type*} [CommRing C][Algebra R C](B:Ideal C):
 C →ₗ[R] C⧸ B where
   toFun := B.mkQ
   map_add' _ _:=rfl
   map_smul' _ _ :=rfl
-private def mapQ1 (f : S →ₗ[R] P) (hp:
+
+def mapQ1 (f : S →ₗ[R] P) (hp:
 J.1 ≤ L.toAddSubmonoid.comap f)
  :  S ⧸ J →ₗ[R] P⧸ L:=
 liftQ1  J ((mkQ1 L).comp f) <|
@@ -98,7 +99,7 @@ def mapAlg (hp:∀ n,
     simp only [smul_apply, map_smul, RingHom.id_apply]
     rw[equiv _ _ _,map_smul f _ _,equiv _ _ _]
 
-private def ReduceModIdeal (n:ℕ)(hp:∀ n,
+def ReduceModIdeal (n:ℕ)(hp:∀ n,
 (J^n • ⊤ : Submodule S S).1 ≤
 ((L^n • ⊤ : Submodule P P)).toAddSubmonoid.comap f)
  :
@@ -111,7 +112,7 @@ theorem reduceModIdeal_apply (n:ℕ) (x : S)(hp:∀ n,
     (ReduceModIdeal  J L f n hp) (Submodule.Quotient.mk (p := (J^n • ⊤ : Submodule S S)) x) =
       Submodule.Quotient.mk (p := (L^n • ⊤ : Submodule P P)) (f x) :=rfl
 
-private def AlgebraAdicCompletion.eval (n:ℕ):
+def AlgebraAdicCompletion.eval (n:ℕ):
 AdicCompletion J S →ₗ[R] S ⧸( J ^ n • ⊤: Submodule S S) where
   toFun := AdicCompletion.eval J S n
   map_add' _ _:=rfl
