@@ -270,7 +270,18 @@ p_sequence_coeff (p:=p) a.1.1 f* p_sequence_coeff (p:=p) a.1.2 g =
 
 
 
-lemma p_sequence_one_coeff_zero (n:ℤ)(hn :¬ n=0 ) :p_sequence_coeff (p:=p) n 1 =0 :=sorry
+lemma p_sequence_one_coeff_zero (n:ℤ)(hn :¬ n=0 ) :p_sequence_coeff (p:=p) n 1 =0 :=by
+ have:  ((AdicCompletion.mk (Ideal.span {(p:ℤ_[p]⸨X⸩)}) ℤ_[p]⸨X⸩) 1)=1 :=by
+   rfl
+ rw[esg _ _ _ this]
+ unfold cauchy_sequence_coeff Cauchy.seq_map Cauchy_p_adic   AdicCompletion.mapAlg HahnSeries.coeff_map_0
+ simp only [LinearMap.coe_mk, AddHom.coe_mk, LinearMap.coe_comp, Function.comp_apply,
+   AdicCompletion.one_apply, HahnSeries.coeff_one]
+ simp only[hn,↓reduceIte]
+ rw[lim_eq_zero_iff]
+ exact Completion.mk_eq_zero.mp rfl
+
+
 #check  Ω[(AdicCompletion.AdicCauchySequence (Ideal.span {(p:ℤ_[p]⸨X⸩)}) (ℤ_[p]⸨X⸩)) ⁄ℤ_[p]]
 noncomputable def derivativefun0  : C_₀(ℤ,ℤ_[p]) →ₗ[ℤ_[p]] C_₀(ℤ,ℤ_[p]) where
   toFun f:= {
@@ -370,13 +381,180 @@ lemma help20 (f  : (AdicCompletion (Ideal.span {(p:ℤ_[p]⸨X⸩)}) (ℤ_[p]⸨
 lemma derivativefun_mul (f g : (AdicCompletion
 (Ideal.span {(p:ℤ_[p]⸨X⸩)}) (ℤ_[p]⸨X⸩))) :
     derivativefun (p:=p) (f * g) = f •(derivativefun (p:=p) g) + g • (derivativefun (p:=p) f)  :=by
+    simp only [smul_eq_mul,mul_comm f _]
     rw[help17]
+    have l1:∀ g, Tendsto (fun n ↦ n*(p_sequence_coeff (p:=p) n) g) atBot (𝓝 0) :=by
+     intro g
+     rw[NormedAddCommGroup.tendsto_atBot ]
+     have:=(Tends_to_Zero' g)
+     rw[NormedAddCommGroup.tendsto_atBot ] at this
+     intro e se
+     choose N hn using (this e se)
+     use N
+     intro m hm
+     simp only [ sub_zero] at hn
+     simp only [sub_zero, norm_mul]
+     rw[← one_mul e]
+     refine mul_lt_mul_of_nonneg_of_pos' ( norm_le_one _) (hn m hm) ( norm_nonneg _ ) (Real.zero_lt_one)
+
     ext n
     unfold Adic_Complection_equiv
     simp only [ LinearEquiv.coe_coe, Function.comp_apply, LinearEquiv.coe_mk,LinearMap.coe_mk, AddHom.coe_mk,
      ZeroAtBotContinuousMap.coe_mk, smul_eq_mul, map_add,ZeroAtBotContinuousMap.coe_add,  Pi.add_apply,
      help20, p_sequence_coeff_mul]
-    sorry
+    have:  ∑' (a : (Set.addAntidiagonal ⊤ ⊤ n)),
+   (a.1.1 + 1) • (p_sequence_coeff (a.1.1 + 1)) g * (p_sequence_coeff a.1.2) f
+    = ∑' (a : (Set.addAntidiagonal ⊤ ⊤ (n+1))), a.1.1•
+    (p_sequence_coeff a.1.1) g * (p_sequence_coeff a.1.2) f :=by
+     refine Equiv.tsum_eq_tsum_of_support ?_ fun x ↦ ?_
+     refine Set.BijOn.equiv (fun x => (⟨(x.1.1+1, x.1.2),by
+      simp only [Set.top_eq_univ, Set.mem_addAntidiagonal, Set.mem_univ, true_and]
+      calc
+       _=(x.1.1+x.1.2)+1:=by ring
+       _= _ :=by rw[x.2.2.2]
+       ⟩
+      :(Set.univ.addAntidiagonal Set.univ (n+1)) )) ?_
+     constructor
+     · intro s hs
+       simp only [zsmul_eq_mul, Int.cast_add, Int.cast_one, Function.support_mul, Set.mem_inter_iff,
+         Function.mem_support, ne_eq] at hs
+       simp only [zsmul_eq_mul, Int.cast_add, Int.cast_one, Function.support_mul, Set.mem_inter_iff,
+         Function.mem_support, ne_eq]
+       exact hs
+     · constructor
+       · intro s hs
+         simp only [zsmul_eq_mul, Int.cast_add, Int.cast_one, Function.support_mul, Set.mem_inter_iff,
+          Function.mem_support, ne_eq] at hs
+         intro x hx hxy
+         simp at hxy
+         refine Set.AddAntidiagonal.eq_of_snd_eq_snd hxy.2
+
+       · intro s hs
+         simp only [zsmul_eq_mul, Int.cast_add, Int.cast_one, Function.support_mul, Set.mem_inter_iff,
+          Function.mem_support, ne_eq] at hs
+         simp only [
+           zsmul_eq_mul, Int.cast_add, Int.cast_one, Function.support_mul, Set.mem_image,
+           Set.mem_inter_iff, Function.mem_support, ne_eq, Subtype.exists,
+           Set.mem_univ, true_and, Prod.exists]
+         use (s.1.1-1)
+         use s.1.2
+         have :((s.1.1-1),s.1.2) ∈ (Set.addAntidiagonal ⊤ ⊤ n) :=by
+          simp only [Set.top_eq_univ, Set.mem_addAntidiagonal, Set.mem_univ, true_and]
+          calc
+           _=(s.1.1+s.1.2)-1:=by ring_nf
+           _=_:=by
+            rw[s.2.2.2]
+            simp
+         use this
+         simp at this
+         constructor
+         · constructor
+           · constructor
+             · simp
+               have:=hs.1.1
+               simp at this
+               exact this
+             simp only [ sub_add_cancel]
+             exact hs.1.2
+           exact hs.2
+         simp
+     simp only [
+       zsmul_eq_mul, Int.cast_add, Int.cast_one]
+     unfold Set.BijOn.equiv
+     simp only [ id_eq, Nat.rawCast.eq_1, Int.cast_ofNat_Int, Nat.cast_id, Int.reduceAdd, eq_mpr_eq_cast,
+       Equiv.ofBijective_apply, Set.MapsTo.val_restrict_apply, Int.cast_add, Int.cast_one]
+
+    rw[this]
+    have:  ∑' (a : (Set.addAntidiagonal ⊤ ⊤ n)),
+    (p_sequence_coeff (a.1.1)) g * (a.1.2 + 1) •(p_sequence_coeff (a.1.2+1)) f
+    = ∑' (a : (Set.addAntidiagonal ⊤ ⊤ (n+1))), a.1.2•
+    (p_sequence_coeff a.1.1) g * (p_sequence_coeff a.1.2) f :=by
+     refine Equiv.tsum_eq_tsum_of_support ?_ fun x ↦ ?_
+     refine Set.BijOn.equiv (fun x => (⟨(x.1.1, x.1.2+1),by
+      simp only [Set.top_eq_univ, Set.mem_addAntidiagonal, Set.mem_univ, true_and]
+      calc
+       _=(x.1.1+x.1.2)+1:=by ring
+       _= _ :=by rw[x.2.2.2]
+       ⟩
+      :(Set.univ.addAntidiagonal Set.univ (n+1)) )) ?_
+     constructor
+     · intro s hs
+       simp only [zsmul_eq_mul, Int.cast_add, Int.cast_one, Function.support_mul, Set.mem_inter_iff,
+         Function.mem_support, ne_eq] at hs
+       simp only [zsmul_eq_mul, Int.cast_add, Int.cast_one, Function.support_mul, Set.mem_inter_iff,
+         Function.mem_support, ne_eq]
+       exact and_right_comm.mp (id (And.symm hs))
+     · constructor
+       · intro s hs
+         simp only [zsmul_eq_mul, Int.cast_add, Int.cast_one, Function.support_mul, Set.mem_inter_iff,
+          Function.mem_support, ne_eq] at hs
+         intro x hx hxy
+         simp at hxy
+         refine Set.AddAntidiagonal.eq_of_snd_eq_snd hxy.2
+
+       · intro s hs
+         simp only [zsmul_eq_mul, Int.cast_add, Int.cast_one, Function.support_mul, Set.mem_inter_iff,
+          Function.mem_support, ne_eq] at hs
+         simp only [
+           zsmul_eq_mul, Int.cast_add, Int.cast_one, Function.support_mul, Set.mem_image,
+           Set.mem_inter_iff, Function.mem_support, ne_eq, Subtype.exists,
+           Set.mem_univ, true_and, Prod.exists]
+         use (s.1.1)
+         use (s.1.2-1)
+         have :((s.1.1),(s.1.2-1)) ∈ (Set.addAntidiagonal ⊤ ⊤ n) :=by
+          simp only [Set.top_eq_univ, Set.mem_addAntidiagonal, Set.mem_univ, true_and]
+          calc
+           _=(s.1.1+s.1.2)-1:=by ring_nf
+           _=_:=by
+            rw[s.2.2.2]
+            simp
+         use this
+         simp at this
+         constructor
+         · constructor
+           · exact hs.1.2
+           constructor
+           · simp only [Set.top_eq_univ, Int.cast_sub, Int.cast_one, sub_add_cancel,
+             Int.cast_eq_zero]
+             have:= hs.1.1
+             simp at this
+             exact this
+           · simp only [sub_add_cancel]
+             exact hs.2
+         simp only [Set.top_eq_univ, sub_add_cancel, Prod.mk.eta, Subtype.coe_eta]
+     simp only [
+       zsmul_eq_mul, Int.cast_add, Int.cast_one]
+     unfold Set.BijOn.equiv
+     simp only [Set.top_eq_univ, LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply,
+       id_eq, Nat.rawCast.eq_1, Int.cast_ofNat_Int, Nat.cast_id, Int.reduceAdd, eq_mpr_eq_cast,
+       Equiv.ofBijective_apply, Set.MapsTo.val_restrict_apply, Int.cast_add, Int.cast_one]
+     ring
+
+
+    rw[this]
+    rw[← Summable.tsum_add,zsmul_eq_mul,← Summable.tsum_mul_left]
+    refine tsum_congr  ?_
+    intro b
+    have:= b.2.2.2
+    simp only[← b.2.2.2, ← zsmul_eq_mul,add_zsmul,← smul_mul_assoc]
+    ring
+    have:=Summable_of_addAntidiagonal  (p:=p) (n+1) _ _
+      (Tends_to_Zero' g) (Tends_to_Zero' f)
+    exact (this)
+    simp only[zsmul_eq_mul]
+    have:=Summable_of_addAntidiagonal  (p:=p) (n+1) _ _
+      (l1 g) (Tends_to_Zero' f)
+    exact this
+    have(a b c :ℤ_[p]) : a *b* c= b* (a* c) :=by group
+    simp only[zsmul_eq_mul,this]
+    have:=Summable_of_addAntidiagonal  (p:=p) (n+1) _ _
+      (Tends_to_Zero' g) (l1 f)
+    exact this
+
+
+
+
+
 
 
 
