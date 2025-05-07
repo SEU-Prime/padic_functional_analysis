@@ -7,6 +7,7 @@ Authors: Shanwen Wang, Hanliu Jiang
 import PadicFunctionalAnalysis.PSAC2
 import Mathlib.RingTheory.Kaehler.Basic
 import Mathlib.RingTheory.PowerSeries.Binomial
+import PadicFunctionalAnalysis.PadicLim
 
 set_option maxHeartbeats 10000000000000
 set_option synthInstance.maxHeartbeats 10000000000000
@@ -74,14 +75,60 @@ noncomputable def Adic_Complection_equiv: (AdicCompletion (Ideal.span {(p:ℤ_[p
     ext n
     exact ds4  m n
 
-#check HahnSeries.coeff_mul
-#check  Set.Elem
+
+
 
 lemma  help13 (f:(AdicCompletion.AdicCauchySequence (Ideal.span {(p:ℤ_[p]⸨X⸩)}) (ℤ_[p]⸨X⸩))):
      ((AdicCompletion.mk (Ideal.span {(p:ℤ_[p]⸨X⸩)}) ℤ_[p]⸨X⸩) f)=
      ((AdicCompletion.mkₐ (Ideal.span {(p:ℤ_[p]⸨X⸩)})) f) :=by rfl
-lemma p_sequence_coeff_summable(n:ℤ)( f:(AdicCompletion (Ideal.span {(p:ℤ_[p]⸨X⸩)}) (ℤ_[p]⸨X⸩))):
-Summable (fun  a : (Set.mulAntidiagonal ⊤ ⊤ n) ↦ (p_sequence_coeff a.1.1) f * (p_sequence_coeff a.1.2) f):=sorry
+
+lemma Summable_of_addAntidiagonal (n : ℤ) (f g : ℤ → ℤ_[p])
+    (hf : Tendsto f atBot (nhds 0)) (hg : Tendsto g atBot (nhds 0)) :
+    Summable (fun a : (Set.univ.addAntidiagonal Set.univ n) ↦ f a.val.1 * g a.val.2) := by
+  let e : ℤ ≃ (Set.univ.addAntidiagonal Set.univ n) :=
+  { toFun := fun x₀ ↦ (⟨(x₀, n - x₀),by simp only [Set.mem_addAntidiagonal, Set.mem_univ, add_sub_cancel, and_self] ⟩ :(Set.univ.addAntidiagonal Set.univ n) ),
+    invFun := fun pair_in_S ↦ pair_in_S.val.1,
+    left_inv := fun x₀ ↦ by simp,
+    right_inv := fun pair_in_S ↦ by
+      apply Subtype.ext
+      rcases pair_in_S with ⟨⟨l1,l2⟩,l3⟩
+      simp only [Prod.mk.injEq, true_and]
+      simp at l3
+      rw[← l3]
+      simp only [add_sub_cancel_left]}
+  rw [←  Equiv.summable_iff e ]
+  have: (fun a : (Set.univ.addAntidiagonal Set.univ n) ↦ f a.val.1 * g a.val.2) ∘ e =
+  (fun (x₀ : ℤ) => f x₀ * g (n - x₀)) :=by
+   unfold e
+   ext n
+   simp only [Equiv.coe_fn_mk, Function.comp_apply]
+  simp only [this]
+  rw[summable_iff_vanishing_norm]
+  intro ε hs
+  rw[NormedAddCommGroup.tendsto_atBot] at hf hg
+  choose  N1 hN1 using (hf ε hs)
+  choose  N2 hN2 using (hg ε hs)
+  simp at hN1 hN2
+  use (Ioo N1 (n-N2))
+  intro t ht
+  rcases (Finset.eq_empty_or_nonempty t) with j1|j2
+  · rw[j1]
+    simp only [Finset.sum_empty, norm_zero]
+    exact hs
+  refine PadicInt.help3 j2 ?_
+  intro k jk
+  have : ¬ k ∈ (Ioo N1 (n-N2)) :=by exact Disjoint.not_mem_of_mem_left_finset ht jk
+  simp at this
+  rcases le_or_lt k N1 with c1|c2
+  · simp only [norm_mul, gt_iff_lt]
+    rw[← (mul_one ε)]
+    refine mul_lt_mul_of_lt_of_le_of_nonneg_of_pos  (hN1 k c1)
+     ( PadicInt.norm_le_one _ ) (norm_nonneg _) (Real.zero_lt_one)
+  simp only [norm_mul, gt_iff_lt]
+  rw[← (one_mul ε)]
+  refine mul_lt_mul_of_le_of_lt_of_nonneg_of_pos (PadicInt.norm_le_one _)  (hN2 (n-k)
+  (Int.sub_left_le_of_le_add (this c2))) (norm_nonneg _) (Real.zero_lt_one)
+
 
 theorem p_sequence_coeff_mul (n:ℤ)
 (f g:(AdicCompletion (Ideal.span {(p:ℤ_[p]⸨X⸩)}) (ℤ_[p]⸨X⸩))):
@@ -113,10 +160,8 @@ p_sequence_coeff (p:=p) a.1.1 f* p_sequence_coeff (p:=p) a.1.2 g =
   intro ε hε
   choose s1 hs1 using help11 f1 (ε/2) (half_pos hε)
   choose s2 hs2 using help11 g1 (ε/2) (half_pos hε)
-  have (m :ℕ):∑' ( a : (Set.addAntidiagonal ⊤ ⊤ n) ),  (f1 m).coeff a.1.1 * (g1 m).coeff a.1.2 =(∑ ij ∈ addAntidiagonal
-  (f1 m).isPWO_support (g1 m).isPWO_support n, (f1 m).coeff ij.1 * (g1 m).coeff ij.2 ) :=by
-    have(a :ℤ× ℤ ): Decidable  (a∈ (Set.addAntidiagonal ⊤ ⊤ n)) :=Classical.propDecidable (a ∈ (Set.addAntidiagonal ⊤ ⊤ n))
-    have:   ∑' ( a : (Set.addAntidiagonal ⊤ ⊤ n) ),  (f1 m).coeff a.1.1 * (g1 m).coeff a.1.2 =
+  have(a :ℤ× ℤ ): Decidable  (a∈ (Set.addAntidiagonal ⊤ ⊤ n)) :=Classical.propDecidable (a ∈ (Set.addAntidiagonal ⊤ ⊤ n))
+  have l1 (m:ℕ):   ∑' ( a : (Set.addAntidiagonal ⊤ ⊤ n) ),  (f1 m).coeff a.1.1 * (g1 m).coeff a.1.2 =
      ∑' ( a : ℤ× ℤ ), if a∈ (Set.addAntidiagonal ⊤ ⊤ n)  then
       (f1 m).coeff a.1 * (g1 m).coeff a.2  else 0 :=by
         refine Equiv.tsum_eq_tsum_of_support ?_ fun x ↦ ?_
@@ -151,7 +196,9 @@ p_sequence_coeff (p:=p) a.1.1 f* p_sequence_coeff (p:=p) a.1.2 g =
         · unfold Set.BijOn.equiv
           simp only [Set.top_eq_univ, Set.mem_addAntidiagonal, Set.mem_univ, true_and,
             Equiv.ofBijective_apply, Set.MapsTo.val_restrict_apply, Subtype.coe_prop, ↓reduceIte]
-    rw[this]
+  have (m :ℕ):∑' ( a : (Set.addAntidiagonal ⊤ ⊤ n) ),  (f1 m).coeff a.1.1 * (g1 m).coeff a.1.2 =(∑ ij ∈ addAntidiagonal
+  (f1 m).isPWO_support (g1 m).isPWO_support n, (f1 m).coeff ij.1 * (g1 m).coeff ij.2 ) :=by
+    rw[l1 _]
     have: ∑ ij ∈ addAntidiagonal (f1 m).isPWO_support  (g1 m).isPWO_support n, (f1 m).coeff ij.1 * (g1 m).coeff ij.2
      =∑ ij ∈ addAntidiagonal (f1 m).isPWO_support (g1 m).isPWO_support n, (if ij∈ (Set.addAntidiagonal ⊤ ⊤ n)  then
        (f1 m).coeff ij.1 * (g1 m).coeff ij.2 else 0 ) :=by
@@ -195,15 +242,34 @@ p_sequence_coeff (p:=p) a.1.1 f* p_sequence_coeff (p:=p) a.1.2 g =
   · rw[← one_mul (ε/2)]
     refine mul_le_mul_of_nonneg  ( norm_le_one _ ) ( (le_of_lt (hs2 _ (le_of_max_le_right sj) _)))
      (norm_nonneg _) (le_of_lt ((half_pos hε)))
-  sorry
-  sorry
+  refine Summable_of_addAntidiagonal  (p:=p) _ _ _  ?_ ?_
+  rw[NormedAddCommGroup.tendsto_atBot]
+  intro s hs
+  use ((f1 j).order-1)
+  intro n sn
+  rw[HahnSeries.coeff_eq_zero_of_lt_order (Int.lt_of_le_sub_one sn)]
+  simp
+  exact hs
+  rw[NormedAddCommGroup.tendsto_atBot]
+  intro s hs
+  use ((g1 j).order-1)
+  intro n sn
+  rw[HahnSeries.coeff_eq_zero_of_lt_order (Int.lt_of_le_sub_one sn)]
+  simp
+  exact hs
+  have (x y :ℤ):
+    CauSeq.lim ⟨fun n_1 ↦ (f1 n_1).coeff x, help10 _ _⟩ * CauSeq.lim ⟨fun n_1 ↦ (g1 n_1).coeff y, help10 _ _ ⟩=
+     (cauchy_sequence_coeff x) f1 * (cauchy_sequence_coeff y) g1 :=by rfl
+  simp only [this]
+  have:=Summable_of_addAntidiagonal  (p:=p) n _ _
+   (cauchy_sequence_coeff_tends_to_zero' f1) (cauchy_sequence_coeff_tends_to_zero' g1)
+  exact this
 
-#check  IsUltrametricDist.norm_sum_le_of_forall_le_of_nonempty
 
 
 
 
-  sorry
+
 lemma p_sequence_one_coeff_zero (n:ℤ)(hn :¬ n=0 ) :p_sequence_coeff (p:=p) n 1 =0 :=sorry
 #check  Ω[(AdicCompletion.AdicCauchySequence (Ideal.span {(p:ℤ_[p]⸨X⸩)}) (ℤ_[p]⸨X⸩)) ⁄ℤ_[p]]
 noncomputable def derivativefun0  : C_₀(ℤ,ℤ_[p]) →ₗ[ℤ_[p]] C_₀(ℤ,ℤ_[p]) where
