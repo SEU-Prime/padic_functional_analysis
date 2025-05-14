@@ -639,6 +639,7 @@ lemma derivative_single : derivative (p:=p) (single (p:=p) 1 1) = 1 :=by
 
 lemma KaehlerDifferential_PSAC_D_apply (P : (AdicCompletion (Ideal.span {(p:ℤ_[p]⸨X⸩)}) (ℤ_[p]⸨X⸩))) :
 D ℤ_[p] _ P = (derivative (p:=p) P)• D ℤ_[p] _ (single (p:=p) 1 1) := by
+  
 
 
 
@@ -832,8 +833,6 @@ noncomputable def AdicCompletion_to_Continuousfun :
     ring_nf
 
 
-#check ((Amice_Trans_PowerSeries (p:=p)) ∘
-(Amice_iso_2 (p:=p)).toLinearMap)
 theorem Colmez_exact_sequence : Function.Exact ((Amice_Trans_PowerSeries (p:=p)) ∘
 (Amice_iso_2 (p:=p)).toLinearMap)
   (AdicCompletion_to_Continuousfun (p:=p)) :=by
@@ -896,6 +895,32 @@ continuous_of_discreteTopology⟩, cocompact_eq_atTop (α := ℕ) ▸ Tends_to_Z
    simp only  at sd
    rw[gs _,help17]
    simp only [AlgEquiv.apply_symm_apply]
+   ext n
+   unfold Adic_Complection_equiv
+   simp only [LinearEquiv.coe_mk, LinearMap.coe_mk, AddHom.coe_mk, ZeroAtBotContinuousMap.coe_mk,
+   Coeff_equiv,PowerSeries.coeff_coe]
+   rcases (Decidable.em (n < 0)) with l1|l2
+   simp only[l1,↓reduceIte]
+   have f1:=congrFun sd (n+1).natAbs
+   have:(-(((n + 1).natAbs:ℤ) + 1))= n :=by
+    simp only [neg_add_rev, Int.reduceNeg]
+    calc
+     _=-1 +((n+1)) :=by
+       simp only [add_right_inj]
+       exact Eq.symm (Int.eq_neg_natAbs_of_nonpos l1)
+     _=_:=by ring
+   simp only [this, Pi.zero_apply] at f1
+   exact id (Eq.symm f1)
+   simp only[l2,↓reduceIte]
+   simp only [PowerSeries.coeff_mk]
+   rw[Int.natAbs_of_nonneg (Int.not_lt.mp l2)]
+
+
+
+
+
+
+
 
 
 
