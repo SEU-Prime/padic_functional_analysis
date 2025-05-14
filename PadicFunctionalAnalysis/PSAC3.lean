@@ -691,7 +691,7 @@ lemma equiv_to_derivative :
   exact Derivation.liftKaehlerDifferential_comp _
 
 
-noncomputable def DerBasis :=((PowerSeries.binomialSeries ℤ_[p] (-1)):ℤ_[p]⸨X⸩)•
+noncomputable def DerBasis :=((PowerSeries.binomialSeries ℤ_[p] (-1:ℤ_[p])):ℤ_[p]⸨X⸩)•
 (D ℤ_[p] (AdicCompletion (Ideal.span {(p:ℤ_[p]⸨X⸩)})
     (ℤ_[p]⸨X⸩))  (single (p:=p) 1 1))
 lemma Coeff_equiv(f:ℤ_[p]⸨X⸩)(n:ℤ):p_sequence_coeff (p:=p) n (algebraMap _ (AdicCompletion
@@ -711,9 +711,9 @@ lemma Coeff_equiv(f:ℤ_[p]⸨X⸩)(n:ℤ):p_sequence_coeff (p:=p) n (algebraMap
 lemma Continuous_of_Residue (f:(AdicCompletion (Ideal.span {(p:ℤ_[p]⸨X⸩)}) (ℤ_[p]⸨X⸩)))
 :(fun (x:ℤ_[p]) ↦ Residue (p:=p) (((HahnSeries.ofPowerSeries ℤ ℤ_[p])
 (PowerSeries.binomialSeries ℤ_[p] x) • f) • (DerBasis (p:=p))))=
-(mahlerEquiv ℤ_[p]).symm (⟨⟨(fun n:ℕ ↦  (p_sequence_coeff (p:=p) (-(n+1):ℤ ) f
--p_sequence_coeff (p:=p) (-(n+2):ℤ ) f)),continuous_of_discreteTopology⟩,
-  cocompact_eq_atTop (α := ℕ) ▸ Tends_to_Zero _ ⟩) :=by
+(mahlerEquiv ℤ_[p]).symm (⟨⟨(fun n:ℕ ↦  (p_sequence_coeff (p:=p) (-(n+1):ℤ ) f)),
+continuous_of_discreteTopology⟩, cocompact_eq_atTop (α := ℕ) ▸ Tends_to_Zero_1 _ ⟩)∘
+  (fun x:ℤ_[p]=> (x-1)) :=by
    ext x
    unfold mahlerEquiv mahlerSeries  Residue KaehlerDifferential_equiv DerBasis
    simp only [ Function.comp_apply,smul_assoc, LinearMap.coe_mk, AddHom.coe_mk, smul_eq_mul]
@@ -727,21 +727,16 @@ lemma Continuous_of_Residue (f:(AdicCompletion (Ideal.span {(p:ℤ_[p]⸨X⸩)})
      _= derivative (p:=p) (single (p:=p) 1 1) :=by rw[equiv_to_derivative]
      _=_:=by  rw[derivative_single]
    rw[this]
+
    have l1(a :ℤ_[p]⸨X⸩)(b:(AdicCompletion (Ideal.span {(p:ℤ_[p]⸨X⸩)}) (ℤ_[p]⸨X⸩))):
     a•b=  algebraMap _ (AdicCompletion (Ideal.span {(p:ℤ_[p]⸨X⸩)}) (ℤ_[p]⸨X⸩)) a *b :=rfl
-
    have:((HahnSeries.ofPowerSeries ℤ ℤ_[p]) (PowerSeries.binomialSeries ℤ_[p] x) •
-      (f * (HahnSeries.ofPowerSeries ℤ ℤ_[p]) (PowerSeries.binomialSeries ℤ_[p] (-1)) • 1))=
+      (f * (HahnSeries.ofPowerSeries ℤ ℤ_[p]) (PowerSeries.binomialSeries ℤ_[p] (-1:ℤ_[p])) • 1))=
    (HahnSeries.ofPowerSeries ℤ ℤ_[p]) (PowerSeries.binomialSeries ℤ_[p] (x-1))•f :=by
      simp only[l1]
-     have:(PowerSeries.binomialSeries ℤ_[p] (x-1))=(PowerSeries.binomialSeries ℤ_[p] (x))*(PowerSeries.binomialSeries ℤ_[p] (-1))
+     have:(PowerSeries.binomialSeries ℤ_[p] (x-1))=(PowerSeries.binomialSeries ℤ_[p] (x))*(PowerSeries.binomialSeries ℤ_[p] (-1:ℤ_[p]))
       :=by
-        have :(PowerSeries.binomialSeries ℤ_[p] (-1))=(PowerSeries.binomialSeries ℤ_[p] (-1 :ℤ_[p])):=by
-          ext n
-          simp only [Int.reduceNeg, PowerSeries.binomialSeries_coeff, zsmul_eq_mul, mul_one,
-            smul_eq_mul]
-          sorry
-        rw[this,← PowerSeries.binomialSeries_add]
+        rw[← PowerSeries.binomialSeries_add]
         ring_nf
      rw[this]
      simp only [Int.reduceNeg, mul_one, map_mul]
@@ -751,60 +746,59 @@ lemma Continuous_of_Residue (f:(AdicCompletion (Ideal.span {(p:ℤ_[p]⸨X⸩)})
    unfold LinearIsometryEquiv.symm
    simp only [ ite_mul, zero_mul,
      LinearIsometryEquiv.coe_mk, LinearEquiv.coe_symm_mk, ZeroAtInftyContinuousMap.coe_mk,PowerSeries.binomialSeries_coeff,
-     Eq.symm (ContinuousMap.tsum_apply (hasSum_mahlerSeries (Tends_to_Zero f)).summable x)]
-   have:  ∑' (i : ℕ),
-   (mahlerTerm ((p_sequence_coeff (-(↑i + 1))) f - (p_sequence_coeff (-(↑i + 2))) f) i) x=
-   ∑' (i : ℕ), Ring.choose (x - 1) i *(p_sequence_coeff (-(↑i+1)) f )
-    :=by
-    unfold mahlerTerm mahler
-    simp only [smul_eq_mul, ContinuousMap.mul_apply, ContinuousMap.coe_mk,
-      ContinuousMap.const_apply,mul_sub_left_distrib]
-    rw[Summable.tsum_sub]
-    have:   ∑' (b : ℕ), Ring.choose x b * (p_sequence_coeff (-(↑b + 2))) f=
-    ∑' (b : ℕ), Ring.choose x (b-1) * (p_sequence_coeff (-(↑b + 1))) f
+     Eq.symm (ContinuousMap.tsum_apply (hasSum_mahlerSeries (Tends_to_Zero_1 f)).summable (x-1))]
+   rw[eq_comm]
+   refine Equiv.tsum_eq_tsum_of_support ?_ fun y ↦ ?_
+   refine (Set.BijOn.equiv (fun n =>⟨⟨n,-1+-(n:ℤ)⟩,by simp only [Set.top_eq_univ,
+     Int.reduceNeg, Set.mem_addAntidiagonal, Set.mem_univ, add_neg_cancel_comm_assoc, and_self]⟩) ?_)
+   constructor
+   · intro s hs
+     simp only [Set.top_eq_univ, Int.reduceNeg, smul_eq_mul, mul_one, Function.mem_support, Int.natAbs_natCast, ne_eq,
+       ite_eq_left_iff, not_lt, Nat.cast_nonneg, mul_eq_zero, forall_const, not_or]
+     simp only [neg_add_rev, Int.reduceNeg,Function.mem_support, ne_eq] at hs
+     unfold mahlerTerm  mahler at hs
+     simp only [Int.reduceNeg,smul_eq_mul, ContinuousMap.mul_apply, ContinuousMap.coe_mk, ContinuousMap.const_apply,
+       mul_eq_zero, not_or] at hs
+     exact hs
+   constructor
+   · intro x hx s sx
+     simp only [Set.top_eq_univ, Int.reduceNeg, Subtype.mk.injEq, Prod.mk.injEq, Nat.cast_inj,
+       add_right_inj, neg_inj, and_self, imp_self]
+   intro r hs
+   simp only [Set.top_eq_univ, Int.reduceNeg, smul_eq_mul, mul_one,
+    Function.mem_support, ne_eq, ite_eq_left_iff, not_lt,
+     mul_eq_zero, Classical.not_imp, not_or] at hs
+   simp only [Set.top_eq_univ, Int.reduceNeg, neg_add_rev, Set.mem_image, Function.mem_support, ne_eq]
+   unfold mahlerTerm  mahler
+   simp only [Int.reduceNeg, smul_eq_mul, ContinuousMap.mul_apply, ContinuousMap.coe_mk, ContinuousMap.const_apply,
+     mul_eq_zero, not_or]
+   use (r.1.1).natAbs
+   have:(r.1.1).natAbs =r.1.1:=by
+    simp only [Set.top_eq_univ, Int.reduceNeg, Int.natCast_natAbs,
+     abs_eq_self]
+    exact hs.1
+   simp only[this]
+   have:r.1.2=-1+-r.1.1 :=by
+    have:=r.2.2.2
+    simp only [Set.top_eq_univ, Int.reduceNeg] at this
+    simp only[←this]
+    ring
+   refine ⟨⟨hs.2.1,?_⟩,?_⟩
+   rw[← this]
+   exact hs.2.2
+   exact Set.AddAntidiagonal.eq_of_snd_eq_snd (id (Eq.symm this))
+   rcases y with ⟨y1,y2⟩
+   unfold Set.BijOn.equiv Equiv.ofBijective Set.MapsTo.restrict
+   simp only [Set.top_eq_univ, Int.reduceNeg, smul_eq_mul,Int.natAbs_natCast, ne_eq, id_eq, ContinuousMap.mul_apply,
+     ContinuousMap.coe_mk, ContinuousMap.const_apply, eq_mp_eq_cast, eq_mpr_eq_cast,
+     Nat.rawCast.eq_1, Nat.cast_id, Int.cast_ofNat_Int, Int.rawCast.eq_1, Int.cast_eq,
+     Int.ofNat_eq_coe, Equiv.coe_fn_mk, Subtype.map_coe, mul_one, neg_add_rev,
+     ( Int.not_ofNat_neg y1),↓reduceIte]
+   unfold mahlerTerm  mahler
+   simp only [Int.reduceNeg, LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply,
+     smul_eq_mul, ContinuousMap.mul_apply, ContinuousMap.coe_mk, ContinuousMap.const_apply]
 
-        :=by
-            refine Equiv.tsum_eq_tsum_of_support ?_ fun l ↦ ?_
-            refine Set.BijOn.equiv (fun n => (n+1)) ?_
-            constructor
-            · intro s hs
-              simp only [ Function.support_mul, Set.mem_inter_iff, Function.mem_support,
-                ne_eq] at hs
-              simp only [ Function.support_mul, Set.mem_inter_iff, Function.mem_support,
-                ne_eq]
-              sorry
-            · constructor
-              · intro s hs
-                simp only [ Function.support_mul, Set.mem_inter_iff, Function.mem_support,
-                  ne_eq] at hs
-                simp only [ Function.support_mul, Set.mem_inter_iff, Function.mem_support,
-                   ne_eq]
-                intro l  hn er
-                exact Nat.succ_inj.mp er
-              · intro s hs
-                simp only [ Function.support_mul, Set.mem_inter_iff, Function.mem_support,
-                  ne_eq] at hs
-                simp only [ Function.support_mul, Set.mem_inter_iff, Function.mem_support,
-                   ne_eq]
-                simp only [Set.mem_image, Set.mem_inter_iff, Function.mem_support,
-                  ne_eq]
-                use (s-1)
-                sorry
-            sorry
-    rw[this,← Summable.tsum_sub]
-    simp only[← mul_sub_right_distrib]
-    refine tsum_congr ?_
-    intro b
-    have:Ring.choose x b =Ring.choose (x-1) b+Ring.choose x (b - 1) :=by
-      have:=Ring.multichoose_succ_succ (x-1) (b - 1)
-      simp at this
-      sorry
-   refine Equiv.tsum_eq_tsum_of_support ?_ fun x ↦ ?_
-   refine Set.BijOn.equiv ?_ ?_
 
-
-
-   sorry
 
 
 
@@ -818,7 +812,9 @@ noncomputable def AdicCompletion_to_Continuousfun :
 (AdicCompletion (Ideal.span {(p:ℤ_[p]⸨X⸩)}) (ℤ_[p]⸨X⸩))→ₗ[ℤ_[p]] C(ℤ_[p] ,ℤ_[p])where
   toFun f:= {
     toFun x:= Residue (( (((PowerSeries.binomialSeries ℤ_[p] x):ℤ_[p]⸨X⸩)•f)• (DerBasis (p:=p))))
-    continuous_toFun := sorry
+    continuous_toFun := by
+     rw[Continuous_of_Residue]
+     refine Continuous.comp ((mahlerEquiv ℤ_[p]).symm _).2 (continuous_sub_right _)
   }
   map_add' a b:=by
     ext x
@@ -826,7 +822,91 @@ noncomputable def AdicCompletion_to_Continuousfun :
     rw[Module.add_smul _ _ DerBasis,map_add Residue _ _ ]
   map_smul' a b:=by
     ext x
-    simp only [smul_assoc, ContinuousMap.coe_mk, RingHom.id_apply, ContinuousMap.coe_smul,
-      Pi.smul_apply, ←map_smul]
-    sorry
+    unfold Residue KaehlerDifferential_equiv
+    have l1(a :ℤ_[p]⸨X⸩)(b:(AdicCompletion (Ideal.span {(p:ℤ_[p]⸨X⸩)}) (ℤ_[p]⸨X⸩))):
+    a•b=  algebraMap _ (AdicCompletion (Ideal.span {(p:ℤ_[p]⸨X⸩)}) (ℤ_[p]⸨X⸩)) a *b :=rfl
+    simp only [Int.reduceNeg, LinearEquiv.coe_mk, smul_assoc, LinearMap.coe_mk,
+    AddHom.coe_mk, LinearMap.map_smul_of_tower,
+      map_smul, smul_eq_mul, ContinuousMap.coe_mk, RingHom.id_apply, ContinuousMap.coe_smul,
+      Pi.smul_apply,l1,mul_comm _ (a • b),Int.reduceNeg, Algebra.smul_mul_assoc, map_smul]
+    ring_nf
+
+
+#check ((Amice_Trans_PowerSeries (p:=p)) ∘
+(Amice_iso_2 (p:=p)).toLinearMap)
+theorem Colmez_exact_sequence : Function.Exact ((Amice_Trans_PowerSeries (p:=p)) ∘
+(Amice_iso_2 (p:=p)).toLinearMap)
+  (AdicCompletion_to_Continuousfun (p:=p)) :=by
+   have gs (n:(C(ℤ_[p], ℤ_[p]) →L[ℤ_[p]] ℤ_[p]) ):(Amice_Trans_PowerSeries (Amice_iso_2 n)) =(algebraMap ℤ_[p]⸨X⸩ (AdicCompletion
+     (Ideal.span {(p:ℤ_[p]⸨X⸩)}) (ℤ_[p]⸨X⸩)) (Amice_iso_2 n)) :=by
+      rfl
+   refine Function.Exact.of_comp_of_mem_range ?_ ?_
+   ext n h
+   simp only [Function.comp_apply, AlgEquiv.toLinearMap_apply, Pi.zero_apply,
+     ContinuousMap.zero_apply]
+   unfold AdicCompletion_to_Continuousfun
+   simp only [ LinearMap.coe_mk, AddHom.coe_mk, ContinuousMap.coe_mk]
+   have:=Continuous_of_Residue (p:=p) (Amice_Trans_PowerSeries (Amice_iso_2 n))
+   rw[congrFun (Continuous_of_Residue (p:=p) (Amice_Trans_PowerSeries (Amice_iso_2 n)) ) h]
+   unfold mahlerEquiv mahlerSeries LinearIsometryEquiv.symm
+   simp only [ Int.reduceNeg,Function.comp_apply,Int.reduceNeg,Int.reduceNeg,
+     LinearIsometryEquiv.coe_mk, LinearEquiv.coe_symm_mk, ZeroAtInftyContinuousMap.coe_mk,
+     Eq.symm (ContinuousMap.tsum_apply (hasSum_mahlerSeries (Tends_to_Zero_1 _)).summable (h-1)),
+   ]
+   rw[gs]
+   simp only[Coeff_equiv,PowerSeries.coeff_coe]
+   have(i:ℕ): -((i:ℤ )+1)<0 :=by exact Int.sign_eq_neg_one_iff_neg.mp rfl
+   simp only[this,↓reduceIte]
+   unfold mahlerTerm mahler
+   simp only [smul_eq_mul, ContinuousMap.mul_apply, ContinuousMap.coe_mk, ContinuousMap.const_apply,
+     mul_zero, tsum_zero]
+   intro x hx
+   unfold AdicCompletion_to_Continuousfun at hx
+   simp only [smul_assoc, LinearMap.coe_mk, AddHom.coe_mk] at hx
+   have g2(a:C(ℤ_[p],ℤ_[p]))( ha:a=0) :  a.1=0 :=by
+    exact
+     (AddSemiconjBy.eq_zero_iff (ContinuousMap.toFun 0)
+           (congrFun (congrArg HAdd.hAdd (congrArg ContinuousMap.toFun (id (Eq.symm ha))))
+             (ContinuousMap.toFun 0))).mp
+       rfl
+   have:=g2 _ hx
+   simp at this
+   have l2:=Continuous_of_Residue (p:=p) x
+   simp only [smul_assoc] at l2
+   simp only[l2] at this
+   simp only [Set.mem_range, Function.comp_apply, AlgEquiv.toLinearMap_apply]
+   use Amice_iso_2.symm (PowerSeries.mk (fun (n:ℕ)=> p_sequence_coeff n x))
+   have:(mahlerEquiv (p:=p) ℤ_[p]).symm (⟨⟨(fun n:ℕ ↦  (p_sequence_coeff (p:=p) (-(n+1):ℤ ) x)),
+continuous_of_discreteTopology⟩, cocompact_eq_atTop (α := ℕ) ▸ Tends_to_Zero_1 _ ⟩) =0 :=by
+     ext r
+     simp only [ContinuousMap.zero_apply]
+     have:=congrFun this (r+1)
+     simp only [Int.reduceNeg,add_sub_cancel_right,
+      Pi.zero_apply,Function.comp_apply] at this
+     exact this
+   rw[LinearIsometryEquiv.map_eq_zero_iff] at this
+   have g1(a:C₀(ℕ,ℤ_[p]))( ha:a=0) :  a.1.1=0 :=by
+     exact
+       (AddSemiconjBy.eq_zero_iff a.toFun
+             (congrArg (HAdd.hAdd a.toFun)
+               (congrArg ContinuousMap.toFun
+                 (congrArg ZeroAtInftyContinuousMap.toContinuousMap (id (Eq.symm ha)))))).mp
+         rfl
+   have sd:=(g1 _ this)
+   simp only  at sd
+   rw[gs _,help17]
+   simp only [AlgEquiv.apply_symm_apply]
+
+
+
+
+
+
+
+
+
+
+
+
+
 end PadicInt
