@@ -637,13 +637,17 @@ lemma derivative_single : derivative (p:=p) (single (p:=p) 1 1) = 1 :=by
    have:¬ n=0 :=by exact right_ne_add.mp (id (Ne.symm j2))
    simp only [one_smul,← single_equiv_to_1,p_sequence_coeff_of_single,this,↓reduceIte,smul_zero]
 
-lemma KaehlerDifferential_PSAC_D_apply (P : (AdicCompletion (Ideal.span {(p:ℤ_[p]⸨X⸩)}) (ℤ_[p]⸨X⸩))) :
-D ℤ_[p] _ P = (derivative (p:=p) P)• D ℤ_[p] _ (single (p:=p) 1 1) := by
+
+
+
+
+lemma KaehlerDifferential_PSAC_D_apply (P : (AdicCompletion (Ideal.span {(p : ℤ_[p]⸨X⸩)}) (ℤ_[p]⸨X⸩))) :
+(D ℤ_[p] _ P) =(derivative (p:=p) P) • (D ℤ_[p] _ (single (p:=p) 1 1)) :=by
   
 
 
-
   sorry
+
 
 noncomputable def KaehlerDifferential_equiv :  Ω[(AdicCompletion (Ideal.span {(p:ℤ_[p]⸨X⸩)}) (ℤ_[p]⸨X⸩)) ⁄ℤ_[p]]
 ≃ₗ[(AdicCompletion (Ideal.span {(p:ℤ_[p]⸨X⸩)}) (ℤ_[p]⸨X⸩))] (AdicCompletion (Ideal.span {(p:ℤ_[p]⸨X⸩)}) (ℤ_[p]⸨X⸩))  where
