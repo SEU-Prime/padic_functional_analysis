@@ -2,10 +2,13 @@ import Mathlib.NumberTheory.Padics.MahlerBasis
 import Mathlib.Analysis.Normed.Ring.Units
 import Mathlib.Analysis.Normed.Group.Ultra
 import Mathlib.NumberTheory.Padics.RingHoms
+import PadicFunctionalAnalysis.AdicSeries
+
 
 open Filter Finset
 variable {p : ℕ} [hp : Fact p.Prime]
 
+set_option linter.unusedSectionVars false
 
 namespace PadicInt
 
@@ -60,9 +63,12 @@ lemma IsClopen (n:ℕ)(a :ℕ) : IsClopen  (padicBasis (p:=p) n a) :=by
    rw[this] at l1
    exact l1
 
+variable{ E :Type*}[NormedleOneCommRing E][IsUltrametricDist E][CompleteSpace E][NormMulClass E]
+ [Algebra ℤ_[p] E] [ContinuousConstSMul ℤ_[p] E][Nontrivial E]
+
 noncomputable def Mul_measure_by_continuous_function :
- C(ℤ_[p],ℤ_[p])→ (C(ℤ_[p],ℤ_[p]) →L[ℤ_[p]]  ℤ_[p] ) →
-(C(ℤ_[p],ℤ_[p]) →L[ℤ_[p]]  ℤ_[p] )
+ C(ℤ_[p],E)→ (C(ℤ_[p],E) →L[E]  E ) →
+(C(ℤ_[p],E) →L[E]  E )
   | f, μ =>{
     toFun  :=fun  g => μ (g • f)
     map_add' _ _:=by
@@ -110,32 +116,22 @@ lemma help2 (n:ℕ)(a b :Fin n)(hab : (a:ZMod ( n) )=b):a =b :=by
         have l:¬ b.1 ≥ n:=by
            simp only [ge_iff_le, not_le, Fin.is_lt]
         exact l this
-lemma help3 {α : Type*} {F : α → ℤ_[p]} {t : ℝ } {s : Finset α} :
-    s.Nonempty → (∀ i ∈ s, ‖F i‖  < t) →  ‖(∑ i ∈ s, F i)‖  < t := by
-  classical
-    refine s.induction_on (by rintro ⟨-, ⟨⟩⟩) ?_
-    rintro a S haS IH - ht
-    by_cases hs : S.Nonempty
-    · rw [Finset.sum_insert haS]
-      exact
-        lt_of_le_of_lt (nonarchimedean _ _ )
-          (max_lt (ht a (Finset.mem_insert_self a S))
-            (IH hs fun b hb ↦ ht b (Finset.mem_insert_of_mem hb)))
-    · simp_all
+
+
 noncomputable instance restriction (U:TopologicalSpace.Clopens ℤ_[p]
-)(a:(C(ℤ_[p],ℤ_[p]) →L[ℤ_[p]]  ℤ_[p] )): (C(ℤ_[p],ℤ_[p]) →L[ℤ_[p]]  ℤ_[p] )
+)(a:(C(ℤ_[p],E) →L[E]  E )): (C(ℤ_[p],E) →L[E]  E )
 := Mul_measure_by_continuous_function (⟨Set.indicator U 1,
  IsClopen.continuous_indicator U.2 continuous_one⟩) a
 
-noncomputable abbrev p_adic_cover (n :ℕ )(a :ℕ):C(ℤ_[p],ℤ_[p]) :=
+noncomputable abbrev p_adic_cover (n :ℕ )(a :ℕ):C(ℤ_[p],E) :=
 ⟨Set.indicator (padicBasis (p:=p) n a) 1,
 IsClopen.continuous_indicator (IsClopen n a) continuous_one⟩
 
-lemma help41 (n:ℕ )(f:C(ℤ_[p],ℤ_[p]) ) :
- f =  ∑ (i: Fin (p^n) ) , ((p_adic_cover (p:=p) n i )•  f):=by
+lemma help41 (n:ℕ )(f:C(ℤ_[p],E) ) :
+ f =  ∑ (i: Fin (p^n) ) , ((p_adic_cover (p:=p) (E:=E) n i )•  f):=by
      ext m
      simp
-     have l1 (i:Fin (p^n)) : (padicBasis n i).indicator (1:ℤ_[p] → ℤ_[p]) m = if i =⟨(m.appr n),appr_lt m n⟩ then 1
+     have l1 (i:Fin (p^n)) : (padicBasis n i).indicator (1:ℤ_[p] → E) m = if i =⟨(m.appr n),appr_lt m n⟩ then 1
       else 0 :=by
 
         rcases (eq_or_ne i ⟨(m.appr n),appr_lt m n⟩) with j1|j2
@@ -151,7 +147,6 @@ lemma help41 (n:ℕ )(f:C(ℤ_[p],ℤ_[p]) ) :
           have : (toZModPow n) m = (⟨(m.appr n),appr_lt m n⟩ :Fin (p^n) ) :=by exact rfl
           rw[this]
           by_contra sa
-
           exact j2 (id (Eq.symm ( help2 (p^n) _ _   sa)))
      have flk: ∑ (i: Fin (p^n) ),  (padicBasis n i).indicator 1 m*f m  =
       f m * ( ∑ (i: Fin (p^n) ), if i =⟨(m.appr n),appr_lt m n⟩ then 1 else 0)
@@ -165,14 +160,15 @@ lemma help41 (n:ℕ )(f:C(ℤ_[p],ℤ_[p]) ) :
      rw[Fintype.sum_ite_eq' _ fun j ↦ 1] at flk
      simp only [mul_one] at flk
      exact id (Eq.symm flk)
-lemma help4 (n:ℕ )(μ :(C(ℤ_[p],ℤ_[p]) →L[ℤ_[p]] ℤ_[p] ))(f:C(ℤ_[p],ℤ_[p]) ) :
- μ f =  ∑ (i: Fin (p^n) ) , μ ((p_adic_cover (p:=p) n i )•  f):=by
+lemma help4 (n:ℕ )(μ :(C(ℤ_[p],E) →L[E] E ))(f:C(ℤ_[p],E) ) :
+ μ f =  ∑ (i: Fin (p^n) ) , μ ((p_adic_cover (p:=p) (E:=E) n i )•  f):=by
       rw[← map_sum]
       refine DFunLike.congr rfl ?_
       exact help41 n f
-lemma help5 (n:ℕ )(μ :(C(ℤ_[p],ℤ_[p]) →L[ℤ_[p]] ℤ_[p] ))(f:C(ℤ_[p],ℤ_[p]) ):∑ (i: Fin (p^n) ), f i * (restriction ⟨padicBasis (p:=p) n i,IsClopen n i ⟩ μ) 1 -
-     ∑ (i: Fin (p^n) ), μ (p_adic_cover (p:=p) n i • f) = ∑ (i: Fin (p^n) ), μ (
-        f i • p_adic_cover (p:=p) n i -p_adic_cover (p:=p) n i •f) :=by
+
+lemma help5 (n:ℕ )(μ :(C(ℤ_[p],E) →L[E] E ))(f:C(ℤ_[p],E) ):∑ (i: Fin (p^n) ), f i * (restriction ⟨padicBasis (p:=p) n i,IsClopen n i ⟩ μ) 1 -
+     ∑ (i: Fin (p^n) ), μ (p_adic_cover (p:=p)  (E:=E)  n i • f) = ∑ (i: Fin (p^n) ), μ (
+        f i • p_adic_cover (p:=p) n i -p_adic_cover (p:=p) (E:=E) n i •f) :=by
        refine sub_eq_of_eq_add ?_
        rw[← Finset.sum_add_distrib]
        refine Finset.sum_congr rfl ?_
@@ -180,7 +176,9 @@ lemma help5 (n:ℕ )(μ :(C(ℤ_[p],ℤ_[p]) →L[ℤ_[p]] ℤ_[p] ))(f:C(ℤ_[p
        unfold p_adic_cover restriction Mul_measure_by_continuous_function
        simp only [TopologicalSpace.Clopens.coe_mk, smul_eq_mul, ContinuousLinearMap.coe_mk',
          LinearMap.coe_mk, AddHom.coe_mk, one_mul, map_sub, map_smul, sub_add_cancel]
-lemma Riemann_Sum (μ :(C(ℤ_[p],ℤ_[p]) →L[ℤ_[p]] ℤ_[p] ))(f:C(ℤ_[p],ℤ_[p]) ) :
+
+
+lemma Riemann_Sum (μ :(C(ℤ_[p],E) →L[E] E ))(f:C(ℤ_[p],E) ) :
 Tendsto (fun n :ℕ  ↦ ∑ (i: Fin (p^n) ) ,f i * (restriction ⟨padicBasis (p:=p) n i,IsClopen n i ⟩ μ 1) )
 (atTop) (nhds (μ f)) :=by
    rw[NormedAddCommGroup.tendsto_atTop]
@@ -194,7 +192,8 @@ Tendsto (fun n :ℕ  ↦ ∑ (i: Fin (p^n) ) ,f i * (restriction ⟨padicBasis (
    use ms
    intro n snm
    rw[help4,help5,Eq.symm (Finset.sum_range fun i ↦ μ (f ↑i • p_adic_cover n i - p_adic_cover n i • f))]
-   refine help3 (p:=p) (Aesop.range_nonempty (Ne.symm (NeZero.ne' (p ^ n)))) ?_
+   refine AdicSeries.IsUltrametricDist.Nonarchimedean
+    (Aesop.range_nonempty (Ne.symm (NeZero.ne' (p ^ n)))) ?_
    intro m fm
    refine use _ ?_
    rw[ContinuousMap.norm_lt_iff _ sh]
@@ -205,6 +204,7 @@ Tendsto (fun n :ℕ  ↦ ∑ (i: Fin (p^n) ) ,f i * (restriction ⟨padicBasis (
      mul_one, mul_zero, ContinuousMap.mul_apply, ite_mul, one_mul, zero_mul]
    rcases (eq_or_ne ((toZModPow n) x) ↑m) with l1|l2
    · simp only[l1,↓reduceIte]
+     simp [NormedAddGroup.dist_eq] at hsw
      refine hsw ?_
      refine lt_of_le_of_lt ?_ hm
      have:(toZModPow n) ((m :ℤ_[p])-x) =0 :=by
@@ -216,7 +216,6 @@ Tendsto (fun n :ℕ  ↦ ∑ (i: Fin (p^n) ) ,f i * (restriction ⟨padicBasis (
      refine (zpow_le_zpow_iff_right₀ (Nat.one_lt_cast.mpr (Nat.Prime.one_lt hp.1)) ).mpr ?_
      simp only [neg_le_neg_iff, Nat.cast_le]
      exact snm
-
    · simp only[l2,↓reduceIte,sub_self, norm_zero]
      exact sh
 

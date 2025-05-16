@@ -566,6 +566,11 @@ theorem single_zero_mul_eq_smul {r : E}  {x: (AdicSeries E)} :
   ext
   exact coeff_single_zero_mul
 
+@[simp]
+theorem single_mul {r s: E}  {a b} :
+    single a r * single b s = single (a+b) (r*s) := by
+  ext n
+  sorry
 
 
 private theorem mul_assoc' (x y z : (AdicSeries E)) :
@@ -645,12 +650,26 @@ instance isCommRing: CommRing (AdicSeries E) :=
   { inferInstanceAs (CommSemiring (AdicSeries E)),
     inferInstanceAs (Ring (AdicSeries E)) with }
 
+@[simps]
+def single_zero.ringMap  : E →+* (AdicSeries E) :=
+  { single.addMonoidHom 0 with
+    map_one' :=rfl
+    map_mul' a  b :=by
+      unfold  single.addMonoidHom
+      simp only [ZeroHom.toFun_eq_coe, single_mul, add_zero]
+    map_zero'  :=by
+      unfold  single.addMonoidHom
+      simp only [ZeroHom.toFun_eq_coe, map_zero]
+
+      }
+
 end Mul
 
 
 section HahnSeriesEmbadding
 
-variable{R E :Type*}[NormedleOneCommRing E][IsUltrametricDist E][CompleteSpace E][NormMulClass E]
+variable{ E :Type*}[NormedleOneCommRing E] [IsUltrametricDist E] [CompleteSpace E]
+  [NormMulClass E]
 
 def HahnSeriesEmbadding :HahnSeries ℤ E →+* AdicSeries E where
   toFun f:= ⟨f.1,isPWO_to_ZeroAtBot (E:=E) f.1 f.2⟩
@@ -724,6 +743,236 @@ def HahnSeriesEmbadding :HahnSeries ℤ E →+* AdicSeries E where
 theorem HahnSeriesEmbadding_mul (f g:HahnSeries ℤ E): HahnSeriesEmbadding (f*g)=
 HahnSeriesEmbadding (f)*HahnSeriesEmbadding (g):=by
   exact RingHom.map_mul HahnSeriesEmbadding f g
+
+instance :Algebra (HahnSeries ℤ E)  (AdicSeries E) :=RingHom.toAlgebra HahnSeriesEmbadding
+def norm_mk_1 : (HahnSeries ℤ E)→+ (BoundedContinuousFunction ℤ E)where
+  toFun a:= {
+    toFun := a.1
+    map_bounded' :=by
+        use 1
+        intro a b
+        simp only[NormedAddGroup.dist_eq,NormedleOneCommRing.norm_one]
+  }
+  map_zero' :=rfl
+  map_add' a b:=rfl
+
+
+
+def norm_mk_2 : (AdicSeries E)→ (BoundedContinuousFunction ℤ E):=fun
+  | .mk coeff isPWO_support' => {
+    toFun := coeff
+    map_bounded' :=by
+        use 1
+        intro a b
+        simp only[NormedAddGroup.dist_eq,NormedleOneCommRing.norm_one]
+  }
+
+instance :Norm (HahnSeries ℤ E)  where
+  norm s:= ‖norm_mk_1 s‖
+instance :Norm (AdicSeries E)  where
+  norm s:= ‖norm_mk_2 s‖
+
+
+@[simp]
+theorem HahnSeries_norm_mk {n:ℤ}{s :(HahnSeries ℤ E)}: norm_mk_1 s n  =s.coeff n :=by rfl
+
+@[simp]
+theorem HahnSeries_zero : norm_mk_1 (0:(HahnSeries ℤ E))  =0 :=by rfl
+
+@[simp]
+theorem HahnSeries_mk_zero {n}: norm_mk_1 (0:(HahnSeries ℤ E)) n =0 :=by rfl
+
+@[simp]
+theorem HahnSeries_eq_zero_iff {s}: norm_mk_1 (s)  =(0 :(BoundedContinuousFunction ℤ E))
+ ↔ s=0 :=by
+  constructor
+  intro h1
+  simp only [AddMonoidHom.coe_mk, ZeroHom.coe_mk] at h1
+  ext n
+  simp only [HahnSeries.coeff_zero,←HahnSeries_norm_mk,h1,BoundedContinuousFunction.coe_zero,
+   Pi.zero_apply, HahnSeries_zero]
+  intro hs
+  rw[hs]
+  simp only [HahnSeries_zero]
+
+
+
+@[simp]
+theorem HahnSeries_map_add {s t:(HahnSeries ℤ E)} :norm_mk_1 (s+t)  =norm_mk_1 s+ norm_mk_1 t:=by rfl
+
+@[simp]
+theorem HahnSeries_map_sub {s t:(HahnSeries ℤ E)} :norm_mk_1 (s-t)  =norm_mk_1 s- norm_mk_1 t:=by
+ exact AddMonoidHom.map_sub norm_mk_1 s t
+
+@[simp]
+theorem HahnSeries_norm_eq {s:(HahnSeries ℤ E)} : ‖s‖  =‖norm_mk_1 s‖:=by rfl
+
+@[simp]
+theorem HahnSeries_norm_zero : ‖(0:(HahnSeries ℤ E))‖  =0 :=by
+  simp only [HahnSeries_norm_eq, HahnSeries_zero, norm_zero]
+
+@[simp]
+theorem norm_mul_le_1 (a b : HahnSeries ℤ E): ‖a * b‖ ≤ ‖a‖ * ‖b‖:=by
+  simp only [HahnSeries_norm_eq]
+  refine BoundedContinuousFunction.norm_le_of_nonempty.mpr ?_
+  intro s
+  simp only [HahnSeries_norm_mk,HahnSeries.coeff_mul]
+  rcases (Decidable.em
+   (addAntidiagonal (HahnSeries.isPWO_support a) (HahnSeries.isPWO_support b) s).Nonempty)
+  with j1|j2
+  refine IsUltrametricDist.norm_sum_le_of_forall_le_of_nonempty j1 ?_
+  intro i si
+  simp only [norm_mul]
+  have :‖ a.coeff i.1‖ ≤ ‖norm_mk_1 a‖ :=by
+   simpa[← HahnSeries_norm_mk] using BoundedContinuousFunction.norm_coe_le_norm (norm_mk_1 a) i.1
+  refine mul_le_mul_of_nonneg (α :=ℝ)  (by simpa[← HahnSeries_norm_mk] using
+  BoundedContinuousFunction.norm_coe_le_norm (norm_mk_1 a) i.1) (?_) (norm_nonneg _) (norm_nonneg _)
+  simpa[← HahnSeries_norm_mk] using BoundedContinuousFunction.norm_coe_le_norm (norm_mk_1 b) i.2
+  simp at j2
+  simp only [j2,sum_empty, norm_zero]
+  simpa using  mul_le_mul_of_nonneg (α :=ℝ)  (norm_nonneg _) (norm_nonneg _) (
+    Preorder.le_refl 0) (norm_nonneg _)
+
+instance :NormedleOneCommRing  (HahnSeries ℤ E) where
+  norm a:=‖a‖
+  dist a b :=‖a-b‖
+  dist_self :=by simp only [sub_self, HahnSeries_norm_eq, HahnSeries_zero, norm_zero, implies_true]
+  dist_comm _ _:=by
+   simp only [HahnSeries_norm_eq, HahnSeries_map_sub,norm_sub_rev]
+  dist_triangle a b c:=by
+    simp only [HahnSeries_norm_eq, HahnSeries_map_sub]
+    exact norm_sub_le_norm_sub_add_norm_sub _ _ _
+  edist_dist a b:=by
+    simp only [HahnSeries_norm_eq, HahnSeries_map_sub, ofReal_norm]
+    exact rfl
+  uniformity_dist :=by
+    simp only [HahnSeries_norm_eq, HahnSeries_map_sub, gt_iff_lt]
+    exact rfl
+  cobounded_sets :=by
+    simp only [HahnSeries_norm_eq, HahnSeries_map_sub, Bornology.ofBounded_cobounded,
+      Set.mem_setOf_eq, Set.mem_compl_iff]
+    exact rfl
+  eq_of_dist_eq_zero :=by
+    simp only [HahnSeries_norm_eq,norm_eq_zero]
+    intro a b hab
+    rw[ HahnSeries_eq_zero_iff] at hab
+    calc
+     _=(a-b)+b :=by ring
+     _=0+b:=by rw[hab]
+     _=_:=by simp only [zero_add]
+  dist_eq a b:=by simp only [HahnSeries_norm_eq, HahnSeries_map_sub]
+  norm_mul_le a b:=by
+    exact norm_mul_le_1 a b
+  norm_one a :=by
+    simp only [HahnSeries_norm_eq]
+    refine BoundedContinuousFunction.norm_le_of_nonempty.mpr ?_
+    intro x
+    exact NormedleOneCommRing.norm_one _
+
+
+@[simp]
+theorem AdicSeries_norm_mk {n:ℤ}{s :(AdicSeries E)}: norm_mk_2 s n  =s.coeff n :=by rfl
+
+@[simp]
+theorem AdicSeries_zero : norm_mk_2 (0:(AdicSeries E))  =0 :=by rfl
+
+@[simp]
+theorem AdicSeries_mk_zero {n}: norm_mk_2 (0:(AdicSeries E)) n =0 :=by rfl
+
+@[simp]
+theorem AdicSeries_eq_zero_iff {s}: norm_mk_2 (s)  =(0 :(BoundedContinuousFunction ℤ E))
+ ↔ s=0 :=by
+  constructor
+  intro h1
+  simp only [AddMonoidHom.coe_mk, ZeroHom.coe_mk] at h1
+  ext n
+  simp only [AdicSeries.coeff_zero,←AdicSeries_norm_mk,h1,BoundedContinuousFunction.coe_zero,
+   Pi.zero_apply, AdicSeries_zero]
+  intro hs
+  rw[hs]
+  simp only [AdicSeries_zero]
+
+
+
+@[simp]
+theorem AdicSeries_map_add {s t:(AdicSeries E)} :norm_mk_2 (s+t)  =norm_mk_2 s+ norm_mk_2 t:=by rfl
+
+@[simp]
+theorem AdicSeries_map_sub {s t:(AdicSeries E)} :norm_mk_2 (s-t)  =norm_mk_2 s- norm_mk_2 t:=by
+ exact Eq.symm (Mathlib.Tactic.Ring.sub_pf rfl rfl)
+
+@[simp]
+theorem AdicSeries_norm_eq {s:(AdicSeries E)} : ‖s‖  =‖norm_mk_2 s‖:=by rfl
+
+@[simp]
+theorem AdicSeries_norm_zero : ‖(0:(AdicSeries E))‖  =0 :=by
+  simp only [AdicSeries_norm_eq, AdicSeries_zero, norm_zero]
+
+@[simp]
+theorem norm_mul_le_2 (a b : AdicSeries E): ‖a * b‖ ≤ ‖a‖ * ‖b‖:=by
+  simp only [AdicSeries_norm_eq]
+  refine BoundedContinuousFunction.norm_le_of_nonempty.mpr ?_
+  intro s
+  simp only [AdicSeries_norm_mk,AdicSeries.coeff_mul]
+  refine IsUltrametricDist.norm_tsum_le_of_forall_le_of_nonneg (by
+  simpa using  mul_le_mul_of_nonneg (α :=ℝ)  (norm_nonneg _) (norm_nonneg _) (
+    Preorder.le_refl 0) (norm_nonneg _)) ?_
+  intro i
+  simp only [Set.top_eq_univ, norm_mul]
+  refine mul_le_mul_of_nonneg (α :=ℝ)  (by simpa[← AdicSeries_norm_mk] using
+  BoundedContinuousFunction.norm_coe_le_norm (norm_mk_2 a) i.1.1) (?_) (norm_nonneg _) (norm_nonneg _)
+  simpa[← AdicSeries_norm_mk] using BoundedContinuousFunction.norm_coe_le_norm (norm_mk_2 b) i.1.2
+
+
+instance :NormedleOneCommRing  (AdicSeries E) where
+  norm a:=‖a‖
+  dist a b :=‖a-b‖
+  dist_self :=by simp only [sub_self, AdicSeries_norm_eq, AdicSeries_zero, norm_zero, implies_true]
+  dist_comm _ _:=by
+   simp only [AdicSeries_norm_eq, AdicSeries_map_sub,norm_sub_rev]
+  dist_triangle a b c:=by
+    simp only [AdicSeries_norm_eq, AdicSeries_map_sub]
+    exact norm_sub_le_norm_sub_add_norm_sub _ _ _
+  edist_dist a b:=by
+    simp only [AdicSeries_norm_eq, AdicSeries_map_sub, ofReal_norm]
+    exact rfl
+  uniformity_dist :=by
+    simp only [AdicSeries_norm_eq, AdicSeries_map_sub, gt_iff_lt]
+    exact rfl
+  cobounded_sets :=by
+    simp only [AdicSeries_norm_eq, AdicSeries_map_sub, Bornology.ofBounded_cobounded,
+      Set.mem_setOf_eq, Set.mem_compl_iff]
+    exact rfl
+  eq_of_dist_eq_zero :=by
+    simp only [AdicSeries_norm_eq,norm_eq_zero]
+    intro a b hab
+    rw[ AdicSeries_eq_zero_iff] at hab
+    calc
+     _=(a-b)+b :=by ring
+     _=0+b:=by rw[hab]
+     _=_:=by simp only [zero_add]
+  dist_eq a b:=by simp only [AdicSeries_norm_eq, AdicSeries_map_sub]
+  norm_mul_le a b:=by
+    exact norm_mul_le_2 a b
+  norm_one a :=by
+    simp only [AdicSeries_norm_eq]
+    refine BoundedContinuousFunction.norm_le_of_nonempty.mpr ?_
+    intro x
+    exact NormedleOneCommRing.norm_one _
+
+
 end HahnSeriesEmbadding
+
+
+section  Algebra
+variable{ E :Type*}[NormedleOneCommRing E][IsUltrametricDist E][CompleteSpace E][NormMulClass E]
+{R : Type*} [CommRing R] [Algebra R E] [ContinuousConstSMul R E]
+
+instance :Algebra R  (AdicSeries E) :=RingHom.toAlgebra (HahnSeriesEmbadding.comp
+ RingHom.smulOneHom )
+
+
+
+end Algebra
 
 end AdicSeries

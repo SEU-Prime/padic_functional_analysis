@@ -1,7 +1,6 @@
 import Mathlib.Topology.Algebra.InfiniteSum.Module
 import Mathlib.NumberTheory.Padics.MahlerBasis
 import Mathlib.RingTheory.PowerSeries.Basic
-import PadicFunctionalAnalysis.PadicMeasure
 import Mathlib.Topology.Algebra.Module.WeakDual
 import Mathlib.Topology.Algebra.Nonarchimedean.AdicTopology
 
