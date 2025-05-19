@@ -6,7 +6,7 @@ import Mathlib.Analysis.Normed.Group.Ultra
 open Filter
 variable {p : ℕ} [hp : Fact p.Prime]{ E :Type*}[NormedleOneCommRing E][IsUltrametricDist E]
 
-set_option maxHeartbeats 0
+
 namespace PadicInt
 
 
