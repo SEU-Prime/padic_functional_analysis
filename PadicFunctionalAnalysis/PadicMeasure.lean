@@ -120,14 +120,14 @@ Continuous fun b=> μ_1 ((p_adic_cover (p:=p) (E:=E) m i )•
 
 lemma Sum_Comm (μ_1 μ_2: C(ℤ_[p],E) →L[E] E)
 (f :  C(ℤ_[p], E))(  m n : ℕ):
-∑ x :Fin (p^n), (∑ y:Fin (p^m) , f (x+y) *((restriction ⟨padicBasis (p:=p) m y,IsClopen m y ⟩  μ_1) 1 ))
-*((restriction ⟨padicBasis (p:=p) n x,IsClopen n x ⟩  μ_2) 1) =
-∑ x :Fin (p^m), (∑ y:Fin (p^n) , f (x+y) *((restriction ⟨padicBasis (p:=p) n y,IsClopen n y ⟩  μ_2) 1 ))*
-((restriction ⟨padicBasis (p:=p) m x,IsClopen m x ⟩  μ_1) 1):=by
-  have:∑ x :Fin (p^n), (∑ y:Fin (p^m) , f (x+y) *((restriction ⟨padicBasis (p:=p) m y,IsClopen m y ⟩  μ_1) 1 ))
-*((restriction ⟨padicBasis (p:=p) n x,IsClopen n x ⟩  μ_2) 1) =∑ x :Fin (p^n), ∑ y:Fin (p^m) ,
- f (x+y) *((restriction ⟨padicBasis (p:=p) m y,IsClopen m y ⟩  μ_1) 1 )
-*((restriction ⟨padicBasis (p:=p) n x,IsClopen n x ⟩  μ_2) 1) :=by
+∑ x :Fin (p^n), (∑ y:Fin (p^m) , f (x+y) *((restriction ⟨padicBasis (p:=p) m y,IsClopenL m y ⟩  μ_1) 1 ))
+*((restriction ⟨padicBasis (p:=p) n x,IsClopenL n x ⟩  μ_2) 1) =
+∑ x :Fin (p^m), (∑ y:Fin (p^n) , f (x+y) *((restriction ⟨padicBasis (p:=p) n y,IsClopenL n y ⟩  μ_2) 1 ))*
+((restriction ⟨padicBasis (p:=p) m x,IsClopenL m x ⟩  μ_1) 1):=by
+  have:∑ x :Fin (p^n), (∑ y:Fin (p^m) , f (x+y) *((restriction ⟨padicBasis (p:=p) m y,IsClopenL m y ⟩  μ_1) 1 ))
+*((restriction ⟨padicBasis (p:=p) n x,IsClopenL n x ⟩  μ_2) 1) =∑ x :Fin (p^n), ∑ y:Fin (p^m) ,
+ f (x+y) *((restriction ⟨padicBasis (p:=p) m y,IsClopenL m y ⟩  μ_1) 1 )
+*((restriction ⟨padicBasis (p:=p) n x,IsClopenL n x ⟩  μ_2) 1) :=by
     refine sum_equiv ?_ (fun i ↦ ?_) ?_
     rfl
     constructor
@@ -139,10 +139,10 @@ lemma Sum_Comm (μ_1 μ_2: C(ℤ_[p],E) →L[E] E)
     simp only [Equiv.refl_apply,sum_mul univ]
   rw[this]
   have:∑ x :Fin (p^n), ∑ y:Fin (p^m) ,
- f (x+y) *((restriction ⟨padicBasis (p:=p) m y,IsClopen m y ⟩  μ_1) 1 )
-*((restriction ⟨padicBasis (p:=p) n x,IsClopen n x ⟩  μ_2) 1) =∑ x :Fin (p^n), ∑ y:Fin (p^m) ,
- f (x+y) *((restriction ⟨padicBasis (p:=p) n x,IsClopen n x ⟩  μ_2) 1 )
-*((restriction ⟨padicBasis (p:=p) m y,IsClopen m y ⟩  μ_1) 1) :=by
+ f (x+y) *((restriction ⟨padicBasis (p:=p) m y,IsClopenL m y ⟩  μ_1) 1 )
+*((restriction ⟨padicBasis (p:=p) n x,IsClopenL n x ⟩  μ_2) 1) =∑ x :Fin (p^n), ∑ y:Fin (p^m) ,
+ f (x+y) *((restriction ⟨padicBasis (p:=p) n x,IsClopenL n x ⟩  μ_2) 1 )
+*((restriction ⟨padicBasis (p:=p) m y,IsClopenL m y ⟩  μ_1) 1) :=by
     refine sum_equiv ?_ (fun i ↦ ?_) ?_
     rfl
     constructor
@@ -297,7 +297,7 @@ variable[IsUltrametricDist E][NormMulClass E][Nontrivial E]
 
 lemma  Double_Riemman_Sum (μ_1 μ_2: C(ℤ_[p],E) →L[E] E)(f :  C(ℤ_[p],E)) : ∀ ε >0 , ∃ N:ℕ ,∀ n≥ N,∀ m≥ N,
 ‖∑ x :Fin (p^n), (∑ y:Fin (p^m) , f (x+y) *
-((restriction ⟨padicBasis (p:=p) m y,IsClopen m y ⟩  μ_1) 1 ))*((restriction ⟨padicBasis (p:=p) n x,IsClopen n x ⟩  μ_2) 1)
+((restriction ⟨padicBasis (p:=p) m y,IsClopenL m y ⟩  μ_1) 1 ))*((restriction ⟨padicBasis (p:=p) n x,IsClopenL n x ⟩  μ_2) 1)
  - Convolution μ_1 μ_2 f‖ < ε :=by
   unfold Convolution
   simp only [gt_iff_lt, ge_iff_le, ContinuousLinearMap.coe_mk', LinearMap.coe_mk, AddHom.coe_mk]
@@ -428,8 +428,8 @@ theorem Convolution_Comm ( μ_1 μ_2 : C(ℤ_[p],E) →L[E] E):  Convolution μ_
     ‖(Convolution μ_1 μ_2) f - (Convolution μ_2 μ_1) f‖  :=by
    nth_rw 2[← add_halves (‖(Convolution μ_1 μ_2) f - (Convolution μ_2 μ_1) f‖ )]
    refine lt_of_le_of_lt ?_ (add_lt_add n11 n12)
-   nth_rw 1 [← sub_add_sub_cancel _  (∑ x :Fin (p^S), (∑ y:Fin (p^S) , f (x+y) *((restriction ⟨padicBasis (p:=p) S y,IsClopen S y ⟩  μ_2) 1 ))*
-((restriction ⟨padicBasis (p:=p) S x,IsClopen S x ⟩  μ_1) 1)) _ ]
+   nth_rw 1 [← sub_add_sub_cancel _  (∑ x :Fin (p^S), (∑ y:Fin (p^S) , f (x+y) *((restriction ⟨padicBasis (p:=p) S y,IsClopenL S y ⟩  μ_2) 1 ))*
+((restriction ⟨padicBasis (p:=p) S x,IsClopenL S x ⟩  μ_1) 1)) _ ]
    rw[ norm_sub_rev ]
    exact  norm_add_le _ _
   have:¬ ‖(Convolution μ_1 μ_2) f - (Convolution μ_2 μ_1) f‖ <

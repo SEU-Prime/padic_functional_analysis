@@ -22,8 +22,7 @@ import Mathlib.Topology.Algebra.Nonarchimedean.AdicTopology
 Bojanic
 -/
 
-set_option maxHeartbeats 10000000000000
-set_option synthInstance.maxHeartbeats 10000000000000
+
 
 open Finset IsUltrametricDist NNReal Filter PowerSeries
 

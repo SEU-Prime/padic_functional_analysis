@@ -41,7 +41,7 @@ lemma help1 (n:ℕ)(a :ℕ):(padicBasis (p:=p) n a) ={b:ℤ_[p]|‖b-a‖ ≤ (p
          ring
 
 
-lemma IsClopen (n:ℕ)(a :ℕ) : IsClopen  (padicBasis (p:=p) n a) :=by
+lemma IsClopenL (n:ℕ)(a :ℕ) : IsClopen  (padicBasis (p:=p) n a) :=by
  rw[help1]
  constructor
  · refine isClosed_le (Continuous.norm  (continuous_sub_right (a:ℤ_[p]))) (continuous_const)
@@ -66,7 +66,7 @@ lemma IsClopen (n:ℕ)(a :ℕ) : IsClopen  (padicBasis (p:=p) n a) :=by
 variable{ E :Type*}[NormedleOneCommRing E]
 noncomputable abbrev p_adic_cover (n :ℕ )(a :ℕ):C(ℤ_[p],E) :=
 ⟨Set.indicator (padicBasis (p:=p) n a) 1,
-IsClopen.continuous_indicator (IsClopen n a) continuous_one⟩
+IsClopen.continuous_indicator (IsClopenL n a) continuous_one⟩
 
 noncomputable def Mul_measure_by_continuous_function :
  C(ℤ_[p],E)→ (C(ℤ_[p],E) →L[E]  E ) →
@@ -87,7 +87,7 @@ noncomputable instance restriction (U:TopologicalSpace.Clopens ℤ_[p]
  IsClopen.continuous_indicator U.2 continuous_one⟩) a
 
 
-lemma help5 (n:ℕ )(μ :(C(ℤ_[p],E) →L[E] E ))(f:C(ℤ_[p],E) ):∑ (i: Fin (p^n) ), f i * (restriction ⟨padicBasis (p:=p) n i,IsClopen n i ⟩ μ) 1 -
+lemma help5 (n:ℕ )(μ :(C(ℤ_[p],E) →L[E] E ))(f:C(ℤ_[p],E) ):∑ (i: Fin (p^n) ), f i * (restriction ⟨padicBasis (p:=p) n i,IsClopenL n i ⟩ μ) 1 -
      ∑ (i: Fin (p^n) ), μ (p_adic_cover (p:=p)  (E:=E)  n i • f) = ∑ (i: Fin (p^n) ), μ (
         f i • p_adic_cover (p:=p) n i -p_adic_cover (p:=p) (E:=E) n i •f) :=by
        refine sub_eq_of_eq_add ?_
@@ -192,7 +192,7 @@ lemma help4 (n:ℕ )(μ :(C(ℤ_[p],E) →L[E] E ))(f:C(ℤ_[p],E) ) :
 variable [IsUltrametricDist E]
 
 lemma Riemann_Sum (μ :(C(ℤ_[p],E) →L[E] E ))(f:C(ℤ_[p],E) ) :
-Tendsto (fun n :ℕ  ↦ ∑ (i: Fin (p^n) ) ,f i * (restriction ⟨padicBasis (p:=p) n i,IsClopen n i ⟩ μ 1) )
+Tendsto (fun n :ℕ  ↦ ∑ (i: Fin (p^n) ) ,f i * (restriction ⟨padicBasis (p:=p) n i,IsClopenL n i ⟩ μ 1) )
 (atTop) (nhds (μ f)) :=by
    rw[NormedAddCommGroup.tendsto_atTop]
    intro ε hε

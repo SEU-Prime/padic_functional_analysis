@@ -4,32 +4,16 @@ import Mathlib.Analysis.Normed.Group.Ultra
 
 
 open Filter
-variable {p : ℕ} [hp : Fact p.Prime]
+variable {p : ℕ} [hp : Fact p.Prime]{ E :Type*}[NormedleOneCommRing E][IsUltrametricDist E]
+
 set_option maxHeartbeats 0
 namespace PadicInt
 
-noncomputable def Mul_measure_by_continuous_function :
- C(ℤ_[p],ℤ_[p])→ (C(ℤ_[p],ℤ_[p]) →L[ℤ_[p]]  ℤ_[p] ) →
-(C(ℤ_[p],ℤ_[p]) →L[ℤ_[p]]  ℤ_[p] )
-  | f, μ =>{
-    toFun  :=fun  g => μ (g • f)
-    map_add' _ _:=by
-     rw[smul_eq_mul,RightDistribClass.right_distrib,ContinuousLinearMap.map_add
-      ,← smul_eq_mul,← smul_eq_mul ]
-    map_smul' _ _:=by
-      simp only [smul_eq_mul, Algebra.smul_mul_assoc, map_smul, RingHom.id_apply]
-    cont := Continuous.comp'  μ.2 (continuous_mul_right f)
-  }
 
 
-noncomputable instance restriction (U:TopologicalSpace.Clopens ℤ_[p]
-)(a:(C(ℤ_[p],ℤ_[p]) →L[ℤ_[p]]  ℤ_[p] )): (C(ℤ_[p],ℤ_[p]) →L[ℤ_[p]]  ℤ_[p] )
-:= Mul_measure_by_continuous_function (⟨Set.indicator U 1,
- IsClopen.continuous_indicator U.2 continuous_one⟩) a
 
-
-noncomputable def action (c:ℤ_[p]):(C(ℤ_[p],ℤ_[p]) →L[ℤ_[p]]  ℤ_[p]) →ₗ[ℤ_[p]]
-(C(ℤ_[p],ℤ_[p]) →L[ℤ_[p]]  ℤ_[p] ) where
+noncomputable def action (c:ℤ_[p]):((C(ℤ_[p], E) →L[E] E)) →ₗ[E]
+((C(ℤ_[p], E) →L[E] E) ) where
   toFun μ:= {
      toFun f :=  μ (⟨fun x => f  (c•x),
       Continuous.comp f.2 (ContinuousMap.continuous (c•ContinuousMap.id ℤ_[p]))⟩)
@@ -67,8 +51,8 @@ noncomputable def action (c:ℤ_[p]):(C(ℤ_[p],ℤ_[p]) →L[ℤ_[p]]  ℤ_[p])
      simp
 
 
-noncomputable def ϕ :(C(ℤ_[p],ℤ_[p]) →L[ℤ_[p]]  ℤ_[p] ) →ₗ[ℤ_[p]]
-(C(ℤ_[p],ℤ_[p]) →L[ℤ_[p]]  ℤ_[p] ) := (action p)
+noncomputable def ϕ :((C(ℤ_[p], E) →L[E] E) ) →ₗ[E]
+((C(ℤ_[p], E) →L[E] E) ) := (action p)
 
 noncomputable def Clopen_set_padic_nonunit :TopologicalSpace.Clopens ℤ_[p] where
   carrier :=(nonunits ℤ_[p])
@@ -111,7 +95,7 @@ lemma div_p (b:ℤ_[p])(sh:b∈ (Clopen_set_padic_nonunit)) :  ‖b.1 / ↑p‖ 
   exact this
 
 
-noncomputable def ψ_function_1 (g:C(ℤ_[p], ℤ_[p])):C(ℤ_[p],ℤ_[p])where
+noncomputable def ψ_function_1 (g:C(ℤ_[p], E)):C(ℤ_[p],E)where
   toFun b:= letI:Decidable (b∈ (Clopen_set_padic_nonunit)) :=
                by exact Classical.propDecidable (b ∈ nonunits ℤ_[p])
         if a:(b∈(Clopen_set_padic_nonunit)) then g ⟨b.1/p,div_p b a⟩ else 0
@@ -151,17 +135,9 @@ noncomputable def ψ_function_1 (g:C(ℤ_[p], ℤ_[p])):C(ℤ_[p],ℤ_[p])where
         · simp
           constructor
           · exact Nat.pos_of_neZero p
-          · refine mul_pos j1 (?_)
-            simp
-            exact Nat.pos_of_neZero p
+          · refine mul_pos j1 (by simp;exact Nat.pos_of_neZero p)
         · intro j rj
-          have: ‖j - x‖ < 1:=by
-
-             have:(↑p)⁻¹ ⊓ u_1 * (p:ℝ)⁻¹≤ 1 :=by
-                 simp
-                 exact Or.symm (Or.inr (Nat.cast_inv_le_one p))
-             exact gt_of_ge_of_gt this rj
-
+          have:=gt_of_ge_of_gt (by simp; exact Or.symm (Or.inr (Nat.cast_inv_le_one p)) ) rj
           rw[dt2 j (dt j this)]
           rw[dt2 x A]
           let ej:ℤ_[p]:=⟨j.1 / p, (div_p j (dt j this)) ⟩
@@ -221,8 +197,7 @@ noncomputable def ψ_function_1 (g:C(ℤ_[p], ℤ_[p])):C(ℤ_[p],ℤ_[p])where
               have: {x | IsUnit x}ᶜ=(nonunits ℤ_[p]):=rfl
               exact compl_eq_comm.mp this
             rw[this]
-            refine Set.mem_setOf.mpr ?_
-            exact PadicInt.isUnit_iff.mpr e
+            refine Set.mem_setOf.mpr (PadicInt.isUnit_iff.mpr e)
           exact this
 
         have dt2 (x' : ℤ_[p])(re: x'∉ (Clopen_set_padic_nonunit)):
@@ -242,7 +217,7 @@ noncomputable def ψ_function_1 (g:C(ℤ_[p], ℤ_[p])):C(ℤ_[p],ℤ_[p])where
 
 
 
-noncomputable def ψ_function: C(ℤ_[p], ℤ_[p]) →L[ℤ_[p]] C(ℤ_[p],ℤ_[p]) where
+noncomputable def ψ_function: C(ℤ_[p],E) →L[E] C(ℤ_[p],E) where
   toFun g:=ψ_function_1 g
 
   map_add' a b :=by
@@ -296,25 +271,21 @@ noncomputable def ψ_function: C(ℤ_[p], ℤ_[p]) →L[ℤ_[p]] C(ℤ_[p],ℤ_[
 
 
 
-noncomputable def ψ :(C(ℤ_[p],ℤ_[p]) →L[ℤ_[p]]  ℤ_[p] ) →ₗ[ℤ_[p]]
-(C(ℤ_[p],ℤ_[p]) →L[ℤ_[p]]  ℤ_[p] ) where
+noncomputable def ψ :((C(ℤ_[p], E) →L[E] E) ) →ₗ[E]
+((C(ℤ_[p], E) →L[E] E) ) where
    toFun a:={
     toFun g := a ( ψ_function g)
-
     map_add' x y:=by
       simp
-
-
-
-    map_smul' :=by simp
+    map_smul' m g:=by
+      simp only [←map_smul]
+      refine DFunLike.congr rfl (by simp only [map_smul, RingHom.id_apply] )
     cont :=by
      refine Continuous.comp' a.2 (ContinuousLinearMap.continuous ψ_function)
-
   }
    map_add' a b :=by
       simp
       exact rfl
-
    map_smul' a b :=by
     simp
     exact rfl
@@ -341,7 +312,7 @@ lemma ns :IsClopen ({a | IsUnit a}: Set ℤ_[p]):=by
 
 
 
-lemma lema_1: (ψ (p:=p))∘(ϕ (p:=p)) = id :=by
+lemma lema_1: (ψ (p:=p))∘(ϕ (p:=p) (E :=E)) = id :=by
    ext c hs
    unfold ψ ϕ ψ_function action ψ_function_1
    simp_all
@@ -357,7 +328,7 @@ lemma lema_1: (ψ (p:=p))∘(ϕ (p:=p)) = id :=by
    simp
    exact NeZero.ne p
 
-lemma lema_11 (a:(ℤ_[p])ˣ): (action (p:=p) a.1)∘(ψ (p:=p)) = (ψ (p:=p))∘(action (p:=p) a.1):=by
+lemma lema_11 (a:(ℤ_[p])ˣ): (action (p:=p) a.1)∘(ψ (p:=p)) = (ψ (p:=p))∘(action (p:=p) (E :=E) a.1):=by
   unfold ψ action ψ_function ψ_function_1
   ext f x
   simp
@@ -369,17 +340,18 @@ lemma lema_11 (a:(ℤ_[p])ˣ): (action (p:=p) a.1)∘(ψ (p:=p)) = (ψ (p:=p))�
     rw[Lean.Grind.dite_cond_eq_true']
     · simp
       exact mul_mem_nonunits_right l1
-    refine ContinuousMap.congr_arg x ?_
-    refine PadicInt.ext ?_
-    simp
-    ring
+    refine ContinuousMap.congr_arg x (PadicInt.ext (by simp ;ring))
+
   simp[l2]
   have: ↑a * y ∉ Clopen_set_padic_nonunit :=by
     unfold Clopen_set_padic_nonunit
     simp
     exact IsLocalRing.not_mem_maximalIdeal.mp l2
   simp[this]
-lemma lema_3 : id-(ϕ (p:=p))∘(ψ (p:=p))= restriction (p:=p) ⟨({a | IsUnit a}: Set ℤ_[p]),ns⟩
+
+variable[ Nontrivial E]
+lemma lema_3 : id-(ϕ (p:=p) (E :=E))∘(ψ (p:=p ) (E :=E))
+= restriction (p:=p) ⟨({a | IsUnit a}: Set ℤ_[p]),ns⟩
 :=by
   ext a b
   unfold ψ ϕ ψ_function restriction action ψ_function_1
@@ -397,11 +369,10 @@ lemma lema_3 : id-(ϕ (p:=p))∘(ψ (p:=p))= restriction (p:=p) ⟨({a | IsUnit 
      refine PadicInt.ext ?_
      simp
      ring_nf
-     refine (mul_inv_eq_iff_eq_mul₀ (Ne.symm (NeZero.ne' (p:ℚ_[p])))).mpr ?_
-     ring
+     refine (mul_inv_eq_iff_eq_mul₀ (Ne.symm (NeZero.ne' (p:ℚ_[p])))).mpr (by ring)
     rw[this]
-    simp
-    exact Or.symm (Or.intro_left (b x = 0) j1)
+    simp only [sub_self]
+    refine Eq.symm (mul_eq_zero_of_right (b x) ((Set.indicator_eq_zero_iff_not_mem E).mpr j1))
   · simp[j2]
     simp[IsLocalRing.not_mem_maximalIdeal.mp j2]
 
