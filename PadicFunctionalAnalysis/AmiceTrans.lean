@@ -21,7 +21,7 @@ import Mathlib.Topology.Algebra.Nonarchimedean.AdicTopology
 
 Bojanic
 -/
-set_option linter.unusedSectionVars false
+
 set_option maxHeartbeats 10000000000000
 set_option synthInstance.maxHeartbeats 10000000000000
 
@@ -30,11 +30,80 @@ open Finset IsUltrametricDist NNReal Filter PowerSeries
 open scoped fwdDiff ZeroAtInfty Topology
 
 variable {p : ℕ} [hp : Fact p.Prime]{ E :Type*}
-[NormedleOneCommRing E][IsUltrametricDist E][CompleteSpace E][NormMulClass E]
-[Algebra ℤ_[p] E] [ContinuousConstSMul ℤ_[p] E][Nontrivial E][IsBoundedSMul ℤ_[p] E]
+[NormedleOneCommRing E]
 
 namespace PadicInt
 
+
+lemma find(x:ℤ_[p])(n:ℕ):
+ ∀ a b:ℤ_[p]→ E,Δ_[1] ^[n] (a - b) x= Δ_[1] ^[n] (a ) x- Δ_[1] ^[n] ( b) x:=by
+            induction' n with i si
+            ·  simp
+            · simp_all
+              intro a b
+              rw[← si ]
+              have:Δ_[1] (a - b)=Δ_[1] a - Δ_[1] b :=by
+                unfold fwdDiff
+                ext n
+                simp
+                ring
+              rw[this]
+
+
+variable [IsUltrametricDist E][CompleteSpace E]
+[Algebra ℤ_[p] E][IsBoundedSMul ℤ_[p] E]
+lemma sh {b n_1}: ((mahlerEquiv (p:=p) E) (mahler (p:=p) b • 1)) n_1 = if n_1 = b then 1 else 0 :=by
+ have:Tendsto (fun n_1=>if n_1 = b then (1 : E) else 0) (cocompact ℕ) (𝓝 0) :=by
+   rw[cocompact_eq_atTop,Metric.tendsto_atTop]
+   intro s hs
+   use b+1
+   intro n sd
+   simp[Nat.ne_of_lt' sd]
+   exact hs
+ let qo:C₀(ℕ, E):=⟨⟨(fun n_1=>if n_1 = b then (1 : E) else 0)
+  ,continuous_of_discreteTopology⟩,this⟩
+ have:((mahlerEquiv (p:=p) E)).symm qo
+    =(mahler (p:=p) b • 1) :=by
+       unfold PadicInt.mahlerEquiv PadicInt.mahlerSeries PadicInt.mahlerTerm
+       have:∑' (n : ℕ), mahler (p:=p) n •
+        (ContinuousMap.const (α := ℤ_[p])  (qo n))=(mahler (p:=p) b • 1) :=by
+           have sh: ∀ n ∉ (({b}:Finset ℕ )), mahler (p:=p) n •
+            (ContinuousMap.const ℤ_[p] (qo n))=0:=by
+             intro n sb
+             unfold qo ContinuousMap.const
+             simp_all
+             ext s
+             simp
+           rw[tsum_eq_sum  sh ]
+           rw[sum_singleton]
+           unfold qo ContinuousMap.const
+           simp
+           ext m
+           simp
+
+       exact this
+ rw[← this]
+ simp only [LinearIsometryEquiv.apply_symm_apply]
+ rfl
+
+
+lemma dts (s:C(ℤ_[p],E))(f:C(ℤ_[p],E) →L[E]  E )
+ :∑' (n : ℕ), (f (mahler (p:=p) n • 1 ))*( Δ_[1] ^[n] (⇑s) 0) = f s :=by
+   have:=(PadicInt.hasSum_mahler s).tsum_eq
+   rw[congrArg (⇑f) (id (Eq.symm this)),
+      ContinuousLinearMap.map_tsum f (HasSum.summable (PadicInt.hasSum_mahler s))]
+   refine tsum_congr ?_
+   intro n
+   unfold mahlerTerm
+   rw[mul_comm,←smul_eq_mul,← map_smul]
+   refine DFunLike.congr rfl ?_
+   ext g
+   simp only [ContinuousMap.coe_smul, ContinuousMap.coe_smul', ContinuousMap.coe_one, Pi.smul_apply,
+     Pi.smul_apply', Pi.one_apply, smul_eq_mul, Algebra.mul_smul_comm, mul_one,
+     ContinuousMap.coe_const, Function.const_apply]
+
+
+variable [NormMulClass E]
 
 lemma dns (b: ℕ→ E)(f:C(ℤ_[p], E)):HasSum
   (fun n=> (b n)*( Δ_[1] ^[n] (⇑f) 0))
@@ -54,19 +123,6 @@ lemma dns (b: ℕ→ E)(f:C(ℤ_[p], E)):HasSum
   refine mul_lt_mul_of_nonneg_of_pos' (by exact NormedleOneCommRing.norm_one (b s)) (sN s Hs)
    (norm_nonneg (Δ_[1]^[s] (⇑f) 0)) ( Real.zero_lt_one)
 
-lemma find(x:ℤ_[p])(n:ℕ):
- ∀ a b:ℤ_[p]→ E,Δ_[1] ^[n] (a - b) x= Δ_[1] ^[n] (a ) x- Δ_[1] ^[n] ( b) x:=by
-            induction' n with i si
-            ·  simp
-            · simp_all
-              intro a b
-              rw[← si ]
-              have:Δ_[1] (a - b)=Δ_[1] a - Δ_[1] b :=by
-                unfold fwdDiff
-                ext n
-                simp
-                ring
-              rw[this]
 
 
 noncomputable def Amice_iso_1 (b: ℕ→ E):C(ℤ_[p],E) →L[E]  E where
@@ -109,20 +165,6 @@ noncomputable def Amice_iso_1 (b: ℕ→ E):C(ℤ_[p],E) →L[E]  E where
 
 
 
-lemma dts (s:C(ℤ_[p],E))(f:C(ℤ_[p],E) →L[E]  E )
- :∑' (n : ℕ), (f (mahler (p:=p) n • 1 ))*( Δ_[1] ^[n] (⇑s) 0) = f s :=by
-   have:=(PadicInt.hasSum_mahler s).tsum_eq
-   rw[congrArg (⇑f) (id (Eq.symm this)),
-      ContinuousLinearMap.map_tsum f (HasSum.summable (PadicInt.hasSum_mahler s))]
-   refine tsum_congr ?_
-   intro n
-   unfold mahlerTerm
-   rw[mul_comm,←smul_eq_mul,← map_smul]
-   refine DFunLike.congr rfl ?_
-   ext g
-   simp only [ContinuousMap.coe_smul, ContinuousMap.coe_smul', ContinuousMap.coe_one, Pi.smul_apply,
-     Pi.smul_apply', Pi.one_apply, smul_eq_mul, Algebra.mul_smul_comm, mul_one,
-     ContinuousMap.coe_const, Function.const_apply]
 
 
 variable(b n_1:ℕ)
@@ -138,39 +180,7 @@ lemma sse: ∑ x ∈ range b, (-(1)) ^ (b - x) * ((b.choose x):ℤ_[p]) * (Ring.
      rw[Nat.choose_eq_zero_iff.mpr (List.mem_range.mp hx)]
      simp
   exact sum_eq_zero this
-lemma sh: ((mahlerEquiv (p:=p) E) (mahler (p:=p) b • 1)) n_1 = if n_1 = b then 1 else 0 :=by
- have:Tendsto (fun n_1=>if n_1 = b then (1 : E) else 0) (cocompact ℕ) (𝓝 0) :=by
-   rw[cocompact_eq_atTop,Metric.tendsto_atTop]
-   intro s hs
-   use b+1
-   intro n sd
-   simp[Nat.ne_of_lt' sd]
-   exact hs
- let qo:C₀(ℕ, E):=⟨⟨(fun n_1=>if n_1 = b then (1 : E) else 0)
-  ,continuous_of_discreteTopology⟩,this⟩
- have:((mahlerEquiv (p:=p) E)).symm qo
-    =(mahler (p:=p) b • 1) :=by
-       unfold PadicInt.mahlerEquiv PadicInt.mahlerSeries PadicInt.mahlerTerm
-       have:∑' (n : ℕ), mahler (p:=p) n •
-        (ContinuousMap.const (α := ℤ_[p])  (qo n))=(mahler (p:=p) b • 1) :=by
-           have sh: ∀ n ∉ (({b}:Finset ℕ )), mahler (p:=p) n •
-            (ContinuousMap.const ℤ_[p] (qo n))=0:=by
-             intro n sb
-             unfold qo ContinuousMap.const
-             simp_all
-             ext s
-             simp
-           rw[tsum_eq_sum  sh ]
-           rw[sum_singleton]
-           unfold qo ContinuousMap.const
-           simp
-           ext m
-           simp
 
-       exact this
- rw[← this]
- simp only [LinearIsometryEquiv.apply_symm_apply]
- rfl
 
 
 
@@ -194,7 +204,7 @@ noncomputable def Amice_iso :(C(ℤ_[p],E) →L[E]  E ) ≃ₗ[ℤ_[p]]
         have sh1: ∀ n_1 ∉ (({b}:Finset ℕ )), s n_1 *
           ((PadicInt.mahlerEquiv (p:=p) E) (mahler (p:=p) b • 1)) n_1=0:=by
              intro n sb
-             simp only[sh (E:=E) b n]
+             simp only[sh]
              simp_all
         unfold mahlerEquiv at sh1
         simp only [ LinearIsometryEquiv.coe_mk, LinearEquiv.coe_mk,
@@ -207,7 +217,7 @@ noncomputable def Amice_iso :(C(ℤ_[p],E) →L[E]  E ) ≃ₗ[ℤ_[p]]
         have:Δ_[1]^[b] (⇑(mahler (p:=p) b )• (1:(ℤ_[p]→ E))) 0=
          ((mahlerEquiv (p:=p) E) (mahler (p:=p) b • 1)) b :=by
           exact rfl
-        rw[this,sh b b]
+        rw[this,sh]
         simp
 lemma Amice_Mul (μ_1 μ_2 :(C(ℤ_[p],E)→L[E] E)):PowerSeries.mk (Amice_iso μ_1)*
 PowerSeries.mk (Amice_iso μ_2) = PowerSeries.mk (Amice_iso (Convolution  μ_1 μ_2)) :=by
@@ -235,7 +245,7 @@ PowerSeries.mk (Amice_iso μ_2) = PowerSeries.mk (Amice_iso (Convolution  μ_1 �
   exact Eq.symm sum_smul
 
 
-
+variable [ContinuousConstSMul ℤ_[p] E][Nontrivial E]
 
 lemma Amice_commutes' (a :ℤ_[p]) : PowerSeries.mk (Amice_iso (p:=p)
  ((algebraMap ℤ_[p] (C(ℤ_[p], E) →L[E] E)) a))=(algebraMap ℤ_[p] E⟦X⟧) a :=by

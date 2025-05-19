@@ -8,7 +8,7 @@ import PadicFunctionalAnalysis.AdicSeries
 open Filter Finset
 variable {p : ℕ} [hp : Fact p.Prime]
 
-set_option linter.unusedSectionVars false
+
 
 namespace PadicInt
 
@@ -63,8 +63,10 @@ lemma IsClopen (n:ℕ)(a :ℕ) : IsClopen  (padicBasis (p:=p) n a) :=by
    rw[this] at l1
    exact l1
 
-variable{ E :Type*}[NormedleOneCommRing E][IsUltrametricDist E][CompleteSpace E][NormMulClass E]
- [Algebra ℤ_[p] E] [ContinuousConstSMul ℤ_[p] E][Nontrivial E]
+variable{ E :Type*}[NormedleOneCommRing E]
+noncomputable abbrev p_adic_cover (n :ℕ )(a :ℕ):C(ℤ_[p],E) :=
+⟨Set.indicator (padicBasis (p:=p) n a) 1,
+IsClopen.continuous_indicator (IsClopen n a) continuous_one⟩
 
 noncomputable def Mul_measure_by_continuous_function :
  C(ℤ_[p],E)→ (C(ℤ_[p],E) →L[E]  E ) →
@@ -78,6 +80,27 @@ noncomputable def Mul_measure_by_continuous_function :
       simp only [smul_eq_mul, Algebra.smul_mul_assoc, map_smul, RingHom.id_apply]
     cont := Continuous.comp'  μ.2 (continuous_mul_right f)
   }
+
+noncomputable instance restriction (U:TopologicalSpace.Clopens ℤ_[p]
+)(a:(C(ℤ_[p],E) →L[E]  E )): (C(ℤ_[p],E) →L[E]  E )
+:= Mul_measure_by_continuous_function (⟨Set.indicator U 1,
+ IsClopen.continuous_indicator U.2 continuous_one⟩) a
+
+
+lemma help5 (n:ℕ )(μ :(C(ℤ_[p],E) →L[E] E ))(f:C(ℤ_[p],E) ):∑ (i: Fin (p^n) ), f i * (restriction ⟨padicBasis (p:=p) n i,IsClopen n i ⟩ μ) 1 -
+     ∑ (i: Fin (p^n) ), μ (p_adic_cover (p:=p)  (E:=E)  n i • f) = ∑ (i: Fin (p^n) ), μ (
+        f i • p_adic_cover (p:=p) n i -p_adic_cover (p:=p) (E:=E) n i •f) :=by
+       refine sub_eq_of_eq_add ?_
+       rw[← Finset.sum_add_distrib]
+       refine Finset.sum_congr rfl ?_
+       intro s sx
+       unfold p_adic_cover restriction Mul_measure_by_continuous_function
+       simp only [TopologicalSpace.Clopens.coe_mk, smul_eq_mul, ContinuousLinearMap.coe_mk',
+         LinearMap.coe_mk, AddHom.coe_mk, one_mul, map_sub, map_smul, sub_add_cancel]
+
+
+
+
 
 lemma help2 (n:ℕ)(a b :Fin n)(hab : (a:ZMod ( n) )=b):a =b :=by
       rcases (Fin.le_or_lt b a) with l1|l2
@@ -118,14 +141,9 @@ lemma help2 (n:ℕ)(a b :Fin n)(hab : (a:ZMod ( n) )=b):a =b :=by
         exact l this
 
 
-noncomputable instance restriction (U:TopologicalSpace.Clopens ℤ_[p]
-)(a:(C(ℤ_[p],E) →L[E]  E )): (C(ℤ_[p],E) →L[E]  E )
-:= Mul_measure_by_continuous_function (⟨Set.indicator U 1,
- IsClopen.continuous_indicator U.2 continuous_one⟩) a
 
-noncomputable abbrev p_adic_cover (n :ℕ )(a :ℕ):C(ℤ_[p],E) :=
-⟨Set.indicator (padicBasis (p:=p) n a) 1,
-IsClopen.continuous_indicator (IsClopen n a) continuous_one⟩
+variable[Nontrivial E]
+
 
 lemma help41 (n:ℕ )(f:C(ℤ_[p],E) ) :
  f =  ∑ (i: Fin (p^n) ) , ((p_adic_cover (p:=p) (E:=E) n i )•  f):=by
@@ -160,23 +178,18 @@ lemma help41 (n:ℕ )(f:C(ℤ_[p],E) ) :
      rw[Fintype.sum_ite_eq' _ fun j ↦ 1] at flk
      simp only [mul_one] at flk
      exact id (Eq.symm flk)
+
+
+
 lemma help4 (n:ℕ )(μ :(C(ℤ_[p],E) →L[E] E ))(f:C(ℤ_[p],E) ) :
  μ f =  ∑ (i: Fin (p^n) ) , μ ((p_adic_cover (p:=p) (E:=E) n i )•  f):=by
       rw[← map_sum]
       refine DFunLike.congr rfl ?_
       exact help41 n f
 
-lemma help5 (n:ℕ )(μ :(C(ℤ_[p],E) →L[E] E ))(f:C(ℤ_[p],E) ):∑ (i: Fin (p^n) ), f i * (restriction ⟨padicBasis (p:=p) n i,IsClopen n i ⟩ μ) 1 -
-     ∑ (i: Fin (p^n) ), μ (p_adic_cover (p:=p)  (E:=E)  n i • f) = ∑ (i: Fin (p^n) ), μ (
-        f i • p_adic_cover (p:=p) n i -p_adic_cover (p:=p) (E:=E) n i •f) :=by
-       refine sub_eq_of_eq_add ?_
-       rw[← Finset.sum_add_distrib]
-       refine Finset.sum_congr rfl ?_
-       intro s sx
-       unfold p_adic_cover restriction Mul_measure_by_continuous_function
-       simp only [TopologicalSpace.Clopens.coe_mk, smul_eq_mul, ContinuousLinearMap.coe_mk',
-         LinearMap.coe_mk, AddHom.coe_mk, one_mul, map_sub, map_smul, sub_add_cancel]
 
+
+variable [IsUltrametricDist E]
 
 lemma Riemann_Sum (μ :(C(ℤ_[p],E) →L[E] E ))(f:C(ℤ_[p],E) ) :
 Tendsto (fun n :ℕ  ↦ ∑ (i: Fin (p^n) ) ,f i * (restriction ⟨padicBasis (p:=p) n i,IsClopen n i ⟩ μ 1) )
