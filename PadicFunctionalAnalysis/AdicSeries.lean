@@ -979,13 +979,39 @@ end HahnSeriesEmbadding
 
 section  Algebra
 variable{ E :Type*}[NormedleOneCommRing E][IsUltrametricDist E][CompleteSpace E][NormMulClass E]
-{R : Type*} [CommRing R] [Algebra R E] [ContinuousConstSMul R E]
+{R : Type*} [CommRing R] [Algebra R E]
+instance :Algebra E  (AdicSeries E) :=by
+ refine RingHom.toAlgebra single_zero.ringMap
 
-instance :Algebra R  (AdicSeries E) :=RingHom.toAlgebra (HahnSeriesEmbadding.comp
- RingHom.smulOneHom )
+@[simp]
+theorem Algbra_map_equiv {e:E}: single 0 e =algebraMap _ _ e :=by rfl
 
+instance :Algebra R  (AdicSeries E) := RingHom.toAlgebra ((single_zero.ringMap (E:=E)).comp
+ (algebraMap _ E))
+
+instance : IsScalarTower R E (AdicSeries E)where
+  smul_assoc a b c:=by
+   ext n
+   simp only [coeff_smul, smul_eq_mul, Algebra.smul_mul_assoc]
+
+@[simp]
+theorem Algbra_map_equiv' {r :R}: single 0 (algebraMap _ E r) =algebraMap _ _ r :=by
+ simp only [Algbra_map_equiv]
+ exact rfl
 
 
 end Algebra
+
+
+section  Completion
+variable{ E :Type*}[NormedleOneCommRing E][IsUltrametricDist E][CompleteSpace E][NormMulClass E]
+{R : Type*} [CommRing R] [Algebra R E]
+
+
+#check UniformSpace.Completion  (AdicSeries E)
+
+
+end Completion
+
 
 end AdicSeries

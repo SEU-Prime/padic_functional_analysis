@@ -14,123 +14,18 @@ set_option maxHeartbeats 10000000000000
 set_option synthInstance.maxHeartbeats 10000000000000
 
 
-open Finset IsUltrametricDist NNReal Filter  CauSeq  zero_atBot KaehlerDifferential
+open Finset IsUltrametricDist NNReal Filter  CauSeq  KaehlerDifferential
 open scoped fwdDiff ZeroAtInfty Topology  LaurentSeries PowerSeries
 variable {p : ℕ} [hp : Fact p.Prime]
 
 namespace PadicInt
 
-lemma ds4(a:C_₀(ℤ,ℤ_[p]))(r:ℤ) :p_sequence_coeff (p:=p) r
- (AdicCompletion.mk (Ideal.span {(p:ℤ_[p]⸨X⸩)})
- ℤ_[p]⸨X⸩ (Adic_Complection_tofun a))= a r:=by
-  have:=esg (p:=p) r (AdicCompletion.mk (Ideal.span {(p:ℤ_[p]⸨X⸩)})
- ℤ_[p]⸨X⸩ (Adic_Complection_tofun a)) (Adic_Complection_tofun a) rfl
-  rw[this]
-  unfold cauchy_sequence_coeff AdicCompletion.mapAlg
-   Cauchy.seq_map Cauchy_p_adic  HahnSeries.coeff_map_0 Adic_Complection_tofun
-  simp only [LinearMap.coe_mk, AddHom.coe_mk,LinearMap.coe_comp,
-    Function.comp_apply, HahnSeries.ofSuppBddBelow_coeff]
-  refine helper3 _ _ ?_
-  unfold CauSeq.LimZero
-  intro s hs
-  rcases (LE.le.eq_or_gt (norm_nonneg (a r))) with r1|r2
-  · use 0
-    intro e sr
-    simp only [ sub_apply, const_apply]
-    rw[r1]
-    simp
-    rw[r1]
-    exact hs
-  · obtain ⟨m, hm⟩ := exists_pow_neg_lt p r2
-    use m
-    intro t tm
-    simp only [ sub_apply, const_apply]
-    have:¬  ‖a r‖ ≤ (p:ℝ) ^ (-t:ℤ):=by
-      by_contra se
-      have:¬ (p:ℝ) ^ (-t:ℤ) > (p:ℝ) ^ (-m:ℤ) :=by
-        simp only [ gt_iff_lt, not_lt]
-        refine (zpow_le_zpow_iff_right₀ ?_).mpr ?_
-        simp
-        refine Nat.Prime.one_lt (hp.1)
-        simp
-        exact tm
-      exact this (gt_of_ge_of_gt se hm)
-    simp only[this]
-    simp
-    exact hs
-noncomputable def Adic_Complection_equiv: (AdicCompletion (Ideal.span {(p:ℤ_[p]⸨X⸩)})
- (ℤ_[p]⸨X⸩)) ≃ₗ[ℤ_[p]]
- C_₀(ℤ,ℤ_[p]) where
-   toFun a:= ⟨⟨fun n ↦  p_sequence_coeff (p:=p) n a,continuous_of_discreteTopology⟩,
-    Tends_to_Zero' a⟩
-   map_add' a b:=by
-     ext s
-     simp
-   map_smul' a b:=by
-     ext s
-     simp
-   invFun a :=AdicCompletion.mk (Ideal.span {(p:ℤ_[p]⸨X⸩)}) ℤ_[p]⸨X⸩
-    (Adic_Complection_tofun a)
-   left_inv r:=by exact ds3 r
-   right_inv m:= by
-    ext n
-    exact ds4  m n
-
-
-
-
-lemma  help13 (f:(AdicCompletion.AdicCauchySequence (Ideal.span {(p:ℤ_[p]⸨X⸩)}) (ℤ_[p]⸨X⸩))):
+@[simp]
+theorem  help13 (f:(AdicCompletion.AdicCauchySequence (Ideal.span {(p:ℤ_[p]⸨X⸩)}) (ℤ_[p]⸨X⸩))):
      ((AdicCompletion.mk (Ideal.span {(p:ℤ_[p]⸨X⸩)}) ℤ_[p]⸨X⸩) f)=
      ((AdicCompletion.mkₐ (Ideal.span {(p:ℤ_[p]⸨X⸩)})) f) :=by rfl
 
-lemma Summable_of_addAntidiagonal (n : ℤ) (f g : ℤ → ℤ_[p])
-    (hf : Tendsto f atBot (nhds 0)) (hg : Tendsto g atBot (nhds 0)) :
-    Summable (fun a : (Set.univ.addAntidiagonal Set.univ n) ↦ f a.val.1 * g a.val.2) := by
-  let e : ℤ ≃ (Set.univ.addAntidiagonal Set.univ n) :=
-  { toFun := fun x₀ ↦ (⟨(x₀, n - x₀),by simp only [Set.mem_addAntidiagonal, Set.mem_univ, add_sub_cancel, and_self] ⟩ :(Set.univ.addAntidiagonal Set.univ n) ),
-    invFun := fun pair_in_S ↦ pair_in_S.val.1,
-    left_inv := fun x₀ ↦ by simp,
-    right_inv := fun pair_in_S ↦ by
-      apply Subtype.ext
-      rcases pair_in_S with ⟨⟨l1,l2⟩,l3⟩
-      simp only [Prod.mk.injEq, true_and]
-      simp at l3
-      rw[← l3]
-      simp only [add_sub_cancel_left]}
-  rw [←  Equiv.summable_iff e ]
-  have: (fun a : (Set.univ.addAntidiagonal Set.univ n) ↦ f a.val.1 * g a.val.2) ∘ e =
-  (fun (x₀ : ℤ) => f x₀ * g (n - x₀)) :=by
-   unfold e
-   ext n
-   simp only [Equiv.coe_fn_mk, Function.comp_apply]
-  simp only [this]
-  rw[summable_iff_vanishing_norm]
-  intro ε hs
-  rw[NormedAddCommGroup.tendsto_atBot] at hf hg
-  choose  N1 hN1 using (hf ε hs)
-  choose  N2 hN2 using (hg ε hs)
-  simp at hN1 hN2
-  use (Ioo N1 (n-N2))
-  intro t ht
-  rcases (Finset.eq_empty_or_nonempty t) with j1|j2
-  · rw[j1]
-    simp only [Finset.sum_empty, norm_zero]
-    exact hs
-  refine PadicInt.help3 j2 ?_
-  intro k jk
-  have : ¬ k ∈ (Ioo N1 (n-N2)) :=by exact Disjoint.not_mem_of_mem_left_finset ht jk
-  simp at this
-  rcases le_or_lt k N1 with c1|c2
-  · simp only [norm_mul, gt_iff_lt]
-    rw[← (mul_one ε)]
-    refine mul_lt_mul_of_lt_of_le_of_nonneg_of_pos  (hN1 k c1)
-     ( PadicInt.norm_le_one _ ) (norm_nonneg _) (Real.zero_lt_one)
-  simp only [norm_mul, gt_iff_lt]
-  rw[← (one_mul ε)]
-  refine mul_lt_mul_of_le_of_lt_of_nonneg_of_pos (PadicInt.norm_le_one _)  (hN2 (n-k)
-  (Int.sub_left_le_of_le_add (this c2))) (norm_nonneg _) (Real.zero_lt_one)
-
-
+@[simp]
 theorem p_sequence_coeff_mul (n:ℤ)
 (f g:(AdicCompletion (Ideal.span {(p:ℤ_[p]⸨X⸩)}) (ℤ_[p]⸨X⸩))):
 p_sequence_coeff (p:=p) n (f*g) =∑' a :(Set.addAntidiagonal ⊤ ⊤ n) ,
@@ -243,7 +138,7 @@ p_sequence_coeff (p:=p) a.1.1 f* p_sequence_coeff (p:=p) a.1.2 g =
   · rw[← one_mul (ε/2)]
     refine mul_le_mul_of_nonneg  ( norm_le_one _ ) ( (le_of_lt (hs2 _ (le_of_max_le_right sj) _)))
      (norm_nonneg _) (le_of_lt ((half_pos hε)))
-  refine Summable_of_addAntidiagonal  (p:=p) _ _ _  ?_ ?_
+  refine AdicSeries.Summable_of_addAntidiagonal  _ _ _  ?_ ?_
   rw[NormedAddCommGroup.tendsto_atBot]
   intro s hs
   use ((f1 j).order-1)
@@ -262,9 +157,120 @@ p_sequence_coeff (p:=p) a.1.1 f* p_sequence_coeff (p:=p) a.1.2 g =
     CauSeq.lim ⟨fun n_1 ↦ (f1 n_1).coeff x, help10 _ _⟩ * CauSeq.lim ⟨fun n_1 ↦ (g1 n_1).coeff y, help10 _ _ ⟩=
      (cauchy_sequence_coeff x) f1 * (cauchy_sequence_coeff y) g1 :=by rfl
   simp only [this]
-  have:=Summable_of_addAntidiagonal  (p:=p) n _ _
+  have:=AdicSeries.Summable_of_addAntidiagonal n _ _
    (cauchy_sequence_coeff_tends_to_zero' f1) (cauchy_sequence_coeff_tends_to_zero' g1)
   exact this
+
+
+lemma ds4(a:(AdicSeries ℤ_[p]))(r:ℤ) :p_sequence_coeff (p:=p) r
+ (AdicCompletion.mk (Ideal.span {(p:ℤ_[p]⸨X⸩)})
+ ℤ_[p]⸨X⸩ (Adic_Complection_tofun a))= a.1 r:=by
+  have:=esg (p:=p) r (AdicCompletion.mk (Ideal.span {(p:ℤ_[p]⸨X⸩)})
+ ℤ_[p]⸨X⸩ (Adic_Complection_tofun a)) (Adic_Complection_tofun a) rfl
+  rw[this]
+  unfold cauchy_sequence_coeff AdicCompletion.mapAlg
+   Cauchy.seq_map Cauchy_p_adic  HahnSeries.coeff_map_0 Adic_Complection_tofun
+  simp only [LinearMap.coe_mk, AddHom.coe_mk,LinearMap.coe_comp,
+    Function.comp_apply, HahnSeries.ofSuppBddBelow_coeff]
+  refine helper3 _ _ ?_
+  unfold CauSeq.LimZero
+  intro s hs
+  rcases (LE.le.eq_or_gt (norm_nonneg (a.1 r))) with r1|r2
+  · use 0
+    intro e sr
+    simp only [ sub_apply, const_apply]
+    rw[r1]
+    simp
+    rw[r1]
+    exact hs
+  · obtain ⟨m, hm⟩ := exists_pow_neg_lt p r2
+    use m
+    intro t tm
+    simp only [ sub_apply, const_apply]
+    have:¬  ‖a.1 r‖ ≤ (p:ℝ) ^ (-t:ℤ):=by
+      by_contra se
+      have:¬ (p:ℝ) ^ (-t:ℤ) > (p:ℝ) ^ (-m:ℤ) :=by
+        simp only [ gt_iff_lt, not_lt]
+        refine (zpow_le_zpow_iff_right₀ ?_).mpr ?_
+        simp
+        refine Nat.Prime.one_lt (hp.1)
+        simp
+        exact tm
+      exact this (gt_of_ge_of_gt se hm)
+    simp only[this]
+    simp
+    exact hs
+
+noncomputable def single (a:ℤ)(i :ℤ_[p]) := algebraMap _ (AdicCompletion
+(Ideal.span {(p:ℤ_[p]⸨X⸩)}) (ℤ_[p]⸨X⸩)) ((HahnSeries.single a i) :(ℤ_[p]⸨X⸩))
+
+@[simp]
+theorem single_equiv_algmap (r:ℤ_[p]):  (single (p:=p) 0 r)=algebraMap _ _ r :=rfl
+
+@[simp]
+theorem p_sequence_coeff_of_single (n:ℤ)(a:ℤ)(r :ℤ_[p]):
+ p_sequence_coeff (p:=p) n (single (p:=p) a r) = if n =a then r else 0 :=by
+  have: (AdicCompletion.mk (Ideal.span {(p:ℤ_[p]⸨X⸩)}) ℤ_[p]⸨X⸩) (algebraMap _  _ (HahnSeries.single a r))
+    =(single (p:=p) a r) :=by
+      unfold single
+      exact rfl
+  rw[esg _ _ _ this]
+  unfold cauchy_sequence_coeff Cauchy.seq_map  AdicCompletion.mapAlg HahnSeries.coeff_map_0 Cauchy_p_adic
+  simp only [LinearMap.coe_mk, AddHom.coe_mk, LinearMap.coe_comp, Function.comp_apply]
+  have(n_1:ℕ ):((algebraMap (HahnSeries ℤ ℤ_[p]) (AdicCompletion.AdicCauchySequence (Ideal.span {(p:ℤ_[p]⸨X⸩)}) ℤ_[p]⸨X⸩))
+                  ((HahnSeries.single a) r))  n_1 = (HahnSeries.single a) r:=by rfl
+  simp only [this]
+  calc
+   _= CauSeq.lim (const  norm (((HahnSeries.single a) r).coeff n)) :=by rfl
+   _=((HahnSeries.single a) r).coeff n :=by exact lim_const _
+   _=_ :=by
+     rcases (eq_or_ne n a) with l1|l2
+     simp only[l1]
+     exact HahnSeries.coeff_single_same a r
+     simp only[l2,↓reduceIte]
+     exact HahnSeries.coeff_single_of_ne l2
+
+noncomputable def Adic_Complection_equiv: (AdicCompletion (Ideal.span {(p:ℤ_[p]⸨X⸩)})
+ (ℤ_[p]⸨X⸩)) ≃ₐ[ℤ_[p]]
+ (AdicSeries ℤ_[p]) where
+   toFun a:= ⟨fun n ↦  p_sequence_coeff (p:=p) n a,
+    Tends_to_Zero' a⟩
+   map_add' a b:=by
+     ext s
+     simp
+   map_mul' a b:=by ext n ; simp only [p_sequence_coeff_mul, Set.top_eq_univ, LinearMap.coe_comp,
+     LinearEquiv.coe_coe, Function.comp_apply, AdicSeries.coeff_mul]
+   invFun a :=AdicCompletion.mk (Ideal.span {(p:ℤ_[p]⸨X⸩)}) ℤ_[p]⸨X⸩
+    (Adic_Complection_tofun a)
+   left_inv r:=by exact ds3 r
+   right_inv m:= by
+    ext n
+    exact ds4  m n
+   commutes' r:=by
+    ext n
+    simp only[← single_equiv_algmap,p_sequence_coeff_of_single ]
+    rcases (eq_or_ne n 0) with l1|l2
+    simp only[l1,↓reduceIte]
+    rfl
+    simp only[l2,↓reduceIte,←AdicSeries.Algbra_map_equiv]
+    exact Eq.symm (AdicSeries.coeff_single_of_ne l2)
+
+
+
+
+
+lemma p_sequence_one_coeff_zero' :p_sequence_coeff (p:=p) 0 1 =1 :=by
+ have:  ((AdicCompletion.mk (Ideal.span {(p:ℤ_[p]⸨X⸩)}) ℤ_[p]⸨X⸩) 1)=1 :=by
+   rfl
+ rw[esg _ _ _ this]
+ unfold cauchy_sequence_coeff Cauchy.seq_map Cauchy_p_adic   AdicCompletion.mapAlg HahnSeries.coeff_map_0
+ simp only [LinearMap.coe_mk, AddHom.coe_mk, LinearMap.coe_comp, Function.comp_apply,
+   AdicCompletion.one_apply, HahnSeries.coeff_one,↓ reduceIte]
+ calc
+  _=CauSeq.lim (const norm (1:ℤ_[p])) :=by
+    refine lim_eq_lim_of_equiv (Completion.mk_eq.mp rfl)
+  _=_ :=by exact lim_const 1
+
 
 
 
@@ -283,37 +289,6 @@ lemma p_sequence_one_coeff_zero (n:ℤ)(hn :¬ n=0 ) :p_sequence_coeff (p:=p) n 
  exact Completion.mk_eq_zero.mp rfl
 
 
-#check  Ω[(AdicCompletion.AdicCauchySequence (Ideal.span {(p:ℤ_[p]⸨X⸩)}) (ℤ_[p]⸨X⸩)) ⁄ℤ_[p]]
-noncomputable def derivativefun0  : C_₀(ℤ,ℤ_[p]) →ₗ[ℤ_[p]] C_₀(ℤ,ℤ_[p]) where
-  toFun f:= {
-    toFun n:=(n+1)•(f (n+1))
-    zero_atBot' :=by
-      rcases f with ⟨⟨l1,l2⟩,l3⟩
-      simp only [ZeroAtBotContinuousMap.coe_mk, zsmul_eq_mul]
-      simp at l3
-      rw[NormedAddCommGroup.tendsto_atBot] at l3
-      rw[NormedAddCommGroup.tendsto_atBot]
-      intro ε hε
-      choose N HN using (l3 ε hε)
-      use N-1
-      intro s s1
-      simp only [sub_zero, norm_mul]
-      have:=HN (s+1) (Int.add_le_of_le_sub_right s1)
-      simp at this
-      rw[← one_mul ε]
-      refine mul_lt_mul_of_nonneg_of_pos' ( norm_le_one _) this ( norm_nonneg _ ) (Real.zero_lt_one)
-  }
-  map_add' a b :=by
-    ext n
-    simp only [ZeroAtBotContinuousMap.coe_add, Pi.add_apply, smul_add, zsmul_eq_mul,
-      ZeroAtBotContinuousMap.coe_mk]
-  map_smul' a b :=by
-    ext n
-    simp only [ZeroAtBotContinuousMap.coe_smul, Pi.smul_apply, smul_eq_mul, zsmul_eq_mul,
-      ZeroAtBotContinuousMap.coe_mk, RingHom.id_apply]
-    ring
-
-#check AdicCompletion.AdicCauchySequence.smul_apply
 
 lemma derivative_is_good : ∀ (n : ℕ),
   ((Ideal.span {(p:ℤ_[p]⸨X⸩)}) ^ n • ⊤ :Submodule ℤ_[p]⸨X⸩ ℤ_[p]⸨X⸩).toAddSubmonoid ≤
@@ -340,13 +315,7 @@ lemma derivative_is_good : ∀ (n : ℕ),
 
 lemma help17(a b :(AdicCompletion
 (Ideal.span {(p:ℤ_[p]⸨X⸩)}) (ℤ_[p]⸨X⸩)) ) : a=b ↔  (Adic_Complection_equiv (p:=p)) a=(Adic_Complection_equiv (p:=p)) b :=by
-  constructor
-  · intro sab
-    rw[sab]
-  · intro sab
-    rw[← LinearEquiv.symm_apply_apply (Adic_Complection_equiv (p:=p))  a ,
-     ← LinearEquiv.symm_apply_apply (Adic_Complection_equiv (p:=p))  b ,sab]
-
+  exact Iff.symm (EmbeddingLike.apply_eq_iff_eq Adic_Complection_equiv)
 
 noncomputable def derivativefun :(AdicCompletion (Ideal.span {(p:ℤ_[p]⸨X⸩)}) (ℤ_[p]⸨X⸩))
  →ₗ[ℤ_[p]] (AdicCompletion (Ideal.span {(p:ℤ_[p]⸨X⸩)}) (ℤ_[p]⸨X⸩)) :=
@@ -400,9 +369,8 @@ lemma derivativefun_mul (f g : (AdicCompletion
 
     ext n
     unfold Adic_Complection_equiv
-    simp only [ LinearEquiv.coe_coe, Function.comp_apply, LinearEquiv.coe_mk,LinearMap.coe_mk, AddHom.coe_mk,
-     ZeroAtBotContinuousMap.coe_mk, smul_eq_mul, map_add,ZeroAtBotContinuousMap.coe_add,  Pi.add_apply,
-     help20, p_sequence_coeff_mul]
+    simp only [AdicSeries.coeff_add ,help13,AlgEquiv.coe_mk, Equiv.coe_fn_mk, map_add,
+    p_sequence_coeff_mul,help20]
     have:  ∑' (a : (Set.addAntidiagonal ⊤ ⊤ n)),
    (a.1.1 + 1) • (p_sequence_coeff (a.1.1 + 1)) g * (p_sequence_coeff a.1.2) f
     = ∑' (a : (Set.addAntidiagonal ⊤ ⊤ (n+1))), a.1.1•
@@ -539,16 +507,16 @@ lemma derivativefun_mul (f g : (AdicCompletion
     have:= b.2.2.2
     simp only[← b.2.2.2, ← zsmul_eq_mul,add_zsmul,← smul_mul_assoc]
     ring
-    have:=Summable_of_addAntidiagonal  (p:=p) (n+1) _ _
+    have:=AdicSeries.Summable_of_addAntidiagonal (n+1) _ _
       (Tends_to_Zero' g) (Tends_to_Zero' f)
     exact (this)
     simp only[zsmul_eq_mul]
-    have:=Summable_of_addAntidiagonal  (p:=p) (n+1) _ _
+    have:=AdicSeries.Summable_of_addAntidiagonal (n+1) _ _
       (l1 g) (Tends_to_Zero' f)
     exact this
     have(a b c :ℤ_[p]) : a *b* c= b* (a* c) :=by group
     simp only[zsmul_eq_mul,this]
-    have:=Summable_of_addAntidiagonal  (p:=p) (n+1) _ _
+    have:=AdicSeries.Summable_of_addAntidiagonal (n+1) _ _
       (Tends_to_Zero' g) (l1 f)
     exact this
 
@@ -566,43 +534,14 @@ lemma derivativefun_one : derivativefun (p:=p) 1 = 0 :=by
  simp only [map_zero]
  ext n
  unfold Adic_Complection_equiv
- simp only [LinearEquiv.coe_coe, Function.comp_apply, LinearEquiv.coe_mk,
-   ZeroAtBotContinuousMap.coe_mk, ZeroAtBotContinuousMap.coe_zero, Pi.zero_apply]
- simp only [LinearEquiv.coe_coe, Function.comp_apply, LinearMap.coe_mk,
-   AddHom.coe_mk, ZeroAtBotContinuousMap.coe_mk]
+ simp only [ help13, AlgEquiv.coe_mk,
+   Equiv.coe_fn_mk, AdicSeries.coeff_zero]
  rw[help20]
  rcases eq_or_ne (n + 1) 0 with j1|j2
  · rw[j1,zero_smul]
  rw[p_sequence_one_coeff_zero _ j2,smul_zero]
 
 
-
-noncomputable def single (a:ℤ)(i :ℤ_[p]) := algebraMap _ (AdicCompletion
-(Ideal.span {(p:ℤ_[p]⸨X⸩)}) (ℤ_[p]⸨X⸩)) ((HahnSeries.single a i) :(ℤ_[p]⸨X⸩))
-lemma single_equiv_to_1 :  (single (p:=p) 0 1)=1 :=rfl
-
-
-lemma p_sequence_coeff_of_single (n:ℤ)(a:ℤ)(r :ℤ_[p]):
- p_sequence_coeff (p:=p) n (single (p:=p) a r) = if n =a then r else 0 :=by
-  have: (AdicCompletion.mk (Ideal.span {(p:ℤ_[p]⸨X⸩)}) ℤ_[p]⸨X⸩) (algebraMap _  _ (HahnSeries.single a r))
-    =(single (p:=p) a r) :=by
-      unfold single
-      exact rfl
-  rw[esg _ _ _ this]
-  unfold cauchy_sequence_coeff Cauchy.seq_map  AdicCompletion.mapAlg HahnSeries.coeff_map_0 Cauchy_p_adic
-  simp only [LinearMap.coe_mk, AddHom.coe_mk, LinearMap.coe_comp, Function.comp_apply]
-  have(n_1:ℕ ):((algebraMap (HahnSeries ℤ ℤ_[p]) (AdicCompletion.AdicCauchySequence (Ideal.span {(p:ℤ_[p]⸨X⸩)}) ℤ_[p]⸨X⸩))
-                  ((HahnSeries.single a) r))  n_1 = (HahnSeries.single a) r:=by rfl
-  simp only [this]
-  calc
-   _= CauSeq.lim (const  norm (((HahnSeries.single a) r).coeff n)) :=by rfl
-   _=((HahnSeries.single a) r).coeff n :=by exact lim_const _
-   _=_ :=by
-     rcases (eq_or_ne n a) with l1|l2
-     simp only[l1]
-     exact HahnSeries.coeff_single_same a r
-     simp only[l2,↓reduceIte]
-     exact HahnSeries.coeff_single_of_ne l2
 
 
 
@@ -621,10 +560,8 @@ lemma derivative_single : derivative (p:=p) (single (p:=p) 1 1) = 1 :=by
  rw[help17]
  ext n
  unfold Adic_Complection_equiv
- simp only [LinearEquiv.coe_coe, Function.comp_apply, LinearEquiv.coe_mk,
-   ZeroAtBotContinuousMap.coe_mk, ZeroAtBotContinuousMap.coe_zero, Pi.zero_apply]
- simp only [LinearEquiv.coe_coe, Function.comp_apply, LinearMap.coe_mk,
-   AddHom.coe_mk, ZeroAtBotContinuousMap.coe_mk]
+ simp only [ help13, AlgEquiv.coe_mk,
+   Equiv.coe_fn_mk]
  unfold derivative
  simp only [Derivation.mk_coe, LinearMap.coe_mk, AddHom.coe_mk,
  help20 (single (p:=p) 1 1) n ,p_sequence_coeff_of_single]
@@ -632,18 +569,20 @@ lemma derivative_single : derivative (p:=p) (single (p:=p) 1 1) = 1 :=by
  · rw[j1]
    simp only[j1,↓reduceIte]
    have: n=0 :=by exact (Int.add_left_inj 1).mp j1
-   simp only [one_smul,← single_equiv_to_1,p_sequence_coeff_of_single,this,↓reduceIte]
+   simp only [one_smul,← single_equiv_algmap,p_sequence_coeff_of_single,this,↓reduceIte]
+   exact Eq.symm p_sequence_one_coeff_zero'
+
  · simp only[j2,↓reduceIte]
    have:¬ n=0 :=by exact right_ne_add.mp (id (Ne.symm j2))
-   simp only [one_smul,← single_equiv_to_1,p_sequence_coeff_of_single,this,↓reduceIte,smul_zero]
-
+   simp only [one_smul,← single_equiv_algmap,p_sequence_coeff_of_single,this,↓reduceIte,smul_zero]
+   exact Eq.symm (p_sequence_one_coeff_zero n this)
 
 
 
 
 lemma KaehlerDifferential_PSAC_D_apply (P : (AdicCompletion (Ideal.span {(p : ℤ_[p]⸨X⸩)}) (ℤ_[p]⸨X⸩))) :
 (D ℤ_[p] _ P) =(derivative (p:=p) P) • (D ℤ_[p] _ (single (p:=p) 1 1)) :=by
-  
+
 
 
   sorry
@@ -901,8 +840,8 @@ continuous_of_discreteTopology⟩, cocompact_eq_atTop (α := ℕ) ▸ Tends_to_Z
    simp only [AlgEquiv.apply_symm_apply]
    ext n
    unfold Adic_Complection_equiv
-   simp only [LinearEquiv.coe_mk, LinearMap.coe_mk, AddHom.coe_mk, ZeroAtBotContinuousMap.coe_mk,
-   Coeff_equiv,PowerSeries.coeff_coe]
+   simp only [ help13, AlgEquiv.coe_mk,
+     Equiv.coe_fn_mk, Coeff_equiv,PowerSeries.coeff_coe]
    rcases (Decidable.em (n < 0)) with l1|l2
    simp only[l1,↓reduceIte]
    have f1:=congrFun sd (n+1).natAbs

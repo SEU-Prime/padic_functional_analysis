@@ -8,7 +8,6 @@ import Mathlib.RingTheory.PowerSeries.Basic
 import Mathlib.RingTheory.LaurentSeries
 import Mathlib.RingTheory.AdicCompletion.Functoriality
 import Mathlib.Algebra.Exact
-import PadicFunctionalAnalysis.ZeroAtBot
 import PadicFunctionalAnalysis.Lemmas2
 import PadicFunctionalAnalysis.Lemma
 import Mathlib.RingTheory.AdicCompletion.Algebra
@@ -16,7 +15,7 @@ import Mathlib.RingTheory.AdicCompletion.Algebra
 set_option maxHeartbeats 10000000000000
 set_option synthInstance.maxHeartbeats 10000000000000
 
-open Finset IsUltrametricDist NNReal Filter  CauSeq  zero_atBot
+open Finset IsUltrametricDist NNReal Filter  CauSeq
 
 
 open scoped fwdDiff ZeroAtInfty Topology
@@ -77,7 +76,7 @@ lemma CauchyL (b:ℝ)(a:CauSeq ℤ_[p] norm)(hs:∃ m ,∀ n≥ m , ‖a.val n�
        exact le_add_of_le_add_left this (hm (max m i)  ( Nat.le_max_left m i))
    (expose_names; exact this this_1)
 
-#check C_₀(ℤ,ℤ_[p])
+
 
 
 noncomputable def Cauchy.seq_map :AdicCompletion.AdicCauchySequence

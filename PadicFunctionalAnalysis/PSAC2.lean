@@ -4,12 +4,12 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Shanwen Wang, Hanliu Jiang
 -/
 import PadicFunctionalAnalysis.PSAC
-
+import PadicFunctionalAnalysis.AdicSeries
 set_option maxHeartbeats 10000000000000
 set_option synthInstance.maxHeartbeats 10000000000000
 
 
-open Finset IsUltrametricDist NNReal Filter  CauSeq  zero_atBot
+open Finset IsUltrametricDist NNReal Filter  CauSeq
 open scoped fwdDiff ZeroAtInfty Topology  LaurentSeries PowerSeries
 variable {p : ℕ} [hp : Fact p.Prime]
 
@@ -46,6 +46,7 @@ lemma Tends_to_Zero_0(f:(AdicCompletion (Ideal.span {(p:ℤ_[p]⸨X⸩)}) (ℤ_[
      exact neg_abs_le m
    (expose_names; exact Int.le_trans this_2 this)
  exact (sm (-(e:ℤ)) this)
+ 
 lemma Tends_to_Zero_1(f:(AdicCompletion (Ideal.span {(p:ℤ_[p]⸨X⸩)}) (ℤ_[p]⸨X⸩)))
 :Tendsto (fun n:ℕ ↦  p_sequence_coeff (p:=p) (-(n+1):ℤ ) f) atTop
 (𝓝 0):=by
@@ -60,52 +61,13 @@ lemma Tends_to_Zero_1(f:(AdicCompletion (Ideal.span {(p:ℤ_[p]⸨X⸩)}) (ℤ_[
   have:=se (r+1) (Nat.le_add_right_of_le sf)
   simp only [sub_zero] at this
   exact this
-lemma Tends_to_Zero(a:(AdicCompletion (Ideal.span {(p:ℤ_[p]⸨X⸩)}) (ℤ_[p]⸨X⸩)))
-:Tendsto (fun n:ℕ ↦  (p_sequence_coeff (p:=p) (-(n+1):ℤ ) a
--p_sequence_coeff (p:=p) (-(n+2):ℤ ) a)) atTop
-(𝓝 0):=by
-  have:=Tends_to_Zero_0  (p:=p) a
-  rw[NormedAddCommGroup.tendsto_atTop] at this
-  refine NormedAddCommGroup.tendsto_atTop.mpr ?_
-  intro h sh
-  simp only [sub_zero]
-  choose e se using (this h sh)
-  use e
-  intro r sf
-  rw[sub_eq_add_neg]
-  have  := nonarchimedean ((p_sequence_coeff (p:=p) (-↑(r+ 1))) a)  (-(p_sequence_coeff
-  (p:=p) (-↑(r+ 2))) a)
-  have m : ‖(p_sequence_coeff (p:=p) (-↑(r+ 1))) a‖ ⊔ ‖-(p_sequence_coeff
-  (p:=p) (-↑(r+ 2))) a‖ <h :=by
-    refine max_lt ?_ ?_
-    · have:=se (r+1) (Nat.le_add_right_of_le sf)
-      simp only [sub_zero] at this
-      exact this
-    · have:=se (r+2) (Nat.le_add_right_of_le sf)
-      simp only [sub_zero] at this
-      simp only [norm_neg]
-      exact this
-  exact lt_of_le_of_lt this m
 
-noncomputable def FunctionTrans_2: (AdicCompletion (Ideal.span {(p:ℤ_[p]⸨X⸩)})
- (ℤ_[p]⸨X⸩)) →ₗ[ℤ_[p]]
- C₀(ℕ, ℤ_[p]) where
-   toFun a :=⟨⟨(fun n:ℕ => p_sequence_coeff (p:=p) (-((n+1):ℕ ):ℤ ) a-
-   p_sequence_coeff (p:=p) (-((n+2):ℕ ):ℤ ) a)
-    ,continuous_of_discreteTopology⟩, cocompact_eq_atTop (α := ℕ) ▸ Tends_to_Zero a⟩
-   map_add'  a b:=by
-     ext n
-     simp
-     ring
-   map_smul' a b:=by
-     ext s
-     simp
-     ring
 
-noncomputable def asd (a:C_₀(ℤ,ℤ_[p]))(t:ℕ): BddBelow (Function.support
- (fun (n : ℤ) => if ‖a n‖≤(p:ℝ)^(-t:ℤ) then 0 else (a n))) :=by
 
-  have e:= zero_atBot a
+noncomputable def asd (a:AdicSeries ℤ_[p])(t:ℕ): BddBelow (Function.support
+ (fun (n : ℤ) => if ‖a.1 n‖≤(p:ℝ)^(-t:ℤ) then 0 else (a.1 n))) :=by
+
+  have e:=a.2
   rw[NormedAddCommGroup.tendsto_atBot] at e
   have:(p:ℝ )^(-t:ℤ) >0 :=by
     simp
@@ -116,18 +78,18 @@ noncomputable def asd (a:C_₀(ℤ,ℤ_[p]))(t:ℕ): BddBelow (Function.support
   choose m fs using this
   refine HahnSeries.forallLTEqZero_supp_BddBelow _  m ?_
   intro s js
-  have:‖a s‖≤(p:ℝ)^(-t:ℤ) :=by
+  have:‖a.1 s‖≤(p:ℝ)^(-t:ℤ) :=by
     refine le_of_lt ?_
     have:=fs s (Int.le_of_lt js)
     simp only [sub_zero] at this
     exact this
   exact if_pos this
 
-noncomputable def Adic_Complection_tofun : C_₀(ℤ,ℤ_[p]) →
+noncomputable def Adic_Complection_tofun : (AdicSeries ℤ_[p]) →
  (AdicCompletion.AdicCauchySequence (Ideal.span {(p:ℤ_[p]⸨X⸩)})
  (ℤ_[p]⸨X⸩)) :=fun
    | a => {
-     val t :=HahnSeries.ofSuppBddBelow (fun (n : ℤ) => if ‖a n‖≤(p:ℝ)^(-t:ℤ) then 0 else (a n))
+     val t :=HahnSeries.ofSuppBddBelow (fun (n : ℤ) => if ‖a.1 n‖≤(p:ℝ)^(-t:ℤ) then 0 else (a.1 n))
        (asd a t)
      property :=by
        intro m n  sn
@@ -137,8 +99,8 @@ noncomputable def Adic_Complection_tofun : C_₀(ℤ,ℤ_[p]) →
        unfold HahnSeries.coeff_map_0
        simp only [LinearMap.coe_mk, AddHom.coe_mk,
          HahnSeries.ofSuppBddBelow_coeff]
-       rcases Decidable.em (‖a s‖ ≤ (p:ℝ)^(-m:ℤ)) with r1|r2
-       · rcases Decidable.em (‖a s‖ ≤ (p:ℝ)^(-n:ℤ)) with r3|r4
+       rcases Decidable.em (‖a.1 s‖ ≤ (p:ℝ)^(-m:ℤ)) with r1|r2
+       · rcases Decidable.em (‖a.1 s‖ ≤ (p:ℝ)^(-n:ℤ)) with r3|r4
          · simp only [r1, r3]
            simp
          · simp only[r1 ,r4]
@@ -146,7 +108,7 @@ noncomputable def Adic_Complection_tofun : C_₀(ℤ,ℤ_[p]) →
            Ideal.span_singleton_pow]
            rw[norm_le_pow_iff_mem_span_pow] at r1
            exact r1
-       · rcases Decidable.em (‖a s‖ ≤ (p:ℝ)^(-n:ℤ)) with r3|r4
+       · rcases Decidable.em (‖a.1 s‖ ≤ (p:ℝ)^(-n:ℤ)) with r3|r4
          · simp only[r2,r3]
            simp
            rw[norm_le_pow_iff_mem_span_pow,← Ideal.span_singleton_pow] at r3
@@ -219,8 +181,7 @@ theorem zpow_adds ( x : ℝ)(hx : ¬ x=0)(y z:ℤ)  : x ^ (y + z) = x ^ y * x ^ 
 
 lemma ds3(a:AdicCompletion (Ideal.span {(p:ℤ_[p]⸨X⸩)})
  (ℤ_[p]⸨X⸩)) :AdicCompletion.mk (Ideal.span {(p:ℤ_[p]⸨X⸩)}) ℤ_[p]⸨X⸩
-    (Adic_Complection_tofun ⟨⟨(fun n => (p_sequence_coeff (p:=p) n a)),
-     continuous_of_discreteTopology⟩,Tends_to_Zero' a⟩) = a :=by
+    (Adic_Complection_tofun ⟨(fun n => (p_sequence_coeff (p:=p) n a)),Tends_to_Zero' a⟩) = a :=by
   have:=by
    exact AdicCompletion.mk_surjective (Ideal.span {(p:ℤ_[p]⸨X⸩)}) ℤ_[p]⸨X⸩
   unfold Function.Surjective at this
@@ -247,8 +208,7 @@ lemma ds3(a:AdicCompletion (Ideal.span {(p:ℤ_[p]⸨X⸩)})
     · refine powerseries_equiv_2 g  _ _ ?_
       intro s
       unfold HahnSeries.coeff_map_0 Adic_Complection_tofun
-      simp only [
-        ZeroAtBotContinuousMap.coe_mk,  LinearMap.coe_mk, AddHom.coe_mk,
+      simp only [LinearMap.coe_mk, AddHom.coe_mk,
         HahnSeries.ofSuppBddBelow_coeff]
       have:=esg s a r rs
       rcases Decidable.em (‖(p_sequence_coeff (p:=p) s) a‖≤ (p:ℝ)^(-(max g seg):ℤ)) with r3|r4
