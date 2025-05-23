@@ -1003,15 +1003,5 @@ theorem Algbra_map_equiv' {r :R}: single 0 (algebraMap _ E r) =algebraMap _ _ r 
 end Algebra
 
 
-section  Completion
-variable{ E :Type*}[NormedleOneCommRing E][IsUltrametricDist E][CompleteSpace E][NormMulClass E]
-{R : Type*} [CommRing R] [Algebra R E]
-
-
-#check UniformSpace.Completion  (AdicSeries E)
-
-
-end Completion
-
 
 end AdicSeries
