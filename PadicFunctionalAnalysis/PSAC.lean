@@ -21,13 +21,29 @@ open Finset IsUltrametricDist NNReal Filter  CauSeq
 open scoped fwdDiff ZeroAtInfty Topology
 open scoped fwdDiff ZeroAtInfty Topology  LaurentSeries PowerSeries
 
+namespace PadicInt
+
+section h1
+
+variable{p : ℕ} [hp : Fact p.Prime]{E : Type*}
+ [TopologicalSpace E][CommRing E][IsTopologicalSemiring E][Module ℤ_[p] E]
+
+/-- `R⸨X⸩` is notation for `LaurentSeries R`. -/
+scoped notation:9000 E "⸨X⸩_{" p "}" => AdicCompletion (Ideal.span {(p:E⸨X⸩)}) E⸨X⸩
+
+
+#check ℤ_[p]⸨X⸩_{p}
+end h1
+
+
+
 variable {p : ℕ} [hp : Fact p.Prime]
 
-namespace PadicInt
+
 
 
 noncomputable def Amice_Trans_PowerSeries:ℤ_[p]⟦X⟧ →ₐ[ℤ_[p]]
-AdicCompletion (Ideal.span {(p:ℤ_[p]⸨X⸩)}) ℤ_[p]⸨X⸩  where
+ℤ_[p]⸨X⸩_{p}  where
     toFun r := ⟨algebraMap _ (∀ _, _) r, fun _ ↦ rfl⟩
     map_one' := Subtype.ext <| map_one _
     map_mul' x y := Subtype.ext <| map_mul _ x y
@@ -39,11 +55,7 @@ AdicCompletion (Ideal.span {(p:ℤ_[p]⸨X⸩)}) ℤ_[p]⸨X⸩  where
 
       rfl
 noncomputable instance : Algebra ℤ_[p] ℤ_[p]⸨X⸩ :=by exact HahnSeries.instAlgebra
-noncomputable def HahnSeries.coeff_map_0 (a:ℤ):ℤ_[p]⸨X⸩ →ₗ[ℤ_[p]]
- ℤ_[p]where
-   toFun b:=(HahnSeries.coeff b) a
-   map_add' _ _:=rfl
-   map_smul' _ _:=rfl
+
 
 
 noncomputable def Cauchy_p_adic (f:AdicCompletion.AdicCauchySequence
@@ -59,6 +71,11 @@ noncomputable def Cauchy_p_adic (f:AdicCompletion.AdicCauchySequence
      refine ⟨m, fun n hn => lt_of_le_of_lt ?_ hm⟩
      rw [← neg_sub, norm_neg]
      exact hx hn
+
+@[simp]
+theorem  Cauchy_p_adic' (f:AdicCompletion.AdicCauchySequence
+ (IsLocalRing.maximalIdeal ℤ_[p]) (ℤ_[p])){n}:  (Cauchy_p_adic f).1 n =f.1 n :=by rfl
+
 lemma CauchyL (b:ℝ)(a:CauSeq ℤ_[p] norm)(hs:∃ m ,∀ n≥ m , ‖a.val n‖≤ b):‖a.lim‖≤b:=by
    by_contra sr
    simp at sr
@@ -100,37 +117,61 @@ noncomputable def Cauchy.seq_map :AdicCompletion.AdicCauchySequence
       simp[this]
       exact CauSeq.Completion.mk_eq.mp rfl
 lemma CauchyHanser (a:ℤ): ∀ n, ((Ideal.span {(p:ℤ_[p]⸨X⸩)}) ^ n • ⊤ : Submodule ℤ_[p]⸨X⸩ ℤ_[p]⸨X⸩).toAddSubmonoid ≤
-(IsLocalRing.maximalIdeal ℤ_[p] ^ n • ⊤ :Submodule ℤ_[p] ℤ_[p]).toAddSubmonoid.comap (HahnSeries.coeff_map_0 a)
+(IsLocalRing.maximalIdeal ℤ_[p] ^ n • ⊤ :Submodule ℤ_[p] ℤ_[p]).toAddSubmonoid.comap
+(HahnSeries.coeff.linearMap (R:=ℤ_[p]) a)
 :=by
   intro c  b hb
   simp only [Submodule.mem_toAddSubmonoid,
    Ideal.span_singleton_pow,Submodule.ideal_span_singleton_smul,← Submodule.singleton_set_smul,
     Submodule.mem_singleton_set_smul] at hb
   choose m hm hse using hb
-  simp
+  simp only [smul_eq_mul, Ideal.mul_top, AddSubmonoid.mem_comap,
+    ZeroHom.toFun_eq_coe, AddMonoidHom.toZeroHom_coe, HahnSeries.coeff.addMonoidHom_apply,
+    Submodule.mem_toAddSubmonoid]
   rw[hse]
   have:(p^ c:ℤ_[p]⸨X⸩)  • m =
    (p)^c•  (m):=by
      simp only [smul_eq_mul, nsmul_eq_mul, Nat.cast_pow]
   rw[this]
-  rw[LinearMap.CompatibleSMul.map_smul (HahnSeries.coeff_map_0 a) (p ^ c) m]
+  rw[LinearMap.CompatibleSMul.map_smul (HahnSeries.coeff.linearMap (R:=ℤ_[p]) a) (p ^ c) m]
   simp only [nsmul_eq_mul, Nat.cast_pow]
   rw[maximalIdeal_eq_span_p,Ideal.span_singleton_pow,Ideal.mem_span_singleton']
-  use (HahnSeries.coeff_map_0 a) m
+  use (HahnSeries.coeff.linearMap (R:=ℤ_[p]) a) m
   ring
 
 
 
-#check
-(Cauchy.seq_map (p:=p))∘ₗ(AdicCompletion.AdicCauchySequence.map  (IsLocalRing.maximalIdeal ℤ_[p])
- (HahnSeries.coeff_map_0 (p:=p) 1))
-noncomputable abbrev cauchy_sequence_coeff (a:ℤ ) :=
+noncomputable def coeff' (a:ℤ ) :=
  (Cauchy.seq_map (p:=p))∘ₗ (AdicCompletion.mapAlg (R:=ℤ_[p]) (Ideal.span {(p:ℤ_[p]⸨X⸩)})
- (IsLocalRing.maximalIdeal ℤ_[p]) (HahnSeries.coeff_map_0 (p:=p) a) (CauchyHanser (p:=p) a))
+ (IsLocalRing.maximalIdeal ℤ_[p]) (HahnSeries.coeff.linearMap (R:=ℤ_[p]) a) (CauchyHanser (p:=p) a))
+
+
+lemma help10 (r:AdicCompletion.AdicCauchySequence (Ideal.span {(p:ℤ_[p]⸨X⸩)}) ℤ_[p]⸨X⸩)(s:ℤ):
+ IsCauSeq norm ( fun n ↦ (r n).coeff s ) :=by
+  have: ( fun n ↦ (r n).coeff s ) = Cauchy_p_adic  (((AdicCompletion.mapAlg _ _ _ (CauchyHanser s))) r) :=by
+      ext n
+      simp only [Cauchy_p_adic']
+      rfl
+  rw[this]
+  rcases ( Cauchy_p_adic  (((AdicCompletion.mapAlg _ _ _ (CauchyHanser s))) r) ) with ⟨j1,j2⟩
+  simp
+  exact j2
+
+
+theorem cauchy_equiv (f:AdicCompletion.AdicCauchySequence
+ (Ideal.span {(p:ℤ_[p]⸨X⸩)}) ℤ_[p]⸨X⸩ )(a:ℤ):
+ coeff' a f= CauSeq.lim (⟨fun n => (f.1 n).coeff a,help10 _ _⟩:CauSeq ℤ_[p] norm):=by
+  unfold coeff'  Cauchy.seq_map
+  simp only [LinearMap.coe_comp, LinearMap.coe_mk, AddHom.coe_mk, Function.comp_apply]
+  rfl
+
+
+
+
 lemma powerseries_equiv(m:ℕ)(s :ℤ)(f g :ℤ_[p]⸨X⸩)
    (hs:f ≡ g [SMOD  ((Ideal.span {(p:ℤ_[p]⸨X⸩)}) ^ m • ⊤ : Submodule ℤ_[p]⸨X⸩ ℤ_[p]⸨X⸩)]):
-((HahnSeries.coeff_map_0 s) f) -
-   ((HahnSeries.coeff_map_0 s) g) ∈ Ideal.span {↑p} ^ m:=by
+((HahnSeries.coeff.linearMap (R:=ℤ_[p]) s) f) -
+   ((HahnSeries.coeff.linearMap (R:=ℤ_[p]) s) g) ∈ Ideal.span {↑p} ^ m:=by
     simp only [SModEq.sub_mem,zero_sub, neg_mem_iff,
      maximalIdeal_eq_span_p,Ideal.span_singleton_pow]
     simp only [SModEq.sub_mem,zero_sub, neg_mem_iff ,
@@ -138,7 +179,7 @@ lemma powerseries_equiv(m:ℕ)(s :ℤ)(f g :ℤ_[p]⸨X⸩)
       at hs
     rw[← Submodule.singleton_set_smul,Submodule.mem_singleton_set_smul ] at hs
     choose u se1 se2 using hs
-    rw[Eq.symm (LinearMap.map_sub (HahnSeries.coeff_map_0 s) f g),Ideal.mem_span_singleton']
+    rw[Eq.symm (LinearMap.map_sub (HahnSeries.coeff.linearMap (R:=ℤ_[p]) s) f g),Ideal.mem_span_singleton']
     rw[se2]
     have:(p^ m:ℤ_[p]⸨X⸩)  • u =
       (p)^m•  u:=by
@@ -146,20 +187,22 @@ lemma powerseries_equiv(m:ℕ)(s :ℤ)(f g :ℤ_[p]⸨X⸩)
     rw[this]
     rw[LinearMap.CompatibleSMul.map_smul]
     simp
-    use (HahnSeries.coeff_map_0 s) u
+    use (HahnSeries.coeff.linearMap (R:=ℤ_[p]) s) u
+    simp only [HahnSeries.coeff.linearMap_apply, ZeroHom.toFun_eq_coe, AddMonoidHom.toZeroHom_coe,
+      HahnSeries.coeff.addMonoidHom_apply]
     ring
 
 lemma powerseries_equiv_2(m:ℕ)(f g :ℤ_[p]⸨X⸩)
-   (res :∀ s:ℤ ,((HahnSeries.coeff_map_0 s) f) -
-   ((HahnSeries.coeff_map_0 s) g) ∈ Ideal.span {↑p} ^ m):
+   (res :∀ s:ℤ ,((HahnSeries.coeff.linearMap (R:=ℤ_[p]) s) f) -
+   ((HahnSeries.coeff.linearMap (R:=ℤ_[p]) s) g) ∈ Ideal.span {↑p} ^ m):
 f ≡ g [SMOD  ((Ideal.span {(p:ℤ_[p]⸨X⸩)}) ^ m • ⊤ : Submodule ℤ_[p]⸨X⸩ ℤ_[p]⸨X⸩)]:=by
     simp only [SModEq.sub_mem,zero_sub, neg_mem_iff,
      maximalIdeal_eq_span_p,Ideal.span_singleton_pow]
     simp only [SModEq.sub_mem,zero_sub, neg_mem_iff ,
      maximalIdeal_eq_span_p,Ideal.span_singleton_pow,Submodule.ideal_span_singleton_smul]
       at res
-    have(s:ℤ):∃ r , (HahnSeries.coeff_map_0 s) f -
-     (HahnSeries.coeff_map_0 s) g = (p:ℤ_[p])^m • r :=by
+    have(s:ℤ):∃ r , (HahnSeries.coeff.linearMap (R:=ℤ_[p]) s) f -
+     (HahnSeries.coeff.linearMap (R:=ℤ_[p]) s) g = (p:ℤ_[p])^m • r :=by
        have:=res s
        rw[←Ideal.mul_top  (Ideal.span {(p:ℤ_[p]) ^ m}),← smul_eq_mul ,
        Submodule.ideal_span_singleton_smul,← Submodule.singleton_set_smul,
@@ -171,14 +214,10 @@ f ≡ g [SMOD  ((Ideal.span {(p:ℤ_[p]⸨X⸩)}) ^ m • ⊤ : Submodule ℤ_[p
       refine HahnSeries.forallLTEqZero_supp_BddBelow _  (min f.order  g.order) ?_
       intro q1 sm
       have:=ds2 q1
-      have e1:(HahnSeries.coeff_map_0 q1) f =0 :=by
-        unfold HahnSeries.coeff_map_0
-        simp
+      have e1:(HahnSeries.coeff.linearMap (R:=ℤ_[p]) q1) f =0 :=by
         refine HahnSeries.coeff_eq_zero_of_lt_order (Int.lt_of_lt_of_le sm
          (Int.min_le_left (HahnSeries.order f) (HahnSeries.order g)))
-      have e2:(HahnSeries.coeff_map_0 q1) g =0 :=by
-        unfold HahnSeries.coeff_map_0
-        simp
+      have e2:(HahnSeries.coeff.linearMap (R:=ℤ_[p]) q1) g =0 :=by
         refine HahnSeries.coeff_eq_zero_of_lt_order (Int.lt_of_lt_of_le sm
          (Int.min_le_right (HahnSeries.order f) (HahnSeries.order g)))
       rw[e1,e2] at this
@@ -197,7 +236,7 @@ f ≡ g [SMOD  ((Ideal.span {(p:ℤ_[p]⸨X⸩)}) ^ m • ⊤ : Submodule ℤ_[p
          (p)^m•  (HahnSeries.ofSuppBddBelow (fun s => (ds1 s)) hel):=by
          simp only [smul_eq_mul, nsmul_eq_mul, Nat.cast_pow]
       rw[this]
-      have(a:ℤ_[p]⸨X⸩)(s:ℤ): a.coeff s= (HahnSeries.coeff_map_0 s) a :=by rfl
+      have(a:ℤ_[p]⸨X⸩)(s:ℤ): a.coeff s= (HahnSeries.coeff.linearMap (R:=ℤ_[p]) s) a :=by rfl
       rw[this,this,LinearMap.CompatibleSMul.map_smul,← this,← this,this]
       simp only [HahnSeries.coeff_sub', Pi.sub_apply, HahnSeries.ofSuppBddBelow_coeff,
       LinearMap.map_sub ]
@@ -252,16 +291,23 @@ noncomputable def FunctionTrans_1:(AdicCompletion.AdicCauchySequence
      refine
       (AdicCompletion.mk (IsLocalRing.maximalIdeal ℤ_[p]) ℤ_[p]).quotKerEquivOfSurjective
        (AdicCompletion.mk_surjective (IsLocalRing.maximalIdeal ℤ_[p]) ℤ_[p])
- noncomputable abbrev p_sequence_coeff_0 (a:ℤ ):=((FunctionTrans_1 (p:=p )).symm).toLinearMap
-  ∘ₗ  (AdicCompletion.adicCompletionAux (Ideal.span {(p:ℤ_[p]⸨X⸩)}) (IsLocalRing.maximalIdeal ℤ_[p])
-   (HahnSeries.coeff_map_0 (p:=p) a) (CauchyHanser a) )
-noncomputable abbrev p_sequence_coeff (a:ℤ ):=
-    Submodule.liftQ (LinearMap.ker ((AdicCompletion.mk (IsLocalRing.maximalIdeal ℤ_[p]) ℤ_[p])))
- (Cauchy.seq_map (p:=p)) (ss (p:=p))∘ₗ (p_sequence_coeff_0 a)
 
-lemma cauchy_sequence_coeff_tends_to_zero'
+
+
+noncomputable def p_sequence_coeff (a:ℤ ):=((FunctionTrans_1 (p:=p )).symm).toLinearMap
+  ∘ₗ  (AdicCompletion.adicCompletionAux (Ideal.span {(p:ℤ_[p]⸨X⸩)}) (IsLocalRing.maximalIdeal ℤ_[p])
+   (HahnSeries.coeff.linearMap (R:=ℤ_[p]) a) (CauchyHanser a) )
+
+noncomputable def coeff (a:ℤ ):=
+    Submodule.liftQ (LinearMap.ker ((AdicCompletion.mk (IsLocalRing.maximalIdeal ℤ_[p]) ℤ_[p])))
+ (Cauchy.seq_map (p:=p)) (ss (p:=p))∘ₗ (p_sequence_coeff a)
+
+
+
+
+lemma coeff'_tends_to_zero'
   (f:AdicCompletion.AdicCauchySequence (Ideal.span {(p:ℤ_[p]⸨X⸩)}) ℤ_[p]⸨X⸩ ):
-  Filter.Tendsto (fun n => cauchy_sequence_coeff (p:=p) n f) Filter.atBot
+  Filter.Tendsto (fun n => coeff' n f) Filter.atBot
 (nhds 0):=by
   refine NormedAddCommGroup.tendsto_atBot.mpr ?_
   intro h sh
@@ -274,7 +320,7 @@ lemma cauchy_sequence_coeff_tends_to_zero'
    [SMOD ( (Ideal.span {(p:ℤ_[p]⸨X⸩)}) ^ m • ⊤ : Submodule ℤ_[p]⸨X⸩ ℤ_[p]⸨X⸩)]:=by
     rcases f with ⟨w1,w2⟩
     exact w2
-  unfold cauchy_sequence_coeff Cauchy.seq_map
+  unfold  coeff'
   simp only [LinearMap.coe_comp, LinearMap.coe_mk, AddHom.coe_mk, Function.comp_apply]
   refine CauchyL (p:=p) ((p:ℝ)^ (-m:ℤ)) _ ?_
   use m
@@ -285,7 +331,7 @@ lemma cauchy_sequence_coeff_tends_to_zero'
   have s1:=by
       exact powerseries_equiv m n (f.1 m) (f.1 l) (this sl)
 
-  have s2 :((HahnSeries.coeff_map_0 n) (f.1 m))=0 :=by
+  have s2 :((HahnSeries.coeff.linearMap (R:=ℤ_[p]) n) (f.1 m))=0 :=by
      refine HahnSeries.coeff_eq_zero_of_lt_order (Int.lt_of_le_sub_one sn
 )
 
@@ -300,26 +346,23 @@ lemma cauchy_sequence_coeff_tends_to_zero'
 
 
 
+#check (((AdicCompletion.mapAlg (Ideal.span {(p:ℤ_[p]⸨X⸩)}) (IsLocalRing.maximalIdeal ℤ_[p])
+   (HahnSeries.coeff.linearMap (R:=ℤ_[p]) 1) (CauchyHanser 1))) 1)
 
 
-
-lemma esg (n:ℤ)(f:(AdicCompletion (Ideal.span {(p:ℤ_[p]⸨X⸩)}) (ℤ_[p]⸨X⸩)))
+lemma adic_lift (n:ℤ)(f:ℤ_[p]⸨X⸩_{p})
 (r : AdicCompletion.AdicCauchySequence (Ideal.span {(p:ℤ_[p]⸨X⸩)}) ℤ_[p]⸨X⸩)
 (rs : (AdicCompletion.mk (Ideal.span {(p:ℤ_[p]⸨X⸩)}) ℤ_[p]⸨X⸩) r = f):
-p_sequence_coeff (p:=p) n f=cauchy_sequence_coeff (p:=p) n r :=by
-  have:(p_sequence_coeff_0 (p:=p) n f)= (LinearMap.ker (AdicCompletion.mk (IsLocalRing.maximalIdeal ℤ_[p])
+coeff n f=coeff' n r :=by
+  have:(p_sequence_coeff (p:=p) n f)= (LinearMap.ker (AdicCompletion.mk (IsLocalRing.maximalIdeal ℤ_[p])
   ℤ_[p])).mkQ ( ((AdicCompletion.mapAlg (Ideal.span {(p:ℤ_[p]⸨X⸩)}) (IsLocalRing.maximalIdeal ℤ_[p])
-   (HahnSeries.coeff_map_0 (p:=p) n) (CauchyHanser n))) r) :=by
+   (HahnSeries.coeff.linearMap (R:=ℤ_[p]) n) (CauchyHanser n))) r) :=by
       rw[← rs]
-      simp
-      unfold FunctionTrans_1
-      exact
-        (LinearEquiv.symm_apply_eq ((AdicCompletion.mk (IsLocalRing.maximalIdeal ℤ_[p])
-         ℤ_[p]).quotKerEquivOfSurjective FunctionTrans_1._proof_28)).mpr rfl
-  simp
-  simp at this
-  rw[this]
-  simp
+      unfold p_sequence_coeff
+      simp only [LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply, Submodule.mkQ_apply]
+      exact (LinearEquiv.symm_apply_eq FunctionTrans_1).mpr rfl
+  unfold coeff  coeff'
+  simp only [LinearMap.coe_comp, Function.comp_apply,this,Submodule.mkQ_apply, Submodule.liftQ_apply]
 
 
 end PadicInt

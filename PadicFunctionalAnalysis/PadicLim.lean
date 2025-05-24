@@ -5,10 +5,22 @@ import Mathlib.NumberTheory.Padics.RingHoms
 import PadicFunctionalAnalysis.AdicSeries
 
 
+
+section h1
+
+variable{R : Type*} {E : Type*} [Semiring R][TopologicalSpace R]
+ [TopologicalSpace E][CommRing E][IsTopologicalSemiring E][Module R E]
+
+
+/-- The ring of `p`-adic integers. -/
+notation "D(" R "," E ")" => ContinuousLinearMap (RingHom.id E) C(R,E) E
+
+end h1
+
 open Filter Finset
 variable {p : ℕ} [hp : Fact p.Prime]
 
-
+#check D(ℤ_[p],ℤ_[p])
 
 namespace PadicInt
 
@@ -69,8 +81,7 @@ noncomputable abbrev p_adic_cover (n :ℕ )(a :ℕ):C(ℤ_[p],E) :=
 IsClopen.continuous_indicator (IsClopenL n a) continuous_one⟩
 
 noncomputable def Mul_measure_by_continuous_function :
- C(ℤ_[p],E)→ (C(ℤ_[p],E) →L[E]  E ) →
-(C(ℤ_[p],E) →L[E]  E )
+ C(ℤ_[p],E)→ D(ℤ_[p],E) →D(ℤ_[p],E)
   | f, μ =>{
     toFun  :=fun  g => μ (g • f)
     map_add' _ _:=by
@@ -82,12 +93,12 @@ noncomputable def Mul_measure_by_continuous_function :
   }
 
 noncomputable instance restriction (U:TopologicalSpace.Clopens ℤ_[p]
-)(a:(C(ℤ_[p],E) →L[E]  E )): (C(ℤ_[p],E) →L[E]  E )
+)(a: D(ℤ_[p],E)):  D(ℤ_[p],E)
 := Mul_measure_by_continuous_function (⟨Set.indicator U 1,
  IsClopen.continuous_indicator U.2 continuous_one⟩) a
 
 
-lemma help5 (n:ℕ )(μ :(C(ℤ_[p],E) →L[E] E ))(f:C(ℤ_[p],E) ):∑ (i: Fin (p^n) ), f i * (restriction ⟨padicBasis (p:=p) n i,IsClopenL n i ⟩ μ) 1 -
+lemma help5 (n:ℕ )(μ : D(ℤ_[p],E))(f:C(ℤ_[p],E) ):∑ (i: Fin (p^n) ), f i * (restriction ⟨padicBasis (p:=p) n i,IsClopenL n i ⟩ μ) 1 -
      ∑ (i: Fin (p^n) ), μ (p_adic_cover (p:=p)  (E:=E)  n i • f) = ∑ (i: Fin (p^n) ), μ (
         f i • p_adic_cover (p:=p) n i -p_adic_cover (p:=p) (E:=E) n i •f) :=by
        refine sub_eq_of_eq_add ?_
@@ -181,7 +192,7 @@ lemma help41 (n:ℕ )(f:C(ℤ_[p],E) ) :
 
 
 
-lemma help4 (n:ℕ )(μ :(C(ℤ_[p],E) →L[E] E ))(f:C(ℤ_[p],E) ) :
+lemma help4 (n:ℕ )(μ : D(ℤ_[p],E))(f:C(ℤ_[p],E) ) :
  μ f =  ∑ (i: Fin (p^n) ) , μ ((p_adic_cover (p:=p) (E:=E) n i )•  f):=by
       rw[← map_sum]
       refine DFunLike.congr rfl ?_
@@ -191,7 +202,7 @@ lemma help4 (n:ℕ )(μ :(C(ℤ_[p],E) →L[E] E ))(f:C(ℤ_[p],E) ) :
 
 variable [IsUltrametricDist E]
 
-lemma Riemann_Sum (μ :(C(ℤ_[p],E) →L[E] E ))(f:C(ℤ_[p],E) ) :
+lemma Riemann_Sum (μ : D(ℤ_[p],E))(f:C(ℤ_[p],E) ) :
 Tendsto (fun n :ℕ  ↦ ∑ (i: Fin (p^n) ) ,f i * (restriction ⟨padicBasis (p:=p) n i,IsClopenL n i ⟩ μ 1) )
 (atTop) (nhds (μ f)) :=by
    rw[NormedAddCommGroup.tendsto_atTop]

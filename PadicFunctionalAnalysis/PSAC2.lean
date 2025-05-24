@@ -14,20 +14,21 @@ open scoped fwdDiff ZeroAtInfty Topology  LaurentSeries PowerSeries
 variable {p : ℕ} [hp : Fact p.Prime]
 
 namespace PadicInt
-lemma Tends_to_Zero'(f:(AdicCompletion (Ideal.span {(p:ℤ_[p]⸨X⸩)}) (ℤ_[p]⸨X⸩)))
-:Tendsto (fun n ↦ (p_sequence_coeff (p:=p) n) f) atBot (𝓝 0):=by
+
+
+lemma Tends_to_Zero'(f:ℤ_[p]⸨X⸩_{p})
+:Tendsto (fun n ↦ (coeff n) f) atBot (𝓝 0):=by
   have:=by
    exact AdicCompletion.mk_surjective (Ideal.span {(p:ℤ_[p]⸨X⸩)}) ℤ_[p]⸨X⸩
   unfold Function.Surjective at this
   rcases (this f) with ⟨r,rs⟩
-  have :(fun n ↦  p_sequence_coeff (p:=p) n f)=
-    (fun n  ↦  cauchy_sequence_coeff (p:=p) n r) :=by
-      ext n
-      rw[esg n f r rs]
-  rw[this]
-  exact cauchy_sequence_coeff_tends_to_zero' r
-lemma Tends_to_Zero_0(f:(AdicCompletion (Ideal.span {(p:ℤ_[p]⸨X⸩)}) (ℤ_[p]⸨X⸩)))
-:Tendsto (fun n:ℕ ↦  p_sequence_coeff (p:=p) (-n:ℤ ) f) atTop
+  simp only [adic_lift _ f r rs]
+  exact coeff'_tends_to_zero' r
+
+
+
+lemma Tends_to_Zero_0(f:ℤ_[p]⸨X⸩_{p})
+:Tendsto (fun n:ℕ ↦  coeff (-n:ℤ ) f) atTop
 (𝓝 0):=by
  have:=Tends_to_Zero' f
  rw[NormedAddCommGroup.tendsto_atBot] at this
@@ -46,9 +47,9 @@ lemma Tends_to_Zero_0(f:(AdicCompletion (Ideal.span {(p:ℤ_[p]⸨X⸩)}) (ℤ_[
      exact neg_abs_le m
    (expose_names; exact Int.le_trans this_2 this)
  exact (sm (-(e:ℤ)) this)
- 
-lemma Tends_to_Zero_1(f:(AdicCompletion (Ideal.span {(p:ℤ_[p]⸨X⸩)}) (ℤ_[p]⸨X⸩)))
-:Tendsto (fun n:ℕ ↦  p_sequence_coeff (p:=p) (-(n+1):ℤ ) f) atTop
+
+lemma Tends_to_Zero_1(f:ℤ_[p]⸨X⸩_{p})
+:Tendsto (fun n:ℕ ↦  coeff (-(n+1):ℤ ) f) atTop
 (𝓝 0):=by
   have:=Tends_to_Zero_0  (p:=p) f
   rw[NormedAddCommGroup.tendsto_atTop] at this
@@ -64,7 +65,7 @@ lemma Tends_to_Zero_1(f:(AdicCompletion (Ideal.span {(p:ℤ_[p]⸨X⸩)}) (ℤ_[
 
 
 
-noncomputable def asd (a:AdicSeries ℤ_[p])(t:ℕ): BddBelow (Function.support
+noncomputable def adic_inv_BddBelow (a:AdicSeries ℤ_[p])(t:ℕ): BddBelow (Function.support
  (fun (n : ℤ) => if ‖a.1 n‖≤(p:ℝ)^(-t:ℤ) then 0 else (a.1 n))) :=by
 
   have e:=a.2
@@ -90,14 +91,14 @@ noncomputable def Adic_Complection_tofun : (AdicSeries ℤ_[p]) →
  (ℤ_[p]⸨X⸩)) :=fun
    | a => {
      val t :=HahnSeries.ofSuppBddBelow (fun (n : ℤ) => if ‖a.1 n‖≤(p:ℝ)^(-t:ℤ) then 0 else (a.1 n))
-       (asd a t)
+       (adic_inv_BddBelow a t)
      property :=by
        intro m n  sn
        simp only
        refine powerseries_equiv_2 m _ _ ?_
        intro s
-       unfold HahnSeries.coeff_map_0
-       simp only [LinearMap.coe_mk, AddHom.coe_mk,
+       simp only [HahnSeries.coeff.linearMap_apply, ZeroHom.toFun_eq_coe,
+         AddMonoidHom.toZeroHom_coe, HahnSeries.coeff.addMonoidHom_apply,
          HahnSeries.ofSuppBddBelow_coeff]
        rcases Decidable.em (‖a.1 s‖ ≤ (p:ℝ)^(-m:ℤ)) with r1|r2
        · rcases Decidable.em (‖a.1 s‖ ≤ (p:ℝ)^(-n:ℤ)) with r3|r4
@@ -123,20 +124,6 @@ noncomputable def Adic_Complection_tofun : (AdicSeries ℤ_[p]) →
    }
 
 
-lemma help10 (r:
- AdicCompletion.AdicCauchySequence (Ideal.span {(p:ℤ_[p]⸨X⸩)}) ℤ_[p]⸨X⸩)(s:ℤ):
- IsCauSeq norm ( fun n ↦ (r n).coeff s ) :=by
-  have: ( fun n ↦ (r n).coeff s ) = Cauchy_p_adic  (((AdicCompletion.mapAlg _ _ _ (CauchyHanser s))) r) :=by
-      ext n
-      unfold  HahnSeries.coeff_map_0 Cauchy_p_adic
-      simp
-      rfl
-  rw[this]
-  rcases ( Cauchy_p_adic  (((AdicCompletion.mapAlg _ _ _ (CauchyHanser s))) r) ) with ⟨j1,j2⟩
-  simp
-  exact j2
-
-
 lemma help11 (r:
  AdicCompletion.AdicCauchySequence (Ideal.span {(p:ℤ_[p]⸨X⸩)}) ℤ_[p]⸨X⸩):
 ∀ ε >0 , ∃ N ,∀ n≥ N ,∀  (s:ℤ),‖(r n).coeff s-
@@ -158,7 +145,6 @@ lemma help11 (r:
   intro g3 sr3
   simp only [sub_apply, const_apply]
   have:=powerseries_equiv (p:=p)  m s_1
-  unfold HahnSeries.coeff_map_0 at this
   simp at this
   rw[norm_le_pow_iff_mem_span_pow,←Ideal.span_singleton_pow]
   refine this (r s) (r g3) ?_
@@ -167,6 +153,7 @@ lemma help11 (r:
   unfold AdicCompletion.IsAdicCauchy at l2
   simp at l2
   exact SModEq.trans (id (SModEq.symm (l2 hs))) (l2 sr3)
+
 theorem zpow_adds ( x : ℝ)(hx : ¬ x=0)(y z:ℤ)  : x ^ (y + z) = x ^ y * x ^ z := by
   have:∃ r:ℝˣ, x= r :=by
     refine Units.exists_iff_ne_zero.mpr ?_
@@ -181,7 +168,7 @@ theorem zpow_adds ( x : ℝ)(hx : ¬ x=0)(y z:ℤ)  : x ^ (y + z) = x ^ y * x ^ 
 
 lemma ds3(a:AdicCompletion (Ideal.span {(p:ℤ_[p]⸨X⸩)})
  (ℤ_[p]⸨X⸩)) :AdicCompletion.mk (Ideal.span {(p:ℤ_[p]⸨X⸩)}) ℤ_[p]⸨X⸩
-    (Adic_Complection_tofun ⟨(fun n => (p_sequence_coeff (p:=p) n a)),Tends_to_Zero' a⟩) = a :=by
+    (Adic_Complection_tofun ⟨(fun n => (coeff n a)),Tends_to_Zero' a⟩) = a :=by
   have:=by
    exact AdicCompletion.mk_surjective (Ideal.span {(p:ℤ_[p]⸨X⸩)}) ℤ_[p]⸨X⸩
   unfold Function.Surjective at this
@@ -207,18 +194,16 @@ lemma ds3(a:AdicCompletion (Ideal.span {(p:ℤ_[p]⸨X⸩)})
     · exact Nat.le_refl g
     · refine powerseries_equiv_2 g  _ _ ?_
       intro s
-      unfold HahnSeries.coeff_map_0 Adic_Complection_tofun
-      simp only [LinearMap.coe_mk, AddHom.coe_mk,
+      unfold Adic_Complection_tofun
+      simp only [ HahnSeries.coeff.linearMap_apply, ZeroHom.toFun_eq_coe,
+        AddMonoidHom.toZeroHom_coe, HahnSeries.coeff.addMonoidHom_apply,
         HahnSeries.ofSuppBddBelow_coeff]
-      have:=esg s a r rs
-      rcases Decidable.em (‖(p_sequence_coeff (p:=p) s) a‖≤ (p:ℝ)^(-(max g seg):ℤ)) with r3|r4
+      have:=adic_lift s a r rs
+      rcases Decidable.em (‖(coeff s) a‖≤ (p:ℝ)^(-(max g seg):ℤ)) with r3|r4
       · simp only [r3]
         simp only [↓reduceIte, zero_sub, neg_mem_iff]
         rw[this] at r3
-        unfold cauchy_sequence_coeff Cauchy.seq_map Cauchy_p_adic HahnSeries.coeff_map_0
-         AdicCompletion.mapAlg at r3
-        simp only[Ideal.span_singleton_pow, ← norm_le_pow_iff_mem_span_pow,
-        LinearMap.coe_mk, AddHom.coe_mk, LinearMap.coe_comp, Function.comp_apply] at r3
+        simp only[cauchy_equiv] at r3
         simp only[Ideal.span_singleton_pow, ← norm_le_pow_iff_mem_span_pow]
         have ln:=theg (max g seg) (Nat.le_max_right g seg) s
         have :=norm_add_le  ((r (g ⊔ seg)).coeff s -
@@ -254,9 +239,7 @@ lemma ds3(a:AdicCompletion (Ideal.span {(p:ℤ_[p]⸨X⸩)})
         exact (norm_le_pow_iff_norm_lt_pow_add_one ((r (g ⊔ seg)).coeff s) (-g:ℤ)).mpr
           (gt_of_ge_of_gt gf this)
       · simp only [r4,↓reduceIte]
-        rw[esg s a r rs]
-        unfold cauchy_sequence_coeff Cauchy.seq_map Cauchy_p_adic HahnSeries.coeff_map_0
-         AdicCompletion.mapAlg
+        rw[adic_lift s a r rs]
         simp only[Ideal.span_singleton_pow, ← norm_le_pow_iff_mem_span_pow,
         LinearMap.coe_mk, AddHom.coe_mk, LinearMap.coe_comp, Function.comp_apply]
         have ln:=theg (max g seg) (Nat.le_max_right g seg) s

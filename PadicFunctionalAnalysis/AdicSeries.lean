@@ -647,7 +647,7 @@ instance  : NonUnitalCommRing (AdicSeries E) :=
   { inferInstanceAs (NonUnitalCommSemiring (AdicSeries E)),
     inferInstanceAs (NonUnitalRing (AdicSeries E)) with }
 
-instance isCommRing: CommRing (AdicSeries E) :=
+instance : CommRing (AdicSeries E) :=
   { inferInstanceAs (CommSemiring (AdicSeries E)),
     inferInstanceAs (Ring (AdicSeries E)) with }
 
@@ -980,14 +980,31 @@ end HahnSeriesEmbadding
 section  Algebra
 variable{ E :Type*}[NormedleOneCommRing E][IsUltrametricDist E][CompleteSpace E][NormMulClass E]
 {R : Type*} [CommRing R] [Algebra R E]
+
 instance :Algebra E  (AdicSeries E) :=by
  refine RingHom.toAlgebra single_zero.ringMap
+
+instance :IsScalarTower E (AdicSeries E) (AdicSeries E) where
+  smul_assoc a b c:=by
+   ext n
+   simp only [smul_eq_mul, coeff_mul, coeff_smul,mul_assoc]
+   refine Summable.tsum_mul_left a (Summable_of_addAntidiagonal n b.1 c.1 b.2 c.2)
+
 
 @[simp]
 theorem Algbra_map_equiv {e:E}: single 0 e =algebraMap _ _ e :=by rfl
 
-instance :Algebra R  (AdicSeries E) := RingHom.toAlgebra ((single_zero.ringMap (E:=E)).comp
- (algebraMap _ E))
+instance :Algebra R  (AdicSeries E) :=by
+  refine Algebra.ofModule ?_ ?_
+  intro a b c
+  ext n
+  simp only [coeff_mul, Set.top_eq_univ, coeff_smul, Algebra.smul_mul_assoc]
+  refine Summable.tsum_const_smul a (Summable_of_addAntidiagonal n b.1 c.1 b.2 c.2)
+  intro a b c
+  ext n
+  simp only [coeff_mul, Set.top_eq_univ, coeff_smul, Algebra.mul_smul_comm]
+  refine Summable.tsum_const_smul a (Summable_of_addAntidiagonal n b.1 c.1 b.2 c.2)
+
 
 instance : IsScalarTower R E (AdicSeries E)where
   smul_assoc a b c:=by
@@ -997,8 +1014,8 @@ instance : IsScalarTower R E (AdicSeries E)where
 @[simp]
 theorem Algbra_map_equiv' {r :R}: single 0 (algebraMap _ E r) =algebraMap _ _ r :=by
  simp only [Algbra_map_equiv]
- exact rfl
-
+ ext n
+ sorry
 
 end Algebra
 

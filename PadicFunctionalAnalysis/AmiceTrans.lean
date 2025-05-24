@@ -86,7 +86,7 @@ lemma sh {b n_1}: ((mahlerEquiv (p:=p) E) (mahler (p:=p) b • 1)) n_1 = if n_1 
  rfl
 
 
-lemma dts (s:C(ℤ_[p],E))(f:C(ℤ_[p],E) →L[E]  E )
+lemma dts (s:C(ℤ_[p],E))(f: D(ℤ_[p],E))
  :∑' (n : ℕ), (f (mahler (p:=p) n • 1 ))*( Δ_[1] ^[n] (⇑s) 0) = f s :=by
    have:=(PadicInt.hasSum_mahler s).tsum_eq
    rw[congrArg (⇑f) (id (Eq.symm this)),
@@ -124,7 +124,7 @@ lemma dns (b: ℕ→ E)(f:C(ℤ_[p], E)):HasSum
 
 
 
-noncomputable def Amice_iso_1 (b: ℕ→ E):C(ℤ_[p],E) →L[E]  E where
+noncomputable def Amice_iso_1 (b: ℕ→ E): D(ℤ_[p],E) where
   toFun f:=∑'(n:ℕ ),(b n)*( Δ_[1] ^[n] (⇑f) 0)
   map_add' x y:= by
         simp
@@ -183,8 +183,8 @@ lemma sse: ∑ x ∈ range b, (-(1)) ^ (b - x) * ((b.choose x):ℤ_[p]) * (Ring.
 
 
 
-noncomputable def Amice_iso :(C(ℤ_[p],E) →L[E]  E ) ≃ₗ[ℤ_[p]]
-   (ℕ→ E)where
+noncomputable def Amice_iso : D(ℤ_[p],E) ≃ₗ[ℤ_[p]]
+   (ℕ → E)where
      toFun a :=fun n => a (mahler (p:=p) n • 1)
      map_add' f g:=rfl
      map_smul' f g :=rfl
@@ -218,7 +218,7 @@ noncomputable def Amice_iso :(C(ℤ_[p],E) →L[E]  E ) ≃ₗ[ℤ_[p]]
           exact rfl
         rw[this,sh]
         simp
-lemma Amice_Mul (μ_1 μ_2 :(C(ℤ_[p],E)→L[E] E)):PowerSeries.mk (Amice_iso μ_1)*
+lemma Amice_Mul (μ_1 μ_2 : D(ℤ_[p],E)):PowerSeries.mk (Amice_iso μ_1)*
 PowerSeries.mk (Amice_iso μ_2) = PowerSeries.mk (Amice_iso (Convolution  μ_1 μ_2)) :=by
   ext  n
   rw[coeff_mul ]
@@ -247,13 +247,13 @@ PowerSeries.mk (Amice_iso μ_2) = PowerSeries.mk (Amice_iso (Convolution  μ_1 �
 variable [ContinuousConstSMul ℤ_[p] E][Nontrivial E]
 
 lemma Amice_commutes' (a :ℤ_[p]) : PowerSeries.mk (Amice_iso (p:=p)
- ((algebraMap ℤ_[p] (C(ℤ_[p], E) →L[E] E)) a))=(algebraMap ℤ_[p] E⟦X⟧) a :=by
+ ((algebraMap ℤ_[p]  D(ℤ_[p],E)) a))=(algebraMap ℤ_[p] E⟦X⟧) a :=by
   have:(algebraMap ℤ_[p] E⟦X⟧) a =((C E) ((algebraMap _ _ a))) :=by
       have:((C E) ((algebraMap _ _ a)))=algebraMap _ _ ((algebraMap _ _ a)) :=rfl
       rw[this]
       exact IsScalarTower.algebraMap_apply ℤ_[p] E E⟦X⟧ a
   rw[this]
-  have l1:((algebraMap ℤ_[p] (C(ℤ_[p], E) →L[E] E)) a) = a• (Measure_One (p:=p))
+  have l1:((algebraMap ℤ_[p]  D(ℤ_[p],E)) a) = a• (Measure_One (p:=p))
    :=rfl
   rw[l1]
   unfold Amice_iso Measure_One
@@ -282,7 +282,7 @@ lemma Amice_commutes' (a :ℤ_[p]) : PowerSeries.mk (Amice_iso (p:=p)
 
 
 
-noncomputable def Amice_iso_2:(C(ℤ_[p],E)→L[E] E)
+noncomputable def Amice_iso_2: D(ℤ_[p],E)
  ≃ₐ[ℤ_[p]] E⟦X⟧ where
    toFun a:=PowerSeries.mk (Amice_iso a)
    map_add'  _ _:=by
