@@ -28,11 +28,11 @@ section h1
 variable{p : ℕ} [hp : Fact p.Prime]{E : Type*}
  [TopologicalSpace E][CommRing E][IsTopologicalSemiring E][Module ℤ_[p] E]
 
-/-- `R⸨X⸩` is notation for `LaurentSeries R`. -/
-scoped notation:9000 E "⸨X⸩_{" p "}" => AdicCompletion (Ideal.span {(p:E⸨X⸩)}) E⸨X⸩
+/-- `R⦃X⦄_[p]` is notation for `AdicCompletion (Ideal.span {(p:E⸨X⸩)}) E⸨X⸩`. -/
+scoped notation:9000 E "⦃X⦄_[" p "]" => AdicCompletion (Ideal.span {(p:E⸨X⸩)}) E⸨X⸩
 
 
-#check ℤ_[p]⸨X⸩_{p}
+#check ℤ_[p]⦃X⦄_[p]
 end h1
 
 
@@ -43,7 +43,7 @@ variable {p : ℕ} [hp : Fact p.Prime]
 
 
 noncomputable def Amice_Trans_PowerSeries:ℤ_[p]⟦X⟧ →ₐ[ℤ_[p]]
-ℤ_[p]⸨X⸩_{p}  where
+ℤ_[p]⦃X⦄_[p]  where
     toFun r := ⟨algebraMap _ (∀ _, _) r, fun _ ↦ rfl⟩
     map_one' := Subtype.ext <| map_one _
     map_mul' x y := Subtype.ext <| map_mul _ x y
@@ -350,7 +350,7 @@ lemma coeff'_tends_to_zero'
    (HahnSeries.coeff.linearMap (R:=ℤ_[p]) 1) (CauchyHanser 1))) 1)
 
 
-lemma adic_lift (n:ℤ)(f:ℤ_[p]⸨X⸩_{p})
+lemma adic_lift (n:ℤ)(f:ℤ_[p]⦃X⦄_[p])
 (r : AdicCompletion.AdicCauchySequence (Ideal.span {(p:ℤ_[p]⸨X⸩)}) ℤ_[p]⸨X⸩)
 (rs : (AdicCompletion.mk (Ideal.span {(p:ℤ_[p]⸨X⸩)}) ℤ_[p]⸨X⸩) r = f):
 coeff n f=coeff' n r :=by

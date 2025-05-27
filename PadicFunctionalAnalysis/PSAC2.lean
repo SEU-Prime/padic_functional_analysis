@@ -16,7 +16,7 @@ variable {p : ℕ} [hp : Fact p.Prime]
 namespace PadicInt
 
 
-lemma Tends_to_Zero'(f:ℤ_[p]⸨X⸩_{p})
+lemma Tends_to_Zero'(f:ℤ_[p]⦃X⦄_[p])
 :Tendsto (fun n ↦ (coeff n) f) atBot (𝓝 0):=by
   have:=by
    exact AdicCompletion.mk_surjective (Ideal.span {(p:ℤ_[p]⸨X⸩)}) ℤ_[p]⸨X⸩
@@ -27,7 +27,7 @@ lemma Tends_to_Zero'(f:ℤ_[p]⸨X⸩_{p})
 
 
 
-lemma Tends_to_Zero_0(f:ℤ_[p]⸨X⸩_{p})
+lemma Tends_to_Zero_0(f:ℤ_[p]⦃X⦄_[p])
 :Tendsto (fun n:ℕ ↦  coeff (-n:ℤ ) f) atTop
 (𝓝 0):=by
  have:=Tends_to_Zero' f
@@ -48,7 +48,7 @@ lemma Tends_to_Zero_0(f:ℤ_[p]⸨X⸩_{p})
    (expose_names; exact Int.le_trans this_2 this)
  exact (sm (-(e:ℤ)) this)
 
-lemma Tends_to_Zero_1(f:ℤ_[p]⸨X⸩_{p})
+lemma Tends_to_Zero_1(f:ℤ_[p]⦃X⦄_[p])
 :Tendsto (fun n:ℕ ↦  coeff (-(n+1):ℤ ) f) atTop
 (𝓝 0):=by
   have:=Tends_to_Zero_0  (p:=p) f

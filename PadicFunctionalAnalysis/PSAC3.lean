@@ -27,7 +27,7 @@ theorem  help13 {f}:
 
 @[simp]
 theorem coeff_mul (n:ℤ)
-(f g:ℤ_[p]⸨X⸩_{p}):
+(f g:ℤ_[p]⦃X⦄_[p]):
 coeff n (f*g) =∑' a :(Set.addAntidiagonal ⊤ ⊤ n) ,
 (coeff a.1.1 f* coeff a.1.2 g ):=by
   have:=by
@@ -191,7 +191,7 @@ lemma ds4(a:(AdicSeries ℤ_[p]))(r:ℤ) :coeff r
     simp only [HahnSeries.ofSuppBddBelow_coeff, gt_iff_lt,this,↓reduceIte, sub_self, norm_zero]
     exact hs
 
-noncomputable def single (a:ℤ)(i :ℤ_[p]) := algebraMap _ ℤ_[p]⸨X⸩_{p} ((HahnSeries.single a i) :(ℤ_[p]⸨X⸩))
+noncomputable def single (a:ℤ)(i :ℤ_[p]) := algebraMap _ ℤ_[p]⦃X⦄_[p] ((HahnSeries.single a i) :(ℤ_[p]⸨X⸩))
 
 @[simp]
 theorem single_equiv_algmap (r:ℤ_[p]):  (single (p:=p) 0 r)=algebraMap _ _ r :=rfl
@@ -217,7 +217,7 @@ theorem coeff_of_single (n:ℤ)(a:ℤ)(r :ℤ_[p]):
      simp only[l2,↓reduceIte]
      exact HahnSeries.coeff_single_of_ne l2
 
-noncomputable def Adic_Complection_equiv: ℤ_[p]⸨X⸩_{p}  ≃ₐ[ℤ_[p]]
+noncomputable def Adic_Complection_equiv: ℤ_[p]⦃X⦄_[p]  ≃ₐ[ℤ_[p]]
  (AdicSeries ℤ_[p]) where
    toFun a:= ⟨fun n ↦  coeff n a,
     Tends_to_Zero' a⟩
@@ -292,15 +292,15 @@ lemma derivative_is_good : ∀ (n : ℕ),
 
 
 
-lemma help17(a b :ℤ_[p]⸨X⸩_{p} ) : a=b ↔  (Adic_Complection_equiv (p:=p)) a=(Adic_Complection_equiv (p:=p)) b :=by
+lemma help17(a b :ℤ_[p]⦃X⦄_[p] ) : a=b ↔  (Adic_Complection_equiv (p:=p)) a=(Adic_Complection_equiv (p:=p)) b :=by
   exact Iff.symm (EmbeddingLike.apply_eq_iff_eq Adic_Complection_equiv)
 
-noncomputable def derivativefun :ℤ_[p]⸨X⸩_{p}→ₗ[ℤ_[p]] ℤ_[p]⸨X⸩_{p} :=
+noncomputable def derivativefun :ℤ_[p]⦃X⦄_[p]→ₗ[ℤ_[p]] ℤ_[p]⦃X⦄_[p] :=
   AdicCompletion.adicCompletionAux (Ideal.span {(p:ℤ_[p]⸨X⸩)}) (Ideal.span {(p:ℤ_[p]⸨X⸩)})
    (LaurentSeries.derivative ℤ_[p] (V:=ℤ_[p])) derivative_is_good
 
 
-lemma help20 (f  : ℤ_[p]⸨X⸩_{p})(n:ℤ):coeff n
+lemma help20 (f  : ℤ_[p]⦃X⦄_[p])(n:ℤ):coeff n
  (derivativefun (p:=p) f )
 = (n+1)•(coeff (n+1) (f)) :=by
   have:=by exact AdicCompletion.mk_surjective (Ideal.span {(p:ℤ_[p]⸨X⸩)}) ℤ_[p]⸨X⸩
@@ -329,7 +329,7 @@ lemma help20 (f  : ℤ_[p]⸨X⸩_{p})(n:ℤ):coeff n
 
 
 
-lemma derivativefun_mul (f g : ℤ_[p]⸨X⸩_{p}) :
+lemma derivativefun_mul (f g : ℤ_[p]⦃X⦄_[p]) :
     derivativefun (p:=p) (f * g) = f •(derivativefun (p:=p) g) + g • (derivativefun (p:=p) f)  :=by
     simp only [smul_eq_mul,mul_comm f _]
     rw[help17]
@@ -525,7 +525,7 @@ lemma derivativefun_one : derivativefun (p:=p) 1 = 0 :=by
 
 
 
-noncomputable def derivative : Derivation ℤ_[p] ℤ_[p]⸨X⸩_{p} ℤ_[p]⸨X⸩_{p} where
+noncomputable def derivative : Derivation ℤ_[p] ℤ_[p]⦃X⦄_[p] ℤ_[p]⦃X⦄_[p] where
   toFun a := (derivativefun (p:=p) a)
   map_add' _ _:=map_add _ _ _
   map_smul' _ _ := by simp only [map_smul, RingHom.id_apply]
@@ -566,10 +566,10 @@ lemma KaehlerDifferential_PSAC_D_apply (P : (AdicCompletion (Ideal.span {(p : �
   sorry
 
 
-noncomputable def KaehlerDifferential_equiv :  Ω[ℤ_[p]⸨X⸩_{p} ⁄ℤ_[p]]
-≃ₗ[ℤ_[p]⸨X⸩_{p}] ℤ_[p]⸨X⸩_{p}  where
+noncomputable def KaehlerDifferential_equiv :  Ω[ℤ_[p]⦃X⦄_[p] ⁄ℤ_[p]]
+≃ₗ[ℤ_[p]⦃X⦄_[p]] ℤ_[p]⦃X⦄_[p]  where
    __ := (derivative (p:=p)).liftKaehlerDifferential
-   invFun :=(Algebra.lsmul ℤ_[p] ℤ_[p] _).toLinearMap.flip (D ℤ_[p] ℤ_[p]⸨X⸩_{p} (single (p:=p) 1 1))
+   invFun :=(Algebra.lsmul ℤ_[p] ℤ_[p] _).toLinearMap.flip (D ℤ_[p] ℤ_[p]⦃X⦄_[p] (single (p:=p) 1 1))
    left_inv :=by
     intro x
     obtain ⟨x, rfl⟩ := linearCombination_surjective _ _ x
@@ -594,7 +594,7 @@ noncomputable def KaehlerDifferential_equiv :  Ω[ℤ_[p]⸨X⸩_{p} ⁄ℤ_[p]]
 
 
 noncomputable def Residue :
-Ω[ℤ_[p]⸨X⸩_{p} ⁄ℤ_[p]] →ₗ[ℤ_[p]] ℤ_[p] where
+Ω[ℤ_[p]⦃X⦄_[p] ⁄ℤ_[p]] →ₗ[ℤ_[p]] ℤ_[p] where
   toFun a := coeff (-1) (KaehlerDifferential_equiv (p:=p) a)
   map_add' a b:=by simp
 
@@ -605,17 +605,17 @@ noncomputable def Residue :
     simp_all
 
 lemma equiv_to_derivative :
- (KaehlerDifferential_equiv (p:=p)).compDer (D ℤ_[p] ℤ_[p]⸨X⸩_{p}  ) = derivative (p:=p) :=by
+ (KaehlerDifferential_equiv (p:=p)).compDer (D ℤ_[p] ℤ_[p]⦃X⦄_[p]  ) = derivative (p:=p) :=by
   unfold   KaehlerDifferential_equiv
   simp
   exact Derivation.liftKaehlerDifferential_comp _
 
 
 noncomputable def DerBasis :=((PowerSeries.binomialSeries ℤ_[p] (-1:ℤ_[p])):ℤ_[p]⸨X⸩)•
-(D ℤ_[p] ℤ_[p]⸨X⸩_{p}  (single (p:=p) 1 1))
-lemma Coeff_equiv(f:ℤ_[p]⸨X⸩)(n:ℤ):coeff n (algebraMap _ ℤ_[p]⸨X⸩_{p} f)= f.coeff n :=by
+(D ℤ_[p] ℤ_[p]⦃X⦄_[p]  (single (p:=p) 1 1))
+lemma Coeff_equiv(f:ℤ_[p]⸨X⸩)(n:ℤ):coeff n (algebraMap _ ℤ_[p]⦃X⦄_[p] f)= f.coeff n :=by
   have: (AdicCompletion.mk (Ideal.span {(p:ℤ_[p]⸨X⸩)}) ℤ_[p]⸨X⸩) (algebraMap _  _ f)
-    =(algebraMap _ ℤ_[p]⸨X⸩_{p} f):=rfl
+    =(algebraMap _ ℤ_[p]⦃X⦄_[p] f):=rfl
   rw[adic_lift _ _ _ this]
   simp only [cauchy_equiv,LinearMap.coe_mk, AddHom.coe_mk, LinearMap.coe_comp, Function.comp_apply]
   have(n_1:ℕ ):((algebraMap (HahnSeries ℤ ℤ_[p]) (AdicCompletion.AdicCauchySequence (Ideal.span {(p:ℤ_[p]⸨X⸩)}) ℤ_[p]⸨X⸩))
@@ -625,7 +625,7 @@ lemma Coeff_equiv(f:ℤ_[p]⸨X⸩)(n:ℤ):coeff n (algebraMap _ ℤ_[p]⸨X⸩_
    _= CauSeq.lim (const  norm (f.coeff n)) :=by rfl
    _=f.coeff n :=by exact lim_const _
 
-lemma Continuous_of_Residue (f:ℤ_[p]⸨X⸩_{p})
+lemma Continuous_of_Residue (f:ℤ_[p]⦃X⦄_[p])
 :(fun (x:ℤ_[p]) ↦ Residue (p:=p) (((HahnSeries.ofPowerSeries ℤ ℤ_[p])
 (PowerSeries.binomialSeries ℤ_[p] x) • f) • (DerBasis (p:=p))))=
 (mahlerEquiv ℤ_[p]).symm (⟨⟨(fun n:ℕ ↦  (coeff (-(n+1):ℤ ) f)),
@@ -645,8 +645,8 @@ continuous_of_discreteTopology⟩, cocompact_eq_atTop (α := ℕ) ▸ Tends_to_Z
      _=_:=by  rw[derivative_single]
    rw[this]
 
-   have l1(a :ℤ_[p]⸨X⸩)(b:ℤ_[p]⸨X⸩_{p}):
-    a•b=  algebraMap _ ℤ_[p]⸨X⸩_{p} a *b :=rfl
+   have l1(a :ℤ_[p]⸨X⸩)(b:ℤ_[p]⦃X⦄_[p]):
+    a•b=  algebraMap _ ℤ_[p]⦃X⦄_[p] a *b :=rfl
    have:((HahnSeries.ofPowerSeries ℤ ℤ_[p]) (PowerSeries.binomialSeries ℤ_[p] x) •
       (f * (HahnSeries.ofPowerSeries ℤ ℤ_[p]) (PowerSeries.binomialSeries ℤ_[p] (-1:ℤ_[p])) • 1))=
    (HahnSeries.ofPowerSeries ℤ ℤ_[p]) (PowerSeries.binomialSeries ℤ_[p] (x-1))•f :=by
@@ -726,7 +726,7 @@ continuous_of_discreteTopology⟩, cocompact_eq_atTop (α := ℕ) ▸ Tends_to_Z
 
 
 noncomputable def AdicCompletion_to_Continuousfun :
-ℤ_[p]⸨X⸩_{p}→ₗ[ℤ_[p]] C(ℤ_[p] ,ℤ_[p])where
+ℤ_[p]⦃X⦄_[p]→ₗ[ℤ_[p]] C(ℤ_[p] ,ℤ_[p])where
   toFun f:= {
     toFun x:= Residue (( (((PowerSeries.binomialSeries ℤ_[p] x):ℤ_[p]⸨X⸩)•f)• (DerBasis (p:=p))))
     continuous_toFun := by
@@ -740,8 +740,8 @@ noncomputable def AdicCompletion_to_Continuousfun :
   map_smul' a b:=by
     ext x
     unfold Residue KaehlerDifferential_equiv
-    have l1(a :ℤ_[p]⸨X⸩)(b:ℤ_[p]⸨X⸩_{p}):
-    a•b=  algebraMap _ ℤ_[p]⸨X⸩_{p} a *b :=rfl
+    have l1(a :ℤ_[p]⸨X⸩)(b:ℤ_[p]⦃X⦄_[p]):
+    a•b=  algebraMap _ ℤ_[p]⦃X⦄_[p] a *b :=rfl
     simp only [Int.reduceNeg, LinearEquiv.coe_mk, smul_assoc, LinearMap.coe_mk,
     AddHom.coe_mk, LinearMap.map_smul_of_tower,
       map_smul, smul_eq_mul, ContinuousMap.coe_mk, RingHom.id_apply, ContinuousMap.coe_smul,
