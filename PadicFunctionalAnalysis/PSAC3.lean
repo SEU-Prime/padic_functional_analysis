@@ -235,8 +235,8 @@ noncomputable def Adic_Complection_equiv: ℤ_[p]⦃X⦄_[p]  ≃ₐ[ℤ_[p]]
    commutes' r:=by
     ext n
     simp only[← single_equiv_algmap,coeff_of_single,←AdicSeries.Algbra_map_equiv (e:=r)]
-    sorry
-
+    unfold AdicSeries.single Pi.single  Function.update
+    simp only [eq_rec_constant, Pi.zero_apply, dite_eq_ite, ZeroHom.coe_mk]
 
 
 
@@ -295,7 +295,7 @@ lemma derivative_is_good : ∀ (n : ℕ),
 lemma help17(a b :ℤ_[p]⦃X⦄_[p] ) : a=b ↔  (Adic_Complection_equiv (p:=p)) a=(Adic_Complection_equiv (p:=p)) b :=by
   exact Iff.symm (EmbeddingLike.apply_eq_iff_eq Adic_Complection_equiv)
 
-noncomputable def derivativefun :ℤ_[p]⦃X⦄_[p]→ₗ[ℤ_[p]] ℤ_[p]⦃X⦄_[p] :=
+noncomputable def derivativefun :ℤ_[p]⦃X⦄_[p] →ₗ[ℤ_[p]] ℤ_[p]⦃X⦄_[p] :=
   AdicCompletion.adicCompletionAux (Ideal.span {(p:ℤ_[p]⸨X⸩)}) (Ideal.span {(p:ℤ_[p]⸨X⸩)})
    (LaurentSeries.derivative ℤ_[p] (V:=ℤ_[p])) derivative_is_good
 
@@ -726,7 +726,7 @@ continuous_of_discreteTopology⟩, cocompact_eq_atTop (α := ℕ) ▸ Tends_to_Z
 
 
 noncomputable def AdicCompletion_to_Continuousfun :
-ℤ_[p]⦃X⦄_[p]→ₗ[ℤ_[p]] C(ℤ_[p] ,ℤ_[p])where
+ℤ_[p]⦃X⦄_[p] →ₗ[ℤ_[p]] C(ℤ_[p] ,ℤ_[p])where
   toFun f:= {
     toFun x:= Residue (( (((PowerSeries.binomialSeries ℤ_[p] x):ℤ_[p]⸨X⸩)•f)• (DerBasis (p:=p))))
     continuous_toFun := by

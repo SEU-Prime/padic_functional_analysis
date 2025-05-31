@@ -981,8 +981,7 @@ section  Algebra
 variable{ E :Type*}[NormedleOneCommRing E][IsUltrametricDist E][CompleteSpace E][NormMulClass E]
 {R : Type*} [CommRing R] [Algebra R E]
 
-instance :Algebra E  (AdicSeries E) :=by
- refine RingHom.toAlgebra single_zero.ringMap
+
 
 instance :IsScalarTower E (AdicSeries E) (AdicSeries E) where
   smul_assoc a b c:=by
@@ -991,8 +990,7 @@ instance :IsScalarTower E (AdicSeries E) (AdicSeries E) where
    refine Summable.tsum_mul_left a (Summable_of_addAntidiagonal n b.1 c.1 b.2 c.2)
 
 
-@[simp]
-theorem Algbra_map_equiv {e:E}: single 0 e =algebraMap _ _ e :=by rfl
+
 
 instance :Algebra R  (AdicSeries E) :=by
   refine Algebra.ofModule ?_ ?_
@@ -1005,6 +1003,14 @@ instance :Algebra R  (AdicSeries E) :=by
   simp only [coeff_mul, Set.top_eq_univ, coeff_smul, Algebra.mul_smul_comm]
   refine Summable.tsum_const_smul a (Summable_of_addAntidiagonal n b.1 c.1 b.2 c.2)
 
+@[simp]
+theorem Algbra_map_equiv {e:E}: single 0 e =algebraMap _ _ e :=by
+  unfold algebraMap Algebra.algebraMap  instAlgebra
+  simp only [RingHom.coe_mk, MonoidHom.coe_mk, OneHom.coe_mk]
+  ext n
+  simp only [coeff_smul, coeff_one, smul_eq_mul, mul_ite, mul_one, mul_zero]
+  exact coeff_single
+
 
 instance : IsScalarTower R E (AdicSeries E)where
   smul_assoc a b c:=by
@@ -1013,9 +1019,8 @@ instance : IsScalarTower R E (AdicSeries E)where
 
 @[simp]
 theorem Algbra_map_equiv' {r :R}: single 0 (algebraMap _ E r) =algebraMap _ _ r :=by
- simp only [Algbra_map_equiv]
- ext n
- sorry
+  simp only[Algbra_map_equiv]
+  exact Eq.symm (IsScalarTower.algebraMap_apply R E (AdicSeries E) r)
 
 end Algebra
 
