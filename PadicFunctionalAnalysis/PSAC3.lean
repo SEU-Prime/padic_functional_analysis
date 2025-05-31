@@ -558,7 +558,7 @@ lemma derivative_single : derivative (p:=p) (single (p:=p) 1 1) = 1 :=by
 
 
 
-lemma KaehlerDifferential_PSAC_D_apply (P : (AdicCompletion (Ideal.span {(p : ℤ_[p]⸨X⸩)}) (ℤ_[p]⸨X⸩))) :
+lemma KaehlerDifferential_PSAC_D_apply (P : ℤ_[p]⦃X⦄_[p]) :
 (D ℤ_[p] _ P) =(derivative (p:=p) P) • (D ℤ_[p] _ (single (p:=p) 1 1)) :=by
 
 

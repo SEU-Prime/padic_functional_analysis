@@ -138,13 +138,15 @@ variable {a b : ℤ} {r : E}
 
 @[simp]
 theorem coeff_single_same (a : ℤ) (r : E) : (single a r).coeff a = r := by
-  classical exact Pi.single_eq_same (f := fun _ => E) a r
+  unfold single
+  simp only [ZeroHom.coe_mk, Pi.single_eq_same]
 
 
 @[simp]
 theorem coeff_single_of_ne (h : b ≠ a) : (single a r).coeff b = 0 := by
-  classical exact Pi.single_eq_of_ne (f := fun _ => E) h r
-
+  unfold single Pi.single update
+  simp only [ZeroHom.coe_mk]
+  exact (Ne.dite_eq_right_iff fun h_1 a ↦ h h_1).mpr h
 open Classical in
 theorem coeff_single : (single a r).coeff b = if b = a then r else 0 := by
   split_ifs with h <;> simp [h]
@@ -485,6 +487,48 @@ theorem single_zero_mul_eq_smul {r : E}  {x: (AdicSeries E)} :
   exact coeff_single_zero_mul
 
 
+
+@[simp]
+theorem single_mul {r s: E}  {a b} :
+    single a r * single b s = single (a+b) (r*s) := by
+  ext n
+  simp only [coeff_mul]
+  rcases ( eq_or_ne n (a + b)) with l1|l2
+  simp only[l1,coeff_single_same]
+  rw[l1]
+  calc
+   _= ∑ a_1 ∈ ({ ( ⟨⟨a,b⟩,⟨by simp,⟨by simp,rfl⟩⟩⟩ : (Set.addAntidiagonal ⊤ ⊤ (a+b)))}:Finset _),
+     ((single a) r).coeff (a_1).1.1 * ((single b) s).coeff (a_1).1.2 :=by
+     refine tsum_eq_sum' (α:=E) ?_
+     intro n sn
+     simp only [Set.top_eq_univ, coe_singleton, Set.mem_singleton_iff]
+     simp only [Set.top_eq_univ, support_mul, Set.mem_inter_iff, mem_support, ne_eq] at sn
+     refine Set.AddAntidiagonal.eq_of_snd_eq_snd ?_
+     simp only [Set.top_eq_univ]
+     by_contra sb
+     exact sn.2 (coeff_single_of_ne sb)
+   _=_ :=by simp only [Set.top_eq_univ, sum_singleton, coeff_single_same]
+  simp only [coeff_single_of_ne l2]
+  calc
+   (∑' a_1 :(Set.addAntidiagonal ⊤ ⊤ n) , ((single a) r).coeff (a_1).1.1 * ((single b) s).coeff (a_1).1.2)
+     = ∑' a :(Set.addAntidiagonal ⊤ ⊤ n) ,0 :=by
+      refine tsum_congr ?_
+      intro c
+      simp only [Set.top_eq_univ, mul_eq_zero]
+      have:¬ c.1.1=a∨¬ c.1.2=b :=by
+        by_contra sf
+        simp only [Set.top_eq_univ, not_or, Decidable.not_not] at sf
+        exact l2 (by calc
+           _= c.1.1+c.1.2 :=by rw[c.2.2.2]
+           _=_:=by rw[sf.1,sf.2])
+      rcases this with j1|j2
+      simp only [(coeff_single_of_ne (r:=r) j1),true_or]
+      simp only [(coeff_single_of_ne (r:=s) j2),or_true]
+   _=0 :=by simp only [Set.top_eq_univ, tsum_zero]
+
+
+
+
 variable [CompleteSpace E]
 lemma Summable_of_addAntidiagonal (n : ℤ) (f g : ℤ → E)
     (hf : Tendsto f atBot (nhds 0)) (hg : Tendsto g atBot (nhds 0)) :
@@ -521,7 +565,7 @@ lemma Summable_of_addAntidiagonal (n : ℤ) (f g : ℤ → E)
     exact hs
   refine IsUltrametricDist.Nonarchimedean j2 ?_
   intro k jk
-  have : ¬ k ∈ (Ioo N1 (n-N2)) :=by exact Disjoint.not_mem_of_mem_left_finset ht jk
+  have : ¬ k ∈ (Ioo N1 (n-N2)) :=by exact Disjoint.notMem_of_mem_left_finset ht jk
   simp at this
   rcases le_or_lt k N1 with c1|c2
   · simp only [norm_mul, gt_iff_lt]
@@ -567,11 +611,9 @@ theorem left_distrib : ∀ (x y z : AdicSeries E), x * (y + z) = x * y + x * z:=
 theorem right_distrib : ∀ (x y z : AdicSeries E),
  (x + y) * z = x * z + y * z :=RightDistribClass.right_distrib
 
-@[simp]
-theorem single_mul {r s: E}  {a b} :
-    single a r * single b s = single (a+b) (r*s) := by
-  ext n
-  sorry
+
+
+
 
 
 private theorem mul_assoc' (x y z : (AdicSeries E)) :
