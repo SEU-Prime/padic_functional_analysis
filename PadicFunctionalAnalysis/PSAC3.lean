@@ -574,7 +574,8 @@ noncomputable def KaehlerDifferential_equiv :  Ω[ℤ_[p]⦃X⦄_[p] ⁄ℤ_[p]]
     intro x
     obtain ⟨x, rfl⟩ := linearCombination_surjective _ _ x
     induction' x using Finsupp.induction_linear with x y hx hy x y
-    · simp
+    · simp only [map_zero, AddHom.toFun_eq_coe, LinearMap.coe_toAddHom, LinearMap.flip_apply,
+      AlgHom.toLinearMap_apply, LinearMap.zero_apply]
     · simp only [map_add, AddHom.toFun_eq_coe, LinearMap.coe_toAddHom, LinearMap.flip_apply,
         AlgHom.toLinearMap_apply, Algebra.lsmul_coe] at *; simp only [*]
     ·  rw[KaehlerDifferential_PSAC_D_apply]
