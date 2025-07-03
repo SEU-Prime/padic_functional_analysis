@@ -7,6 +7,7 @@ import Mathlib.Topology.Algebra.InfiniteSum.Module
 import Mathlib.NumberTheory.Padics.MahlerBasis
 import Mathlib.RingTheory.PowerSeries.Basic
 import PadicFunctionalAnalysis.PadicMeasure
+import PadicFunctionalAnalysis.BoundedSeries
 import Mathlib.Topology.Algebra.Module.WeakDual
 import Mathlib.Topology.Algebra.Nonarchimedean.AdicTopology
 /-!
@@ -29,7 +30,7 @@ open Finset IsUltrametricDist NNReal Filter PowerSeries
 open scoped fwdDiff ZeroAtInfty Topology
 
 variable {p : ℕ} [hp : Fact p.Prime]{ E :Type*}
-[NormedleOneCommRing E]
+[NormedCommRing E]
 
 namespace PadicInt
 
@@ -104,7 +105,7 @@ lemma dts (s:C(ℤ_[p],E))(f: D(ℤ_[p],E))
 
 variable [NormMulClass E]
 
-lemma dns (b: ℕ→ E)(f:C(ℤ_[p], E)):HasSum
+lemma dns (b: (BoundedContinuousFunction ℕ E))(f:C(ℤ_[p], E)):HasSum
   (fun n=> (b n)*( Δ_[1] ^[n] (⇑f) 0))
    (∑'(n:ℕ ),(b n)*( Δ_[1] ^[n] (⇑f) 0)):=by
   refine (NonarchimedeanAddGroup.summable_of_tendsto_cofinite_zero ?_).hasSum
@@ -113,18 +114,24 @@ lemma dns (b: ℕ→ E)(f:C(ℤ_[p], E)):HasSum
   rw [Metric.tendsto_atTop] at m
   simp at m
   intro q qe
-  choose N sN using (m q qe)
+  rcases (LE.le.eq_or_gt (norm_nonneg b)) with l1|l2
+  use 0
+  intro s hs
+  rw[norm_eq_zero.mp l1]
+  simp only [BoundedContinuousFunction.coe_zero, Pi.zero_apply, zero_mul, dist_self]
+  exact qe
+  choose N sN using (m (q/‖b‖) ((div_pos_iff_of_pos_right l2).mpr qe))
   use N
   intro s Hs
   have:=sN s Hs
   simp only [dist_zero_right, norm_mul, gt_iff_lt]
-  rw[←one_mul q]
-  refine mul_lt_mul_of_nonneg_of_pos' (by exact NormedleOneCommRing.norm_one (b s)) (sN s Hs)
-   (norm_nonneg (Δ_[1]^[s] (⇑f) 0)) ( Real.zero_lt_one)
+  rw[← (mul_div_cancel₀ q (Ne.symm (ne_of_lt l2)))]
+  refine mul_lt_mul_of_nonneg_of_pos' ( BoundedContinuousFunction.norm_coe_le_norm b s) (sN s Hs)
+   (norm_nonneg (Δ_[1]^[s] (⇑f) 0)) (l2)
 
 
 
-noncomputable def Amice_iso_1 (b: ℕ→ E): D(ℤ_[p],E) where
+noncomputable def Amice_iso_1 (b: (BoundedContinuousFunction ℕ E)): D(ℤ_[p],E) where
   toFun f:=∑'(n:ℕ ),(b n)*( Δ_[1] ^[n] (⇑f) 0)
   map_add' x y:= by
         simp
@@ -146,18 +153,29 @@ noncomputable def Amice_iso_1 (b: ℕ→ E): D(ℤ_[p],E) where
        simp
        rw[NormedAddCommGroup.tendsto_nhds_nhds]
        intro s es
-       use s/2
+       rcases (LE.le.eq_or_gt (norm_nonneg b)) with l1|l2
+       use 1
        constructor
-       · exact _root_.div_pos es (zero_lt_two)
+       · exact Real.zero_lt_one
+       · intro x hx
+         rw[norm_eq_zero.mp l1]
+         simp only [BoundedContinuousFunction.coe_zero, Pi.zero_apply, zero_mul, tsum_zero,
+           sub_self, norm_zero]
+         exact es
+       use (s/(2*‖b‖))
+       constructor
+       · refine ((div_pos_iff_of_pos_right ((mul_pos_iff_of_pos_left zero_lt_two).mpr l2)).mpr es)
        · intro x' sx'
          rw[Eq.symm (Summable.tsum_sub (HasSum.summable (dns  b x')) (HasSum.summable (dns  b g)))]
          refine lt_of_le_of_lt (IsUltrametricDist.norm_tsum_le_of_forall_le_of_nonneg
           (le_of_lt  (_root_.div_pos es  (zero_lt_two))) ?_) ( div_two_lt_of_pos es)
          intro i
-         rw[←(mul_sub_left_distrib ),norm_mul,←one_mul (s/2)]
-         refine mul_le_mul_of_nonneg (by exact NormedleOneCommRing.norm_one (b i)) ?_ (norm_nonneg (b i))
-          (le_of_lt ( _root_.div_pos es zero_lt_two))
-         rw[←(find (p:=p) 0 i (⇑x') (⇑g)),←ContinuousMap.coe_sub]
+
+         rw[←(mul_sub_left_distrib ),norm_mul,←(mul_div_cancel₀ s (Ne.symm (ne_of_lt l2))),mul_div_assoc]
+         refine mul_le_mul_of_nonneg ( BoundedContinuousFunction.norm_coe_le_norm b _) ?_ (norm_nonneg (b i))
+          (le_of_lt (by simpa[←(div_mul_eq_div_div_swap s 2 ‖b‖)] using
+          ((div_pos_iff_of_pos_right ((mul_pos_iff_of_pos_left zero_lt_two).mpr l2)).mpr es)))
+         rw[←(find (p:=p) 0 i (⇑x') (⇑g)),←ContinuousMap.coe_sub,←(div_mul_eq_div_div_swap s 2 ‖b‖)]
          exact le_of_lt (lt_of_le_of_lt (IsUltrametricDist.norm_fwdDiff_iter_apply_le
           (1:ℤ_[p])  (x' - g) 0 i) sx')
 
@@ -183,9 +201,15 @@ lemma sse: ∑ x ∈ range b, (-(1)) ^ (b - x) * ((b.choose x):ℤ_[p]) * (Ring.
 
 
 
-noncomputable def Amice_iso : D(ℤ_[p],E) ≃ₗ[ℤ_[p]]
-   (ℕ → E)where
-     toFun a :=fun n => a (mahler (p:=p) n • 1)
+noncomputable def Amice_iso : D(ℤ_[p],E) ≃ₗ[ℤ_[p]] (BoundedContinuousFunction ℕ E)where
+     toFun a :={
+       toFun n:=a (mahler (p:=p) n• 1)
+       map_bounded' :=by
+         
+         intro x y
+
+         sorry
+     }
      map_add' f g:=rfl
      map_smul' f g :=rfl
      invFun b:=Amice_iso_1 b

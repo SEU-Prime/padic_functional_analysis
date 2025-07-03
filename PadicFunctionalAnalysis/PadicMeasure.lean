@@ -7,7 +7,7 @@ open Filter Finset
 
 
 variable {p : ℕ} [hp : Fact p.Prime]{ E :Type*}
-[NormedleOneCommRing E]
+[NormedCommRing E]
 
 namespace PadicInt
 

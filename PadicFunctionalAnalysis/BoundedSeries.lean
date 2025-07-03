@@ -22,16 +22,57 @@ import Mathlib.RingTheory.LaurentSeries
 
 ## References
 -/
-
+set_option maxHeartbeats 0
 
 open Finset Function Filter   PowerSeries LaurentSeries
 noncomputable section
 
+
+
 --BoundedPowerSeries
 namespace PowerSeries
-def BoundedPowerSeries( E: Type*)[NormedCommRing E]:Subring E⟦X⟧ where
+def BoundedPowerSeries( E: Type*)[NormedCommRing E][IsUltrametricDist E]:Subring E⟦X⟧ where
   carrier :={p| ∃ C, ∀ x y, dist (coeff E x p) (coeff  E y p) ≤ C}
-  mul_mem' := sorry
+  mul_mem' :=by
+    intro a b ha hb
+    choose a1 ha1 using ha
+    choose b1 hb1 using hb
+    use (‖coeff E 0 a‖ + abs a1)*(‖coeff E 0 b‖ + abs b1)
+    intro m n
+    simp only [le_sup_iff,NormedAddGroup.dist_eq,Lean.Grind.CommRing.sub_eq_add_neg]
+    have :=by
+     simpa only [norm_neg, le_sup_iff] using
+       (IsUltrametricDist.norm_add_le_max ((coeff E m) (a * b)) (-(coeff E n) (a * b)))
+    rcases this with l1|l2
+    refine Preorder.le_trans _ _ _ l1 ?_
+    simp only[coeff_mul]
+    rcases (eq_empty_or_nonempty (antidiagonal m)) with h1|h2
+    rw[h1]
+    simp only [sum_empty, norm_zero, coeff_zero_eq_constantCoeff]
+    refine Right.mul_nonneg (Left.add_nonneg (norm_nonneg ((constantCoeff E) a)) (abs_nonneg a1))
+     (Left.add_nonneg (norm_nonneg ((constantCoeff E) _)) (abs_nonneg _))
+    refine IsUltrametricDist.norm_sum_le_of_forall_le_of_nonempty h2 ?_
+    intro i si
+    refine Preorder.le_trans _ _ _ (norm_mul_le _ _) (mul_le_mul_of_nonneg (norm_le_norm_add_const_of_dist_le
+      (Preorder.le_trans _ _ _ (ha1 _ _) (le_abs_self _))) (norm_le_norm_add_const_of_dist_le
+       (Preorder.le_trans _ _ _ (hb1 _ _) (le_abs_self _))) (norm_nonneg ((coeff E i.1) a))
+     (Left.add_nonneg (norm_nonneg ((coeff E 0) b)) (abs_nonneg b1)))
+    refine Preorder.le_trans _ _ _ l2 ?_
+    simp only[coeff_mul]
+    rcases (eq_empty_or_nonempty (antidiagonal n)) with h1|h2
+    rw[h1]
+    simp only [sum_empty, norm_zero, coeff_zero_eq_constantCoeff]
+    refine Right.mul_nonneg (Left.add_nonneg (norm_nonneg ((constantCoeff E) a)) (abs_nonneg a1))
+     (Left.add_nonneg (norm_nonneg ((constantCoeff E) _)) (abs_nonneg _))
+    refine IsUltrametricDist.norm_sum_le_of_forall_le_of_nonempty h2 ?_
+    intro i si
+    refine Preorder.le_trans _ _ _ (norm_mul_le _ _) (mul_le_mul_of_nonneg (norm_le_norm_add_const_of_dist_le
+      (Preorder.le_trans _ _ _ (ha1 _ _) (le_abs_self _))) (norm_le_norm_add_const_of_dist_le
+       (Preorder.le_trans _ _ _ (hb1 _ _) (le_abs_self _))) (norm_nonneg ((coeff E i.1) a))
+     (Left.add_nonneg (norm_nonneg ((coeff E 0) b)) (abs_nonneg b1)))
+
+
+
   one_mem' :=by
    simp only [Set.mem_setOf_eq, coeff_one]
    use ‖(1:E)‖
@@ -46,18 +87,52 @@ def BoundedPowerSeries( E: Type*)[NormedCommRing E]:Subring E⟦X⟧ where
    simp only [j1, ↓reduceIte,le_refl]
    simp only [j2, ↓reduceIte, dist_zero_right, le_refl,norm_zero, norm_nonneg]
 
-  add_mem' :=sorry
-  zero_mem' := sorry
-  neg_mem' := sorry
+  add_mem' :=by
+    intro a b ha hb
+    choose l1 hl1 using add_bounded_of_bounded_of_bounded  ha hb
+    simp only [Pi.add_apply] at hl1
+    use l1
+    simp only [map_add]
+    exact hl1
+
+  zero_mem' :=by
+   use 0
+   intro x y
+   simp only [map_zero, dist_self, le_refl]
+  neg_mem' :=by
+   intro a ha
+   choose a1 ha1 using ha
+   use a1
+   simp only [map_neg, dist_neg_neg]
+   exact ha1
 
 
-variable{E:Type*}[NormedCommRing E]
+variable{E:Type*}[NormedCommRing E][IsUltrametricDist E]
 
+/-lemma Boundedbuild (a:ℕ → E)(hc:∃ C, ∀ x y, dist (a x) (a y) ≤ C): PowerSeries.mk a ∈
+BoundedPowerSeries E :=by
+  use hc.choose
+  simpa[coeff_mk] using Classical.choose_spec hc-/
 
-def norm_mk : (BoundedPowerSeries E)→ (BoundedContinuousFunction ℕ E):=
-fun a => {
+def norm_mk : (BoundedPowerSeries E)≃+ (BoundedContinuousFunction ℕ E)where
+  toFun a:={
   toFun :=(fun n => (coeff E n a))
-  map_bounded' :=a.2}
+  map_bounded' :=a.2
+
+
+     }
+
+  invFun r:=⟨PowerSeries.mk r.1.1,⟨(r.2).choose,by simpa[coeff_mk] using Classical.choose_spec r.2⟩⟩
+  left_inv r:=by ext n; simp only [coeff_mk]
+  right_inv r:=by
+    ext n
+    simp only [ContinuousMap.toFun_eq_coe,
+    BoundedContinuousFunction.coe_toContinuousMap, coeff_mk]
+    rfl
+  map_add' a b :=by
+    ext n
+    simp only [Subring.coe_add, map_add, BoundedContinuousFunction.coe_add, Pi.add_apply]
+    rfl
 
 instance :Norm (BoundedPowerSeries E)  where
   norm s:= ‖norm_mk s‖
@@ -103,7 +178,7 @@ theorem BoundedPowerSeries_norm_zero : ‖(0:(BoundedPowerSeries E))‖  =0 :=by
 
 
 
-variable[IsUltrametricDist E][NormMulClass E]
+variable[NormMulClass E]
 
 
 @[simp]
@@ -160,12 +235,48 @@ instance :NormedCommRing  (BoundedPowerSeries E) where
 
 end PowerSeries
 
-namespace LaurentSeries
+/-namespace LaurentSeries
 
 --BoundedLaurentSeries
-def BoundedLaurentSeries( E: Type*)[NormedCommRing E]:Subring E⸨X⸩ where
+def BoundedLaurentSeries( E: Type*)[NormedCommRing E][IsUltrametricDist E]:Subring E⸨X⸩ where
   carrier :={p| ∃ C, ∀ x y, dist (p.coeff x) (p.coeff  y) ≤ C}
-  mul_mem' := sorry
+  mul_mem' :=by
+    intro a b ha hb
+    choose a1 ha1 using ha
+    choose b1 hb1 using hb
+    use (‖a.coeff 0‖ + abs a1)*(‖b.coeff 0‖ + abs b1)
+    intro m n
+    simp only [le_sup_iff,NormedAddGroup.dist_eq,Lean.Grind.CommRing.sub_eq_add_neg]
+    have :=by
+     simpa only [norm_neg, le_sup_iff] using
+       (IsUltrametricDist.norm_add_le_max ((a * b).coeff m) (-((a * b).coeff n )))
+    rcases this with l1|l2
+    refine Preorder.le_trans _ _ _ l1 ?_
+    simp only[HahnSeries.coeff_mul]
+    rcases (eq_empty_or_nonempty (addAntidiagonal _ _ m)) with h1|h2
+    rw[h1]
+    simp only [sum_empty, norm_zero, coeff_zero_eq_constantCoeff]
+    refine Right.mul_nonneg (Left.add_nonneg (norm_nonneg _) (abs_nonneg a1))
+     (Left.add_nonneg (norm_nonneg _) (abs_nonneg _))
+    refine IsUltrametricDist.norm_sum_le_of_forall_le_of_nonempty h2 ?_
+    intro i si
+    refine Preorder.le_trans _ _ _ (norm_mul_le _ _) (mul_le_mul_of_nonneg (norm_le_norm_add_const_of_dist_le
+      (Preorder.le_trans _ _ _ (ha1 _ _) (le_abs_self _))) (norm_le_norm_add_const_of_dist_le
+       (Preorder.le_trans _ _ _ (hb1 _ _) (le_abs_self _))) (norm_nonneg _)
+     (Left.add_nonneg (norm_nonneg _) (abs_nonneg b1)))
+    refine Preorder.le_trans _ _ _ l2 ?_
+    simp only[HahnSeries.coeff_mul]
+    rcases (eq_empty_or_nonempty (addAntidiagonal _ _  n)) with h1|h2
+    rw[h1]
+    simp only [sum_empty, norm_zero, coeff_zero_eq_constantCoeff]
+    refine Right.mul_nonneg (Left.add_nonneg (norm_nonneg _) (abs_nonneg a1))
+     (Left.add_nonneg (norm_nonneg _) (abs_nonneg _))
+    refine IsUltrametricDist.norm_sum_le_of_forall_le_of_nonempty h2 ?_
+    intro i si
+    refine Preorder.le_trans _ _ _ (norm_mul_le _ _) (mul_le_mul_of_nonneg (norm_le_norm_add_const_of_dist_le
+      (Preorder.le_trans _ _ _ (ha1 _ _) (le_abs_self _))) (norm_le_norm_add_const_of_dist_le
+       (Preorder.le_trans _ _ _ (hb1 _ _) (le_abs_self _))) (norm_nonneg _)
+     (Left.add_nonneg (norm_nonneg _) (abs_nonneg b1)))
   one_mem' :=by
    simp only [Set.mem_setOf_eq, coeff_one]
    use ‖(1:E)‖
@@ -181,18 +292,44 @@ def BoundedLaurentSeries( E: Type*)[NormedCommRing E]:Subring E⸨X⸩ where
    simp only [j1, ↓reduceIte,le_refl]
    simp only [j2, ↓reduceIte, dist_zero_right, le_refl,norm_zero, norm_nonneg]
 
-  add_mem' :=sorry
-  zero_mem' := sorry
-  neg_mem' := sorry
+
+  add_mem' :=by
+    intro a b ha hb
+    choose l1 hl1 using add_bounded_of_bounded_of_bounded  ha hb
+    simp only [Pi.add_apply] at hl1
+    use l1
+    simp only [HahnSeries.coeff_add', Pi.add_apply]
+    exact hl1
+
+  zero_mem' :=by
+   use 0
+   intro x y
+   simp only [HahnSeries.coeff_zero, dist_self, le_refl]
+  neg_mem' :=by
+   intro a ha
+   choose a1 ha1 using ha
+   use a1
+   simp only [HahnSeries.coeff_neg', Pi.neg_apply, dist_neg_neg]
+   exact ha1
 
 
-variable{E:Type*}[NormedCommRing E]
+variable{E:Type*}[NormedCommRing E][IsUltrametricDist E]
 
 
-def norm_mk : (BoundedLaurentSeries E)→(BoundedContinuousFunction ℤ E):=
-fun a => {
+def norm_mk : (BoundedLaurentSeries E)→+(BoundedContinuousFunction ℤ E)where
+  toFun a:={
   toFun :=a.1.1
   map_bounded' :=a.2}
+  map_zero' :=by
+    ext n
+    simp only [ZeroMemClass.coe_zero, BoundedContinuousFunction.coe_zero, Pi.zero_apply]
+    rfl
+  map_add' _ _:=by
+    ext n
+    simp only [Subring.coe_add, HahnSeries.coeff_add', BoundedContinuousFunction.coe_add,
+      Pi.add_apply]
+    rfl
+
 
 instance :Norm (BoundedLaurentSeries E)  where
   norm s:= ‖norm_mk s‖
@@ -239,7 +376,7 @@ theorem BoundedLaurentSeries_norm_zero : ‖(0:(BoundedLaurentSeries E))‖  =0 
   simp only [BoundedLaurentSeries_norm_eq, BoundedLaurentSeries_zero, norm_zero]
 
 
-variable[IsUltrametricDist E][NormMulClass E]
+variable[NormMulClass E]
 
 
 @[simp]
@@ -293,5 +430,5 @@ instance :NormedCommRing  (BoundedLaurentSeries E) where
   dist_eq a b:=by simp only [BoundedPowerSeries_norm_eq, BoundedPowerSeries_map_sub]
   norm_mul_le a b:=by
     exact norm_mul_le a b
-    
-end LaurentSeries
+
+end LaurentSeries-/

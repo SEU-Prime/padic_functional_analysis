@@ -75,7 +75,7 @@ lemma IsClopenL (n:ℕ)(a :ℕ) : IsClopen  (padicBasis (p:=p) n a) :=by
    rw[this] at l1
    exact l1
 
-variable{ E :Type*}[NormedleOneCommRing E]
+variable{ E :Type*}[NormedCommRing E]
 noncomputable abbrev p_adic_cover (n :ℕ )(a :ℕ):C(ℤ_[p],E) :=
 ⟨Set.indicator (padicBasis (p:=p) n a) 1,
 IsClopen.continuous_indicator (IsClopenL n a) continuous_one⟩
