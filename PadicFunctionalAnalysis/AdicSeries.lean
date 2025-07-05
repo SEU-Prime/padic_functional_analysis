@@ -749,7 +749,7 @@ theorem norm_mul_le (a b : AdicSeries E): ‖a * b‖ ≤ ‖a‖ * ‖b‖:=by
 
 
 
-variable [CompleteSpace E]
+/-variable [CompleteSpace E]
 def HahnSeriesEmbadding : LaurentSeries.BoundedLaurentSeries E →+* AdicSeries E where
   toFun f:= ⟨f.1.1,isPWO_to_ZeroAtBot (E:=E) f.1.1 f.1.2,
    sorry
@@ -888,3 +888,4 @@ end Algebra
 
 
 end AdicSeries
+-/

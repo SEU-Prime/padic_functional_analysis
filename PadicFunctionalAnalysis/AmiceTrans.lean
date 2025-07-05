@@ -34,6 +34,8 @@ variable {p : ℕ} [hp : Fact p.Prime]{ E :Type*}
 
 namespace PadicInt
 
+lemma help_p (f:ℕ→ E){b:Continuous f}{c: ∃ C, ∀ x y, dist (f x) (f y) ≤ C} (n:ℕ):
+(⟨⟨f,b⟩,c⟩:(BoundedContinuousFunction ℕ E)) n= f n:=by exact rfl
 
 lemma find(x:ℤ_[p])(n:ℕ):
  ∀ a b:ℤ_[p]→ E,Δ_[1] ^[n] (a - b) x= Δ_[1] ^[n] (a ) x- Δ_[1] ^[n] ( b) x:=by
@@ -200,15 +202,10 @@ lemma sse: ∑ x ∈ range b, (-(1)) ^ (b - x) * ((b.choose x):ℤ_[p]) * (Ring.
 
 
 
-
 noncomputable def Amice_iso : D(ℤ_[p],E) ≃ₗ[ℤ_[p]] (BoundedContinuousFunction ℕ E)where
      toFun a :={
        toFun n:=a (mahler (p:=p) n• 1)
-       map_bounded' :=by
-         
-         intro x y
-
-         sorry
+       map_bounded' :=by sorry
      }
      map_add' f g:=rfl
      map_smul' f g :=rfl
@@ -223,44 +220,48 @@ noncomputable def Amice_iso : D(ℤ_[p],E) ≃ₗ[ℤ_[p]] (BoundedContinuousFun
         ext b
         simp_all
         unfold Amice_iso_1
-        simp
+        rw[help_p]
+        simp only [ContinuousLinearMap.coe_mk', LinearMap.coe_mk, AddHom.coe_mk,
+         ]
         have sh1: ∀ n_1 ∉ (({b}:Finset ℕ )), s n_1 *
           ((PadicInt.mahlerEquiv (p:=p) E) (mahler (p:=p) b • 1)) n_1=0:=by
              intro n sb
              simp only[sh]
              simp_all
         unfold mahlerEquiv at sh1
-        simp only [ LinearIsometryEquiv.coe_mk, LinearEquiv.coe_mk,
-          ZeroAtInftyContinuousMap.coe_mk] at sh1
-        have: ∑' (n : ℕ), s n * (Δ_[1]^[n] (⇑(mahler (p:=p) b )• (1:(ℤ_[p]→ E)))) 0 =
-          ∑ n ∈ {b}, s n * Δ_[1]^[n] (⇑(mahler (p:=p) b) • (1:(ℤ_[p]→ E))) 0:=by
+        simp only [LinearIsometryEquiv.coe_mk, LinearEquiv.coe_mk] at sh1
+        have: ∑' (n : ℕ), s n * (Δ_[1]^[n] (⇑((mahler (p:=p) b )• (1:C(ℤ_[p],E))))) 0 =
+          ∑ n ∈ {b}, s n * Δ_[1]^[n] (⇑((mahler (p:=p) b )• (1:C(ℤ_[p],E)))) 0:=by
              exact tsum_eq_sum sh1
 
-        rw[this,sum_singleton]
-        have:Δ_[1]^[b] (⇑(mahler (p:=p) b )• (1:(ℤ_[p]→ E))) 0=
+        rw[help_p ,this ,sum_singleton]
+        have:Δ_[1]^[b] (⇑((mahler (p:=p) b )• (1:C(ℤ_[p],E)))) 0=
          ((mahlerEquiv (p:=p) E) (mahler (p:=p) b • 1)) b :=by
+          simp only [ContinuousMap.coe_smul', ContinuousMap.coe_one]
           exact rfl
         rw[this,sh]
         simp
+
+
 lemma Amice_Mul (μ_1 μ_2 : D(ℤ_[p],E)):PowerSeries.mk (Amice_iso μ_1)*
 PowerSeries.mk (Amice_iso μ_2) = PowerSeries.mk (Amice_iso (Convolution  μ_1 μ_2)) :=by
   ext  n
   rw[coeff_mul ]
   unfold Amice_iso
   unfold Convolution
-  simp only [LinearEquiv.coe_mk, coeff_mk, ContinuousLinearMap.coe_mk', LinearMap.coe_mk,
+  simp only [help_p,LinearEquiv.coe_mk, coeff_mk, ContinuousLinearMap.coe_mk', LinearMap.coe_mk,
     AddHom.coe_mk,←smul_eq_mul,← ContinuousLinearMap.map_smul_of_tower,← map_sum]
   refine DFunLike.congr rfl ?_
   ext s
   simp only [ContinuousMap.coe_sum, ContinuousMap.coe_smul, sum_apply, Pi.smul_apply, smul_eq_mul,
     ContinuousMap.coe_mk]
   simp[ mul_comm (μ_1 (_)) (_)]
-  simp only [←smul_eq_mul,← ContinuousLinearMap.map_smul_of_tower,← map_sum]
+  simp only [← ContinuousLinearMap.map_smul_of_tower,← map_sum]
   refine DFunLike.congr rfl ?_
   ext t
   unfold mahler
   simp only [ContinuousMap.coe_mk, ContinuousMap.coe_sum, ContinuousMap.coe_smul, sum_apply,
-    Pi.smul_apply, smul_eq_mul, Function.comp_apply]
+    Pi.smul_apply,  Function.comp_apply]
   simp only [ContinuousMap.coe_smul', ContinuousMap.coe_mk, ContinuousMap.coe_one, Pi.smul_apply',
     Pi.one_apply]
   rw[Ring.add_choose_eq n (Commute.all t s)]
@@ -271,11 +272,8 @@ PowerSeries.mk (Amice_iso μ_2) = PowerSeries.mk (Amice_iso (Convolution  μ_1 �
 variable [ContinuousConstSMul ℤ_[p] E][Nontrivial E]
 
 lemma Amice_commutes' (a :ℤ_[p]) : PowerSeries.mk (Amice_iso (p:=p)
- ((algebraMap ℤ_[p]  D(ℤ_[p],E)) a))=(algebraMap ℤ_[p] E⟦X⟧) a :=by
-  have:(algebraMap ℤ_[p] E⟦X⟧) a =((C E) ((algebraMap _ _ a))) :=by
-      have:((C E) ((algebraMap _ _ a)))=algebraMap _ _ ((algebraMap _ _ a)) :=rfl
-      rw[this]
-      exact IsScalarTower.algebraMap_apply ℤ_[p] E E⟦X⟧ a
+ ((algebraMap ℤ_[p]  D(ℤ_[p],E)) a))=(algebraMap ℤ_[p] (PowerSeries.BoundedPowerSeries E)) a :=by
+  have:(algebraMap ℤ_[p] (PowerSeries.BoundedPowerSeries E)) a =((C E) ((algebraMap _ _ a))) := rfl
   rw[this]
   have l1:((algebraMap ℤ_[p]  D(ℤ_[p],E)) a) = a• (Measure_One (p:=p))
    :=rfl
@@ -284,19 +282,18 @@ lemma Amice_commutes' (a :ℤ_[p]) : PowerSeries.mk (Amice_iso (p:=p)
   simp only [map_smul, LinearEquiv.coe_mk, ContinuousLinearMap.coe_mk', LinearMap.coe_mk,
     AddHom.coe_mk]
   ext n
-  simp only [coeff_mk, Pi.smul_apply, smul_eq_mul]
-
+  simp only [coeff_mk]
   rcases (Or.symm (ne_or_eq n 0)) with l1|l2
   · rw[l1]
     simp only [coeff_zero_C]
     unfold mahler
-    simp
+    simp only [help_p,ContinuousMap.coe_smul', ContinuousMap.coe_mk, ContinuousMap.coe_one, Pi.smul_apply',
+      Pi.one_apply, BoundedContinuousFunction.coe_smul,Ring.choose_zero_right', zero_add, pow_zero, one_smul]
     exact Eq.symm (Algebra.algebraMap_eq_smul_one a)
   unfold mahler
   simp only [ContinuousMap.coe_smul', ContinuousMap.coe_mk, ContinuousMap.coe_one, Pi.smul_apply',
-    Pi.one_apply]
-  rw[Ring.choose_zero_pos ℤ_[p] (Nat.zero_lt_of_ne_zero l2)]
-  simp only [zero_smul, smul_zero]
+    Pi.one_apply,BoundedContinuousFunction.coe_smul,help_p,
+     Ring.choose_zero_pos ℤ_[p] (Nat.zero_lt_of_ne_zero l2),zero_smul, smul_zero]
   unfold C MvPowerSeries.C MvPowerSeries.monomial LinearMap.single AddMonoidHom.single ZeroHom.single
      Pi.single Function.update coeff MvPowerSeries.coeff Finsupp.single LinearMap.proj Pi.single
      Function.update Function.eval
@@ -307,23 +304,55 @@ lemma Amice_commutes' (a :ℤ_[p]) : PowerSeries.mk (Amice_iso (p:=p)
 
 
 noncomputable def Amice_iso_2: D(ℤ_[p],E)
- ≃ₐ[ℤ_[p]] E⟦X⟧ where
-   toFun a:=PowerSeries.mk (Amice_iso a)
+ ≃ₐ[ℤ_[p]] PowerSeries.BoundedPowerSeries E where
+   toFun a:={
+     val :=PowerSeries.mk (Amice_iso a)
+     property :=by
+      rcases (Amice_iso a).2 with ⟨C,hs⟩
+      use C
+      simp only [coeff_mk]
+      exact hs
+
+
+
+   }
    map_add'  _ _:=by
        simp
        exact rfl
    map_mul' a b:=by
+      simp only [Measure_mul, MulMemClass.mk_mul_mk, Subtype.mk.injEq]
       calc
        _= PowerSeries.mk (Amice_iso ((Convolution  a b))):=rfl
        _=_ :=(Amice_Mul _  _).symm
-   invFun a := Amice_iso.symm (fun n=> a.coeff  E n)
+   invFun a := Amice_iso.symm (⟨⟨fun n=> coeff  E n a,continuous_of_discreteTopology⟩,
+    by rcases a.2 with ⟨C,hs⟩
+       use C
+⟩)
    left_inv r :=by
-     simp
+     simp only [coeff_mk]
+     ext f
+     unfold Amice_iso LinearEquiv.symm
+     simp only [Equiv.invFun_as_coe, Equiv.symm_symm, LinearEquiv.coe_toEquiv, LinearEquiv.coe_mk,
+       LinearMap.coe_mk, AddHom.coe_mk,help_p]
+     have (a :C(ℤ_[p],E)→ E)(f:C(ℤ_[p],E)) {x}{y}{z}: (⟨⟨ ⟨a,x⟩,y⟩ ,z⟩:D(ℤ_[p],E)) f = a f :=by
+       exact rfl
+     simp only[this]
+     simp only[AddHom.toFun_eq_coe, LinearMap.coe_toAddHom, ContinuousLinearMap.coe_coe]
+     unfold LinearMap.inverse
+     simp only [LinearMap.coe_mk, AddHom.coe_mk]
+     unfold Amice_iso_1
+     simp only [ContinuousLinearMap.coe_mk', LinearMap.coe_mk, AddHom.coe_mk,help_p]
+     exact dts f r
+
    right_inv  g :=by
      ext n
-     simp
+     simp only [LinearEquiv.apply_symm_apply, coeff_mk,help_p]
    commutes' r:=by
-    exact Amice_commutes' r
+      rw[Subtype.eq_iff]
+      exact Amice_commutes' r
+
+
+
 
 
 section WeakTopo
@@ -333,13 +362,15 @@ lemma continuous_toFun :  Continuous fun ( a: WeakDual ℤ_[p] (C(ℤ_[p],ℤ_[p
   sorry
 noncomputable def Amice_iso_3: ( WeakDual ℤ_[p] (C(ℤ_[p],ℤ_[p])))
  ≃ₜ  ℤ_[p]⟦X⟧ where
-   toFun a :=PowerSeries.mk (Amice_iso a)
-   invFun a := Amice_iso.symm (fun n=> a.coeff  ℤ_[p] n)
+   toFun a :=Amice_iso_2 a
+   invFun a :=Amice_iso_2.symm ⟨a,
+    by use 1
+       intro x y
+       exact norm_le_one (p:=p) (((coeff ℤ_[p] x) a)- ((coeff ℤ_[p] y) a) )⟩
    left_inv r :=by
-     simp
-   right_inv  g :=by
-     ext n
-     simp
+    simp only [Subtype.coe_eta, AlgEquiv.symm_apply_apply]
+
+   right_inv  g :=by simp only [AlgEquiv.apply_symm_apply]
    continuous_toFun := sorry
    continuous_invFun := sorry
 end WeakTopo

@@ -39,7 +39,7 @@ def BoundedPowerSeries( E: Type*)[NormedCommRing E][IsUltrametricDist E]:Subring
     choose b1 hb1 using hb
     use (‖coeff E 0 a‖ + abs a1)*(‖coeff E 0 b‖ + abs b1)
     intro m n
-    simp only [le_sup_iff,NormedAddGroup.dist_eq,Lean.Grind.CommRing.sub_eq_add_neg]
+    simp only [NormedAddGroup.dist_eq, sub_eq_add_neg]
     have :=by
      simpa only [norm_neg, le_sup_iff] using
        (IsUltrametricDist.norm_add_le_max ((coeff E m) (a * b)) (-(coeff E n) (a * b)))
@@ -85,7 +85,7 @@ def BoundedPowerSeries( E: Type*)[NormedCommRing E][IsUltrametricDist E]:Subring
    simp only [j2, ↓reduceIte, dist_zero]
    rcases (eq_or_ne y 0) with j1|j2
    simp only [j1, ↓reduceIte,le_refl]
-   simp only [j2, ↓reduceIte, dist_zero_right, le_refl,norm_zero, norm_nonneg]
+   simp only [j2, ↓reduceIte, norm_zero, norm_nonneg]
 
   add_mem' :=by
     intro a b ha hb
@@ -152,7 +152,7 @@ theorem BoundedPowerSeries_eq_zero_iff {s}: norm_mk (s)  =(0 :(BoundedContinuous
  ↔ s=0 :=by
   constructor
   intro h1
-  simp only [AddMonoidHom.coe_mk, ZeroHom.coe_mk] at h1
+  simp only at h1
   ext n
   simp only [ZeroMemClass.coe_zero, map_zero,←BoundedPowerSeries_norm_mk,h1,
    BoundedContinuousFunction.coe_zero, Pi.zero_apply]
@@ -232,6 +232,41 @@ instance :NormedCommRing  (BoundedPowerSeries E) where
   dist_eq a b:=by simp only [BoundedPowerSeries_norm_eq, BoundedPowerSeries_map_sub]
   norm_mul_le a b:=by
     exact norm_mul_le a b
+
+
+variable {R:Type*}[CommSemiring R][Algebra R E]
+def Alg_map :E →+* (BoundedPowerSeries E)where
+  toFun a:= {
+    val :=(algebraMap  E E⟦X⟧) a
+    property :=by
+     use ‖a‖
+     intro x y
+     simp only [algebraMap_eq]
+     rcases (eq_or_ne x 0) with j1|j2
+     simp only [j1,coeff_zero_C]
+     rcases (eq_or_ne y 0) with j1|j2
+     simp only [j1,coeff_zero_C, dist_self, norm_nonneg,coeff_zero_C]
+     simp only[coeff_ne_zero_C j2,dist_zero_right, le_refl]
+     rcases (eq_or_ne y 0) with j1|j3
+     simp only [j1,coeff_zero_C,coeff_ne_zero_C j2,dist_zero, le_refl]
+     simp only[coeff_ne_zero_C j2,coeff_ne_zero_C j3,dist_self, norm_nonneg]
+
+  }
+  map_one' :=by
+    simp only [algebraMap_eq, map_one]
+    rfl
+  map_mul' a b:=by
+    simp only [algebraMap_eq, map_mul, MulMemClass.mk_mul_mk]
+  map_zero' :=by
+    simp only [algebraMap_eq, map_zero]
+    rfl
+  map_add' _ _:=by
+    simp only [algebraMap_eq, map_add, AddMemClass.mk_add_mk]
+instance: Algebra E (BoundedPowerSeries E) :=by
+ refine RingHom.toAlgebra (Alg_map)
+
+instance :Algebra R (BoundedPowerSeries E) :=by
+    refine RingHom.toAlgebra (((algebraMap  E (BoundedPowerSeries E))).comp (algebraMap R E))
 
 end PowerSeries
 
