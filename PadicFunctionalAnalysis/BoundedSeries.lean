@@ -176,6 +176,10 @@ theorem BoundedPowerSeries_norm_eq {s:(BoundedPowerSeries E)} : ‖s‖  =‖nor
 theorem BoundedPowerSeries_norm_zero : ‖(0:(BoundedPowerSeries E))‖  =0 :=by
   simp only [BoundedPowerSeries_norm_eq, BoundedPowerSeries_zero, norm_zero]
 
+@[simp]
+theorem BoundedPowerSeries_norm_le (n:ℕ)(f:(BoundedPowerSeries E)): ‖coeff E  n f‖≤ ‖f‖ :=by
+  simp only [BoundedPowerSeries_norm_eq,←BoundedPowerSeries_norm_mk]
+  exact BoundedContinuousFunction.norm_coe_le_norm _ n
 
 
 variable[NormMulClass E]
@@ -191,7 +195,7 @@ theorem norm_mul_le (a b : BoundedPowerSeries E): ‖a * b‖ ≤ ‖a‖ * ‖b
   simpa using  mul_le_mul_of_nonneg (α :=ℝ)  (norm_nonneg _) (norm_nonneg _) (
     Preorder.le_refl 0) (norm_nonneg _)) ?_
   intro i hs
-  simp only [Set.top_eq_univ, norm_mul]
+  simp only [norm_mul]
   refine mul_le_mul_of_nonneg (α :=ℝ)  (by simpa[← BoundedPowerSeries_norm_mk] using
   BoundedContinuousFunction.norm_coe_le_norm (norm_mk a) i.1) (?_) (norm_nonneg _) (norm_nonneg _)
   simpa[← BoundedPowerSeries_norm_mk] using BoundedContinuousFunction.norm_coe_le_norm (norm_mk b) _

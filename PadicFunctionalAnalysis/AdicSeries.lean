@@ -84,7 +84,11 @@ Tendsto f (atBot) (nhds 0) :=by
 instance : Zero (AdicSeries  E) :=
   ⟨{  coeff := 0
       Zero_AtBot' :=tendsto_const_nhds
-      map_bounded' :=sorry
+      map_bounded' :=by
+        use 0
+        intro x y
+        simp only [Pi.zero_apply, dist_self, le_refl]
+
 }⟩
 
 instance : Inhabited (AdicSeries E) :=
@@ -118,7 +122,21 @@ def single (a : ℤ) : ZeroHom E (AdicSeries E) where
   toFun r :=
     { coeff := Pi.single a r
       Zero_AtBot' :=isPWO_to_ZeroAtBot _ ((Set.isPWO_singleton a).mono Pi.support_single_subset)
-      map_bounded':=sorry
+      map_bounded':=by
+        use ‖r‖
+        intro x y
+        unfold Pi.single update
+        simp only [eq_rec_constant, Pi.zero_apply, dite_eq_ite]
+        rcases (eq_or_ne x a) with h1|h2
+        simp only [h1, ↓reduceIte]
+        rcases (eq_or_ne y a) with h1|h3
+        simp only [h1, ↓reduceIte, dist_self, norm_nonneg]
+        simp only [h3, ↓reduceIte, dist_zero_right, le_refl]
+        simp only [h2, ↓reduceIte]
+        rcases (eq_or_ne y a) with h1|h3
+        simp only [h1, ↓reduceIte, dist_zero, le_refl]
+        simp only [h3, ↓reduceIte, dist_self, norm_nonneg]
+
 }
   map_zero' := AdicSeries.ext (Pi.single_zero _)
 
@@ -168,7 +186,7 @@ instance : Add (AdicSeries E) where
   add x y :=
     { coeff := x.coeff + y.coeff
       Zero_AtBot' := by simpa only [add_zero] using (Zero_AtBot' x).add (Zero_AtBot' _)
-      map_bounded':=sorry }
+      map_bounded':=add_bounded_of_bounded_of_bounded  x.3 y.3 }
 
 instance : AddMonoid (AdicSeries E) where
   zero := 0
@@ -229,7 +247,12 @@ instance : Neg (AdicSeries E) where
   neg x :=
     { coeff := fun a => -x.coeff a
       Zero_AtBot' :=by simpa only [neg_zero] using (Zero_AtBot' x).neg
-      map_bounded':=sorry
+      map_bounded':=by
+        let ⟨b, hb⟩ := x.3
+        use b
+        intro s y
+        simp only [dist_neg_neg]
+        exact hb _ _
         }
 
 
@@ -268,13 +291,21 @@ instance {E:Type*}[NormedCommRing E] : AddCommGroup (AdicSeries E) :=
 
 section SMulZeroClass
 
-variable{R E :Type*}[Zero R] [NormedCommRing E][SMulWithZero R E] [ContinuousConstSMul R E]
-
+variable{R E :Type*}[Zero R][PseudoMetricSpace R]
+[NormedCommRing E][SMulWithZero R E] [ContinuousConstSMul R E]
+[IsBoundedSMul R E]
 instance : SMul R (AdicSeries E) :=
   ⟨fun r x =>
     { coeff := r • x.coeff
       Zero_AtBot' :=by simpa [smul_zero] using (Zero_AtBot' x).const_smul r
-      map_bounded':=sorry
+      map_bounded':=by
+       let ⟨b, hb⟩ := x.3
+       use dist r 0 * b
+       intro s y
+       refine (dist_smul_pair r (x.1 s) (x.1 y)).trans ?_
+       gcongr
+       apply hb
+
          }⟩
 
 @[simp]
@@ -297,16 +328,17 @@ end SMulZeroClass
 section DistribMulAction
 variable{E :Type*}[NormedCommRing E]
 
-instance instIsCentralScalar {R : Type*} [Zero R] [SMulWithZero R E] [SMulWithZero Rᵐᵒᵖ E]
+instance instIsCentralScalar {R : Type*} [Zero R] [SMulWithZero R E][PseudoMetricSpace R]
+[SMulWithZero R E] [ContinuousConstSMul R E] [IsBoundedSMul R E] [SMulWithZero Rᵐᵒᵖ E]
     [ContinuousConstSMul R E] [IsCentralScalar R E] : IsCentralScalar R (AdicSeries E) :=
   ⟨fun a b =>by ext n ;simp⟩
 
 instance instSMulWithZero {R : Type*} [Zero R] [SMulWithZero R E]
-    [ContinuousConstSMul R E] : SMulWithZero R (AdicSeries E) :=
+ [PseudoMetricSpace R][IsBoundedSMul R E]   [ContinuousConstSMul R E] : SMulWithZero R (AdicSeries E) :=
     { toSMulZeroClass := instSMulZeroClass, zero_smul r:= by ext n ;simp }
 
 instance instMulActionWithZero  {R : Type*} [MonoidWithZero R] [MulActionWithZero R E]
-    [ContinuousConstSMul R E] : MulActionWithZero R (AdicSeries E) where
+    [PseudoMetricSpace R][IsBoundedSMul R E]    [ContinuousConstSMul R E] : MulActionWithZero R (AdicSeries E) where
       __ :=instSMulWithZero
       one_smul r:= by ext n ;simp
       mul_smul r j d:= by
@@ -314,14 +346,14 @@ instance instMulActionWithZero  {R : Type*} [MonoidWithZero R] [MulActionWithZer
         simp only [coeff_smul,mul_smul]
 
 instance instModule  {R : Type*} [Semiring R] [Module R E]
-    [ContinuousConstSMul R E] : Module R (AdicSeries E)where
+  [PseudoMetricSpace R][IsBoundedSMul R E]      [ContinuousConstSMul R E] : Module R (AdicSeries E)where
       __ :=instMulActionWithZero
       smul_add _ _ _ :=by ext _;simp only [coeff_smul, coeff_add, smul_add]
       add_smul _ _ _ :=by ext _; simp only [coeff_smul, coeff_add,add_smul]
       zero_smul _:=by ext _;simp only [zero_smul, coeff_zero]
 
 
-variable {R : Type*} [Semiring R] [Module R E] [ContinuousConstSMul R E]
+variable {R : Type*} [Semiring R] [Module R E] [ContinuousConstSMul R E] [PseudoMetricSpace R][IsBoundedSMul R E]
 /-- `single` as a linear map -/
 @[simps]
 def single.linearMap (a :ℤ) : E →ₗ[R] (AdicSeries E) :=
@@ -380,10 +412,15 @@ lemma IsUltrametricDist.Nonarchimedean {α : Type*} {F : α → E} {t : ℝ } {s
 
 
 variable [NormMulClass E]
+
 instance : Mul (AdicSeries E) where
   mul x y:={
     coeff n:= ∑' a :(Set.addAntidiagonal ⊤ ⊤ n) ,x.coeff a.1.1* y.coeff a.1.2
-    Zero_AtBot' :=sorry
+    Zero_AtBot' :=by
+      rw[NormedAddCommGroup.tendsto_atBot]
+      intro s sk
+      
+      sorry
     map_bounded' :=sorry
 
  }
@@ -672,7 +709,7 @@ def single_zero.ringMap  : E →+* (AdicSeries E) :=
 end Mul
 
 
-section HahnSeriesEmbadding
+section BoundedSeriesEmbadding
 
 variable{ E :Type*}[NormedCommRing E]
 
@@ -702,10 +739,10 @@ theorem AdicSeries_eq_zero_iff {s}: norm_mk (s)  =(0 :(BoundedContinuousFunction
  ↔ s=0 :=by
   constructor
   intro h1
-  simp only [AddMonoidHom.coe_mk, ZeroHom.coe_mk] at h1
+  simp only at h1
   ext n
-  simp only [AdicSeries.coeff_zero,←AdicSeries_norm_mk,h1,BoundedContinuousFunction.coe_zero,
-   Pi.zero_apply, AdicSeries_zero]
+  simp only [← AdicSeries_norm_mk, h1, BoundedContinuousFunction.coe_zero, Pi.ofNat_apply,
+    AdicSeries_zero]
   intro hs
   rw[hs]
   simp only [AdicSeries_zero]
@@ -725,6 +762,12 @@ theorem AdicSeries_norm_eq {s:(AdicSeries E)} : ‖s‖  =‖norm_mk s‖:=by rf
 @[simp]
 theorem AdicSeries_norm_zero : ‖(0:(AdicSeries E))‖  =0 :=by
   simp only [AdicSeries_norm_eq, AdicSeries_zero, norm_zero]
+
+@[simp]
+theorem AdicSeries_norm_le (n:ℤ)(f:(AdicSeries E)): ‖f.coeff n‖≤ ‖f‖ :=by
+  simp only [AdicSeries_norm_eq,←AdicSeries_norm_mk]
+  exact BoundedContinuousFunction.norm_coe_le_norm f.norm_mk n
+
 
 
 
@@ -747,95 +790,179 @@ theorem norm_mul_le (a b : AdicSeries E): ‖a * b‖ ≤ ‖a‖ * ‖b‖:=by
   simpa[← AdicSeries_norm_mk] using BoundedContinuousFunction.norm_coe_le_norm (norm_mk b) i.1.2
 
 
+theorem ISPWO : {x:ℤ| x≥ 0}.IsPWO :=by
+ refine Set.IsWF.isPWO  (BddBelow.isWF (bddBelow_def.mpr ?_))
+ use 0
+ intro y sy
+ exact (by simpa only [ge_iff_le, Set.mem_setOf_eq] using sy)
+variable [CompleteSpace E]
+#check tsum_eq_zero_of_not_summable
+def BoundedSeriesEmbadding : PowerSeries.BoundedPowerSeries E →+* AdicSeries E where
+  toFun f:= {
+    coeff n:= if n < 0 then 0 else PowerSeries.coeff E n.natAbs f
+    Zero_AtBot' := by
+     rw[NormedAddCommGroup.tendsto_atBot]
+     intro s hs
+     use (-1)
+     intro x sx
+     have: x<0 :=by exact Int.lt_of_le_sub_one sx
+     simp only [sub_zero,this,↓reduceIte, norm_zero, gt_iff_lt]
+     exact hs
 
-
-/-variable [CompleteSpace E]
-def HahnSeriesEmbadding : LaurentSeries.BoundedLaurentSeries E →+* AdicSeries E where
-  toFun f:= ⟨f.1.1,isPWO_to_ZeroAtBot (E:=E) f.1.1 f.1.2,
-   sorry
-
-
-    ⟩
+    map_bounded' := by
+      use ‖f‖+‖f‖
+      intro x y
+      rcases ( Decidable.em (x < 0)) with h1|h2
+      simp only [h1, ↓reduceIte, dist_zero]
+      rcases ( Decidable.em (y < 0)) with h1|h3
+      simp only [h1, ↓reduceIte, norm_zero, PowerSeries.BoundedPowerSeries_norm_eq,
+        nonneg_add_self_iff, norm_nonneg]
+      simp only [h3, ↓reduceIte]
+      refine  le_trans'  ?_ (PowerSeries.BoundedPowerSeries_norm_le (E:=E) _ _ )
+      simp only [PowerSeries.BoundedPowerSeries_norm_eq, le_add_iff_nonneg_right, norm_nonneg]
+      simp only [h2, ↓reduceIte]
+      rcases ( Decidable.em (y < 0)) with h1|h3
+      simp only [h1, ↓reduceIte, dist_zero_right]
+      refine  le_trans'  ?_ (PowerSeries.BoundedPowerSeries_norm_le (E:=E) _ _ )
+      simp only [PowerSeries.BoundedPowerSeries_norm_eq, le_add_iff_nonneg_right, norm_nonneg]
+      simp only [h3, ↓reduceIte, NormedAddGroup.dist_eq,sub_eq_add_neg]
+      refine  le_trans'  ?_ (norm_add_le _ _ )
+      simpa [norm_neg] using (add_le_add (PowerSeries.BoundedPowerSeries_norm_le (E:=E) _ _ )
+      (PowerSeries.BoundedPowerSeries_norm_le (E:=E) _ _ ))
+  }
   map_one' :=by
    ext n
-   simp only [HahnSeries.coeff_one, coeff_one, ite_eq_ite,OneMemClass.coe_one, HahnSeries.coeff_one, ite_eq_ite]
+   simp only [OneMemClass.coe_one, PowerSeries.coeff_one, Int.natAbs_eq_zero, coeff_one,
+     ite_eq_right_iff, right_eq_ite_iff]
+   intro x y
+   exact False.elim ((Int.ne_of_lt x) y)
   map_mul' f g:=by
     ext n
+    rcases ( Decidable.em (n < 0)) with h1|h2
+    simp only [h1, ↓reduceIte, coeff_mul, mul_ite, mul_zero, ite_mul, zero_mul,]
+    rw[←tsum_zero (α :=E) (β:=(Set.addAntidiagonal ⊤ ⊤  n))]
+    refine tsum_congr ?_
+    intro s
+    have: s.1.1+s.1.2<0 := by
+     rw[s.2.2.2]
+     exact h1
+    have:s.1.1<0∨ s.1.2<0 :=by exact lt_or_lt_of_add_lt_add this
+    rcases this with j1|j2
+    simp only [Set.top_eq_univ, tsum_zero, j1, ↓reduceIte, ite_self]
+    simp only [Set.top_eq_univ, j2, ↓reduceIte, tsum_zero]
     have: (f*g).1=f.1*g.1 :=by exact rfl
-    rw[this]
-    simp only [coeff_mul, HahnSeries.coeff_mul]
-    have(a :ℤ× ℤ ): Decidable  (a∈ (Set.addAntidiagonal ⊤ ⊤ n)) :=Classical.propDecidable (a ∈ (Set.addAntidiagonal ⊤ ⊤ n))
-    have l1 :   ∑' ( a : (Set.addAntidiagonal ⊤ ⊤ n) ),  f.1.coeff a.1.1 * g.1.coeff a.1.2 =
-     ∑' ( a : ℤ× ℤ ), if a∈ (Set.addAntidiagonal ⊤ ⊤ n)  then
-      f.1.coeff a.1 * g.1.coeff a.2  else 0 :=by
+
+    simp only[this,h2, ↓reduceIte, coeff_mul, mul_ite, mul_zero, ite_mul, zero_mul,PowerSeries.coeff_mul]
+    have(a :ℤ× ℤ ): Decidable  (a∈ (Set.addAntidiagonal ⊤ ⊤ n)) :=Classical.propDecidable
+     (a ∈ (Set.addAntidiagonal ⊤ ⊤ n))
+
+    have l1 :  ∑' ( a : (Set.addAntidiagonal ⊤ ⊤ n) ),( if a.1.2 < 0 then 0
+       else if a.1.1 < 0 then (0:E) else ((PowerSeries.coeff E a.1.1.natAbs) f.1
+        *(PowerSeries.coeff E a.1.2.natAbs) ↑g)) =∑' ( a  :ℤ× ℤ  ),( if a.1<0  then 0 else if a.2<0 then 0 else
+        if a∈ (Set.addAntidiagonal ⊤ ⊤ n)
+         then ((PowerSeries.coeff E a.1.natAbs) f.1
+        *(PowerSeries.coeff E a.2.natAbs) g.1) else (0:E) ) :=by
         refine Equiv.tsum_eq_tsum_of_support ?_ fun x ↦ ?_
         refine Set.BijOn.equiv (fun x => x.1) ?_
         · constructor
           · intro a fa
-            simp only [Set.top_eq_univ, Function.support_mul, Set.mem_inter_iff, Function.mem_support,
-             ne_eq] at fa
+            simp only [Set.top_eq_univ, mem_support, ne_eq, ite_eq_left_iff, not_lt, mul_eq_zero,
+              Classical.not_imp, not_or] at fa
             simp only [Set.top_eq_univ, Set.mem_addAntidiagonal, Set.mem_univ, true_and,
-              Function.mem_support, ne_eq, ite_eq_right_iff, mul_eq_zero, Classical.not_imp, not_or]
-            constructor
-            · exact a.2.2.2
-            · exact fa
+              mem_support, ne_eq, ite_eq_left_iff, not_lt, ite_eq_right_iff, mul_eq_zero,
+              Classical.not_imp, not_or]
+            exact ⟨fa.2.1,⟨fa.1,⟨a.2.2.2,fa.2.2⟩⟩⟩
           · constructor
             · exact Set.injOn_subtype_val
             · intro a ha
-              simp only [Set.top_eq_univ, Function.support_mul, Set.image_val_inter,
-                Set.mem_inter_iff, Set.mem_image, Function.mem_support, ne_eq, Subtype.exists,
+              simp only [Set.top_eq_univ, Set.mem_image, mem_support, ne_eq, ite_eq_left_iff,
+                not_lt, mul_eq_zero, Classical.not_imp, not_or, Subtype.exists,
                 Set.mem_addAntidiagonal, Set.mem_univ, true_and, exists_and_left, exists_prop,
                 exists_eq_right_right]
               simp only [Set.top_eq_univ, Set.mem_addAntidiagonal, Set.mem_univ, true_and,
-                Function.mem_support, ne_eq, ite_eq_right_iff, mul_eq_zero, Classical.not_imp,
-                not_or] at ha
-              rcases ha with ⟨l1,l2,l3⟩
-              constructor
-              · constructor
-                · exact l2
-                · exact l1
-              · constructor
-                · exact l3
-                · exact l1
+                mem_support, ne_eq, ite_eq_left_iff, not_lt, ite_eq_right_iff, mul_eq_zero,
+                Classical.not_imp, not_or] at ha
+              exact ⟨⟨ha.2.1,⟨ha.1,ha.2.2.2⟩⟩,ha.2.2.1⟩
+
         · unfold Set.BijOn.equiv
-          simp only [Set.top_eq_univ, Set.mem_addAntidiagonal, Set.mem_univ, true_and,
-            Equiv.ofBijective_apply, Set.MapsTo.val_restrict_apply, Subtype.coe_prop, ↓reduceIte]
+          rcases x with ⟨⟨x,j1⟩,j2⟩
+          simp only [Set.top_eq_univ, Set.mem_addAntidiagonal, Set.mem_univ, true_and] at j1
+          simp only [Set.top_eq_univ, mem_support, ne_eq, ite_eq_left_iff, mul_eq_zero,
+            Classical.not_imp, not_or] at j2
+          simp only [Set.top_eq_univ, Set.mem_addAntidiagonal, Set.mem_univ,
+            Equiv.ofBijective_apply, Set.MapsTo.val_restrict_apply, j2.2.1, ↓reduceIte, j2.1, j1,
+            and_self]
+
+
+
+
+
     rw[l1]
-    have: ∑ ij ∈ addAntidiagonal f.1.isPWO_support  g.1.isPWO_support n, f.1.coeff ij.1 * g.1.coeff ij.2
-     =∑ ij ∈ addAntidiagonal f.1.isPWO_support g.1.isPWO_support n, (if ij∈ (Set.addAntidiagonal ⊤ ⊤ n)  then
-       f.1.coeff ij.1 * g.1.coeff ij.2 else 0 ) :=by
-         refine sum_congr rfl ?_
-         intro x hx
-         simp at hx
-         simp only [Set.top_eq_univ, Set.mem_addAntidiagonal, Set.mem_univ, true_and,hx.2,↓reduceIte]
+    have:  ∑ p ∈ antidiagonal n.natAbs, (PowerSeries.coeff E p.1) ↑f * (PowerSeries.coeff E p.2) ↑g
+     = ∑ a∈ addAntidiagonal ISPWO ISPWO (n.natAbs:ℤ), ( if a.1<0  then 0 else if a.2<0 then 0 else
+        if a∈ (Set.addAntidiagonal ⊤ ⊤ n)
+         then ((PowerSeries.coeff E a.1.natAbs) f.1
+        *(PowerSeries.coeff E a.2.natAbs) g.1) else (0:E) )  :=by
+          refine sum_bij' (fun a ha ↦ ⟨a.1,a.2⟩ ) (fun a ha ↦ ⟨a.1.natAbs,a.2.natAbs⟩ )
+           (fun a ha ↦ ?_) (fun a ha ↦ ?_) (fun a ha ↦ ?_) (fun a ha ↦ ?_) (fun a ha ↦ ?_)
+          simp only [ge_iff_le, mem_addAntidiagonal, Set.mem_setOf_eq, Nat.cast_nonneg, true_and]
+          simp only [mem_antidiagonal] at ha
+          rw[← ha,Nat.cast_add]
+          simp only [ge_iff_le, Int.natCast_natAbs, mem_addAntidiagonal, Set.mem_setOf_eq] at ha
+          simp only [mem_antidiagonal]
+          refine Int.ofNat_inj.mp ?_
+          simp only [Nat.cast_add,Int.natAbs_of_nonneg ha.1,Int.natAbs_of_nonneg ha.2.1,ha.2.2,Int.natCast_natAbs]
+          simp only [Int.natAbs_cast, Prod.mk.eta]
+          refine Prod.ext_iff.mpr ?_
+          constructor
+          simp only [ge_iff_le, Int.natCast_natAbs, mem_addAntidiagonal, Set.mem_setOf_eq] at ha
+          simp only [Int.natCast_natAbs, abs_eq_self]
+          exact ha.1
+          simp only [ge_iff_le, Int.natCast_natAbs, mem_addAntidiagonal, Set.mem_setOf_eq] at ha
+          simp only [Int.natCast_natAbs, abs_eq_self]
+          exact ha.2.1
+          simp only [mem_antidiagonal, ← Int.ofNat_inj, Nat.cast_add] at ha
+          simp only [Int.not_ofNat_neg, ↓reduceIte, Set.top_eq_univ, Int.natCast_natAbs,
+            Set.mem_addAntidiagonal, Set.mem_univ, ha,Int.natAbs_cast,
+             abs_of_nonneg (by simpa only [not_lt] using h2),and_self, ↓reduceIte]
+
     rw[this,eq_comm]
     refine tsum_eq_sum' ?_
     intro s sg
-    simp only [Set.top_eq_univ, Set.mem_addAntidiagonal, Set.mem_univ, true_and,
-      Function.mem_support, ne_eq, ite_eq_right_iff, mul_eq_zero, Classical.not_imp, not_or] at sg
-    simp only [mem_coe, mem_addAntidiagonal, HahnSeries.mem_support, ne_eq]
-    exact and_assoc.mp (id (And.symm sg))
+    simp only [Set.top_eq_univ, Set.mem_addAntidiagonal, Set.mem_univ, true_and, mem_support, ne_eq,
+      ite_eq_left_iff, not_lt, ite_eq_right_iff, mul_eq_zero, Classical.not_imp, not_or] at sg
+    simp only [ge_iff_le, Int.natCast_natAbs, mem_coe, mem_addAntidiagonal, Set.mem_setOf_eq]
+    have :|n|=n :=by
+     refine abs_of_nonneg ?_
+     rw[← sg.2.2.1]
+     refine Int.add_nonneg sg.1 sg.2.1
+    rw[this]
+    exact ⟨sg.1 ,⟨sg.2.1,sg.2.2.1⟩⟩
 
   map_zero' :=by
     ext n
-    simp only [HahnSeries.coeff_zero, coeff_zero,ZeroMemClass.coe_zero, HahnSeries.coeff_zero]
+    simp only [ZeroMemClass.coe_zero, map_zero, ite_self, coeff_zero]
   map_add' a b:=by
     ext n
-    simp only [HahnSeries.coeff_add', Pi.add_apply, coeff_add,Subring.coe_add,
-     HahnSeries.coeff_add', Pi.add_apply]
-
-
+    simp only [Subring.coe_add, map_add, coeff_add]
+    rcases ( Decidable.em (n < 0)) with h1|h2
+    simp only [h1, ↓reduceIte, add_zero]
+    simp only [h2, ↓reduceIte]
+#check HahnSeries.coeff_mul
 @[simp]
-theorem HahnSeriesEmbadding_mul (f g:(LaurentSeries.BoundedLaurentSeries E)): HahnSeriesEmbadding (f*g)=
-HahnSeriesEmbadding (f)*(HahnSeriesEmbadding (g)):=by
-  exact RingHom.map_mul HahnSeriesEmbadding f g
+theorem BoundedSeriesEmbadding_mul (f g:(PowerSeries.BoundedPowerSeries E)): BoundedSeriesEmbadding (f*g)=
+BoundedSeriesEmbadding (f)*(BoundedSeriesEmbadding (g)):=by
+  exact RingHom.map_mul BoundedSeriesEmbadding f g
 
-instance :Algebra (LaurentSeries.BoundedLaurentSeries E)
-  (AdicSeries E) :=RingHom.toAlgebra HahnSeriesEmbadding
+instance :Algebra (PowerSeries.BoundedPowerSeries E)
+  (AdicSeries E) :=RingHom.toAlgebra BoundedSeriesEmbadding
+
+instance : Coe (PowerSeries.BoundedPowerSeries E) (AdicSeries E) :=
+  ⟨BoundedSeriesEmbadding⟩
 
 
 
-end HahnSeriesEmbadding
+end BoundedSeriesEmbadding
 
 
 section  Algebra
@@ -888,4 +1015,3 @@ end Algebra
 
 
 end AdicSeries
--/
