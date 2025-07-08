@@ -1044,10 +1044,18 @@ def BoundedSeriesEmbadding : PowerSeries.BoundedPowerSeries E →+* AdicSeries E
     simp only [h1, ↓reduceIte, add_zero]
     simp only [h2, ↓reduceIte]
 #check HahnSeries.coeff_mul
+
 @[simp]
 theorem BoundedSeriesEmbadding_mul (f g:(PowerSeries.BoundedPowerSeries E)): BoundedSeriesEmbadding (f*g)=
 BoundedSeriesEmbadding (f)*(BoundedSeriesEmbadding (g)):=by
   exact RingHom.map_mul BoundedSeriesEmbadding f g
+
+
+theorem Injective_Embadding :Function.Injective (BoundedSeriesEmbadding (E:=E)) :=by
+  intro a1 a2 hab
+  ext n
+  simpa[RingHom.coe_mk, MonoidHom.coe_mk, OneHom.coe_mk, Int.not_ofNat_neg n, ↓reduceIte,
+    Int.natAbs_cast] using (congrFun (congrArg coeff hab) n)
 
 instance :Algebra (PowerSeries.BoundedPowerSeries E)
   (AdicSeries E) :=RingHom.toAlgebra BoundedSeriesEmbadding

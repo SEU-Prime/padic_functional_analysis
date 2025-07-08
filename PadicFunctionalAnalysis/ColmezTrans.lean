@@ -818,6 +818,93 @@ cocompact_eq_atTop (α := ℕ) ▸ TendstoZero _  ⟩)).comp ⟨(fun x:ℤ_[p]=>
    Continuous_of_Residue]
 
 
+theorem Colmez_transform_surjective :Function.Surjective (Colmez_transform (p:=p) (E:=E)) :=by
+  intro f
+  simp only[Colmez_transform_equiv]
+  have sm1:((⟨(fun x:ℤ_[p]=> x-1),continuous_sub_right 1⟩:C(ℤ_[p],ℤ_[p]))).comp
+    ⟨(fun x:ℤ_[p]=> x+1),continuous_add_right 1⟩=ContinuousMap.id ℤ_[p] :=by
+      refine ContinuousMap.ext (by simp only [ContinuousMap.comp_apply, ContinuousMap.coe_mk,
+        add_sub_cancel_right, ContinuousMap.id_apply, implies_true])
+  use ⟨fun n => if n≥ 0 then 0 else ((PadicInt.mahlerEquiv E
+    (f.comp ⟨(fun x:ℤ_[p]=> x+1),continuous_add_right 1⟩)) (n+1).natAbs ) ,?_,?_⟩
+  rw[← ContinuousMap.cancel_right (g:=⟨(fun x:ℤ_[p]=> x+1),continuous_add_right 1⟩),
+  ContinuousMap.comp_assoc,sm1,ContinuousMap.comp_id]
+  simp only [neg_add_rev, Int.reduceNeg, ge_iff_le, le_add_neg_iff_add_le, zero_add,
+    neg_add_cancel_comm, Int.natAbs_neg, Int.natAbs_cast,
+    ← EmbeddingLike.apply_eq_iff_eq (PadicInt.mahlerEquiv E),
+  LinearIsometryEquiv.apply_symm_apply]
+  ext n
+  simp only [Int.reduceNeg, ZeroAtInftyContinuousMap.coe_mk, ite_eq_right_iff]
+  intro hs
+  have:¬ (n:ℤ)≤ -1 :=by
+    refine Int.not_le.mpr  (Int.compare_eq_lt.mp rfl)
+  exact False.elim (this hs)
+  intro s
+  use s-1
+  simp only [ContinuousMap.coe_mk, sub_add_cancel]
+  rw[NormedAddCommGroup.tendsto_atBot]
+  intro s hs
+  have:=(PadicInt.mahlerEquiv E
+    (f.comp ⟨(fun x:ℤ_[p]=> x+1),continuous_add_right 1⟩)).2
+  simp only [ContinuousMap.toFun_eq_coe, ZeroAtInftyContinuousMap.coe_toContinuousMap,
+    cocompact_eq_atTop, NormedAddCommGroup.tendsto_atTop, sub_zero] at this
+  choose u sw using (this s hs)
+  use (-u-1)
+  intro g hs1
+  rcases (Decidable.em (g ≥ 0)) with l1|l21
+  simp only [ge_iff_le, l1, ↓reduceIte, sub_self, norm_zero]
+  exact hs
+  simp only [ge_iff_le, l21, ↓reduceIte, sub_zero]
+  have: (g+1).natAbs≥ u :=by
+   refine Int.ofNat_le.mp ?_
+   have sl:((g+1).natAbs)≥ -(g+1) :=by
+    rcases ( Decidable.em (g + 1 ≥ 0)) with l1|l2
+    refine Int.add_nonnneg_iff_neg_le'.mp (le_trans l1 (Int.le.intro (g + 1).natAbs rfl))
+    simp only [Int.ofNat_natAbs_of_nonpos (Int.add_one_le_of_not_le l21), neg_add_rev,
+      Int.reduceNeg, ge_iff_le, le_refl]
+
+
+   have:u≤ -(g+1) :=by linarith[hs1]
+   refine le_trans  this sl
+  simpa only [gt_iff_lt] using (sw _ this)
+  use ‖ (PadicInt.mahlerEquiv E
+    (f.comp ⟨(fun x:ℤ_[p]=> x+1),continuous_add_right 1⟩))‖
+  intro x y
+  rcases ( Decidable.em (x≥ 0)) with h1|h2
+  simp only [ge_iff_le, h1, ↓reduceIte, dist_zero]
+  rcases ( Decidable.em (y≥ 0)) with h1|h3
+  simp only [h1, ↓reduceIte, norm_zero, norm_nonneg]
+  simp only [h3, ↓reduceIte]
+  rw[← ZeroAtInftyContinuousMap.norm_toBCF_eq_norm]
+  simpa only [ZeroAtInftyContinuousMap.norm_toBCF_eq_norm, LinearIsometryEquiv.norm_map,
+  ZeroAtInftyContinuousMap.toBCF_apply] using
+  (BoundedContinuousFunction.norm_coe_le_norm
+    ((PadicInt.mahlerEquiv E (f.comp ⟨(fun x : ℤ_[p] => x + 1),
+     continuous_add_right 1⟩)).toBCF) (y + 1).natAbs)
+  simp only [ge_iff_le, h2, ↓reduceIte]
+  rcases ( Decidable.em (y≥ 0)) with h1|h3
+  simp only [h1, ↓reduceIte, dist_zero_right]
+  rw[← ZeroAtInftyContinuousMap.norm_toBCF_eq_norm]
+  simpa only [ZeroAtInftyContinuousMap.norm_toBCF_eq_norm, LinearIsometryEquiv.norm_map,
+  ZeroAtInftyContinuousMap.toBCF_apply] using
+  (BoundedContinuousFunction.norm_coe_le_norm
+    ((PadicInt.mahlerEquiv E (f.comp ⟨(fun x : ℤ_[p] => x + 1),
+     continuous_add_right 1⟩)).toBCF) (x + 1).natAbs)
+  rw[NormedAddGroup.dist_eq,sub_eq_add_neg]
+  refine le_trans' ?_ (IsUltrametricDist.norm_add_le_max _ _ )
+  simp only [h3, ↓reduceIte, norm_neg,  sup_le_iff,← ZeroAtInftyContinuousMap.norm_toBCF_eq_norm]
+  constructor
+  simpa only [ZeroAtInftyContinuousMap.norm_toBCF_eq_norm, LinearIsometryEquiv.norm_map,
+  ZeroAtInftyContinuousMap.toBCF_apply] using
+  (BoundedContinuousFunction.norm_coe_le_norm
+    ((PadicInt.mahlerEquiv E (f.comp ⟨(fun x : ℤ_[p] => x + 1),
+     continuous_add_right 1⟩)).toBCF) (x + 1).natAbs)
+  simpa only [ZeroAtInftyContinuousMap.norm_toBCF_eq_norm, LinearIsometryEquiv.norm_map,
+  ZeroAtInftyContinuousMap.toBCF_apply] using
+  (BoundedContinuousFunction.norm_coe_le_norm
+    ((PadicInt.mahlerEquiv E (f.comp ⟨(fun x : ℤ_[p] => x + 1),
+     continuous_add_right 1⟩)).toBCF) (y + 1).natAbs)
+
 variable[Nontrivial E]
 theorem Colmez_exact_sequence : Function.Exact ((BoundedSeriesEmbadding (E:=E)) ∘
 (PadicInt.Amice_iso_2 (p:=p) (E:=E)).toLinearMap)  (Colmez_transform (p:=p)) :=by
