@@ -51,6 +51,9 @@ section Zero
 
 variable {E : Type*}[NormedCommRing E]
 
+lemma help_p (f:ℤ→ E){b:Continuous f}{c: ∃ C, ∀ x y, dist (f x) (f y) ≤ C} (n:ℤ):
+(⟨⟨f,b⟩,c⟩:(BoundedContinuousFunction ℤ E)) n= f n:=by exact rfl
+
 theorem coeff_injective : Injective (coeff : AdicSeries  E → ℤ → E) :=
   fun _ _ => AdicSeries.ext
 
@@ -320,7 +323,68 @@ instance : SMulZeroClass R (AdicSeries E) :=
       simp only [coeff_smul, coeff_zero, smul_zero]}
 
 
+def norm_mk : (AdicSeries E)→ (BoundedContinuousFunction ℤ E):=
+fun a=> {
+  toFun :=a.1
+  map_bounded' :=a.3
+}
 
+instance :Norm (AdicSeries E)  where
+  norm s:= ‖norm_mk s‖
+
+
+
+@[simp]
+theorem AdicSeries_norm_mk {n:ℤ}{s :(AdicSeries E)}: norm_mk s n  =s.coeff n :=by rfl
+
+@[simp]
+theorem AdicSeries_zero : norm_mk (0:(AdicSeries E))  =0 :=by rfl
+
+@[simp]
+theorem AdicSeries_mk_zero {n}: norm_mk (0:(AdicSeries E)) n =0 :=by rfl
+
+@[simp]
+theorem AdicSeries_eq_zero_iff {s}: norm_mk (s)  =(0 :(BoundedContinuousFunction ℤ E))
+ ↔ s=0 :=by
+  constructor
+  intro h1
+  simp only at h1
+  ext n
+  simp only [← AdicSeries_norm_mk, h1, BoundedContinuousFunction.coe_zero, Pi.ofNat_apply,
+    AdicSeries_zero]
+  intro hs
+  rw[hs]
+  simp only [AdicSeries_zero]
+
+
+
+@[simp]
+theorem AdicSeries_map_add {s t:(AdicSeries E)} :norm_mk (s+t)  =norm_mk s+ norm_mk t:=by rfl
+
+@[simp]
+theorem AdicSeries_map_sub {s t:(AdicSeries E)} :norm_mk (s-t)  =norm_mk s- norm_mk t:=by
+ exact Eq.symm (Mathlib.Tactic.Ring.sub_pf rfl rfl)
+
+@[simp]
+theorem AdicSeries_norm_eq {s:(AdicSeries E)} : ‖s‖  =‖norm_mk s‖:=by rfl
+
+@[simp]
+theorem AdicSeries_norm_zero : ‖(0:(AdicSeries E))‖  =0 :=by
+  simp only [AdicSeries_norm_eq, AdicSeries_zero, norm_zero]
+
+@[simp]
+theorem AdicSeries_norm_le (n:ℤ)(f:(AdicSeries E)): ‖f.coeff n‖≤ ‖f‖ :=by
+  simp only [AdicSeries_norm_eq,←AdicSeries_norm_mk]
+  exact BoundedContinuousFunction.norm_coe_le_norm f.norm_mk n
+
+@[simp]
+theorem AdicSeries_norm_eq_zero  {s:(AdicSeries E)} : ‖norm_mk s‖= 0 ↔  s=0 :=by
+ constructor
+ intro g
+ simpa using (norm_eq_zero.mp g)
+ intro g
+ rw[g]
+ simp only [AdicSeries_zero, norm_zero]
 
 end SMulZeroClass
 
@@ -411,17 +475,60 @@ lemma IsUltrametricDist.Nonarchimedean {α : Type*} {F : α → E} {t : ℝ } {s
     · simp_all
 
 
+
+
 variable [NormMulClass E]
+
 
 instance : Mul (AdicSeries E) where
   mul x y:={
     coeff n:= ∑' a :(Set.addAntidiagonal ⊤ ⊤ n) ,x.coeff a.1.1* y.coeff a.1.2
     Zero_AtBot' :=by
-      rw[NormedAddCommGroup.tendsto_atBot]
-      intro s sk
-      
-      sorry
-    map_bounded' :=sorry
+      rcases (Or.symm (gt_or_eq_of_le ( norm_nonneg (norm_mk x)))) with l1|l2
+      rw[AdicSeries_norm_eq_zero] at l1
+      simp only [Set.top_eq_univ, l1, coeff_zero, zero_mul, tsum_zero, tendsto_const_nhds_iff]
+      rcases (Or.symm (gt_or_eq_of_le ( norm_nonneg (norm_mk y)))) with l1|l3
+      rw[AdicSeries_norm_eq_zero] at l1
+      simp only [Set.top_eq_univ, l1, coeff_zero, mul_zero, tsum_zero, tendsto_const_nhds_iff]
+
+      have a:=x.2
+      have b:=y.2
+      rw[NormedAddCommGroup.tendsto_atBot] at a b ⊢
+      intro s hs
+      choose  N hn using (a ((s/2)/(‖norm_mk y‖)) (div_pos (half_pos hs) (l3)))
+      choose  M hm using (b ((s/2)/(‖norm_mk x‖)) (div_pos (half_pos hs) (l2)))
+      use (N+M)
+      intro l hl
+      simp only [sub_zero]
+      refine lt_of_le_of_lt (IsUltrametricDist.norm_tsum_le_of_forall_le_of_nonneg (M:=E) (le_of_lt
+       (half_pos hs)) ?_) (div_two_lt_of_pos hs)
+      intro s
+      rcases s with ⟨⟨s1,s2⟩,ts2,ts3,ts4⟩
+      simp only [norm_mul]
+      simp only[←ts4] at hl
+      rcases (le_or_le_of_add_le_add hl) with t1|t2
+      rw[Eq.symm (IsUnit.div_mul_cancel (Ne.isUnit (Ne.symm (ne_of_lt l3))) (s / 2))]
+      refine mul_le_mul_of_nonneg (α :=ℝ) (le_of_lt (by simpa using (hn s1 t1))) (by simpa
+      using (AdicSeries_norm_le (E:=E) s2 y)) (norm_nonneg (x.coeff s1)) (norm_nonneg _)
+      rw[Eq.symm (mul_div_cancel₀ (s / 2) (Ne.symm (ne_of_lt l2)) )]
+      refine mul_le_mul_of_nonneg (α :=ℝ)  (by simpa using (AdicSeries_norm_le (E:=E) s1 x))
+       (le_of_lt (by simpa using (hm s2 t2))) (norm_nonneg _) (div_nonneg (le_of_lt (half_pos hs)) (norm_nonneg _))
+
+    map_bounded' :=by
+      have (n:ℤ):‖ ∑' a :(Set.addAntidiagonal ⊤ ⊤ n) ,x.coeff a.1.1* y.coeff a.1.2‖ ≤ ‖norm_mk x‖*‖norm_mk y‖:=by
+        refine IsUltrametricDist.norm_tsum_le_of_forall_le_of_nonneg (M:=E)
+         (Left.mul_nonneg (norm_nonneg _) (norm_nonneg _)) ?_
+        intro s
+        simp only [Set.top_eq_univ, norm_mul]
+        refine mul_le_mul_of_nonneg (α :=ℝ) (by simpa using (AdicSeries_norm_le (E:=E) _ _)) (by simpa
+           using (AdicSeries_norm_le (E:=E) _ _)) (norm_nonneg _) (norm_nonneg _)
+      use ‖norm_mk x‖*‖norm_mk y‖
+      intro s1 s2
+      rw[NormedAddGroup.dist_eq,sub_eq_add_neg]
+      refine le_trans' ?_ (IsUltrametricDist.norm_add_le_max _ _ )
+      simp only [ norm_neg, sup_le_iff]
+      exact ⟨this _,this _⟩
+
 
  }
 
@@ -456,8 +563,8 @@ theorem coeff_mul_comm {x y : (AdicSeries E)} {a} :
     use (by simpa [add_comm] using t.2.2)
     simp only [Set.top_eq_univ, Prod.mk.eta, Subtype.coe_eta]
     unfold Set.BijOn.equiv
-    simp only [Set.top_eq_univ, id_eq, eq_mp_eq_cast, eq_mpr_eq_cast, Equiv.ofBijective_apply,
-      Set.MapsTo.val_restrict_apply,mul_comm]
+    simp only [Set.top_eq_univ, Equiv.ofBijective_apply, Set.MapsTo.val_restrict_apply]
+    ring
 
 theorem coeff_single_mul_add {r : E} {a  b }
     {x: (AdicSeries E)} : (single b r * x).coeff (a + b) = r * x.coeff a := by
@@ -537,10 +644,14 @@ theorem single_mul {r s: E}  {a b} :
 
 
 
-
+omit [NormMulClass E]
 variable [CompleteSpace E]
-lemma Summable_of_addAntidiagonal (n : ℤ) (f g : ℤ → E)
-    (hf : Tendsto f atBot (nhds 0)) (hg : Tendsto g atBot (nhds 0)) :
+
+
+
+lemma Summable_of_addAntidiagonal (n : ℤ) {f g : ℤ → E}
+    (hf : Tendsto f atBot (nhds 0)) (hg : Tendsto g atBot (nhds 0))
+    (hf_2: ∃ C, ∀ x y, dist (f x) (f y) ≤ C)(hg_2: ∃ C, ∀ x y, dist (g x) (g y) ≤ C):
     Summable (fun a : (Set.univ.addAntidiagonal Set.univ n) ↦ f a.val.1 * g a.val.2) := by
   let e : ℤ ≃ (Set.univ.addAntidiagonal Set.univ n) :=
   { toFun := fun x₀ ↦ (⟨(x₀, n - x₀),by simp only [Set.mem_addAntidiagonal, Set.mem_univ, add_sub_cancel, and_self] ⟩ :(Set.univ.addAntidiagonal Set.univ n) ),
@@ -563,8 +674,30 @@ lemma Summable_of_addAntidiagonal (n : ℤ) (f g : ℤ → E)
   rw[summable_iff_vanishing_norm]
   intro ε hs
   rw[NormedAddCommGroup.tendsto_atBot] at hf hg
-  choose  N1 hN1 using (hf ε hs)
-  choose  N2 hN2 using (hg ε hs)
+  rcases (Or.symm (gt_or_eq_of_le ( norm_nonneg (⟨⟨g,continuous_of_discreteTopology⟩,hg_2⟩
+   :(BoundedContinuousFunction ℤ E))))) with l1|l3
+  have: g=0 :=by
+    ext n
+    simp only [← help_p (b := continuous_of_discreteTopology) (c := hg_2) g n, norm_eq_zero.mp l1,
+      BoundedContinuousFunction.coe_zero, Pi.zero_apply]
+  simp only [this, Pi.zero_apply, mul_zero, sum_const_zero, norm_zero]
+  use (Ioo 1 2)
+  intro s sz
+  exact hs
+  rcases (Or.symm (gt_or_eq_of_le ( norm_nonneg (⟨⟨f,continuous_of_discreteTopology⟩,hf_2⟩
+   :(BoundedContinuousFunction ℤ E))))) with l1|l2
+  have: f=0 :=by
+    ext n
+    simp only [← help_p (b := continuous_of_discreteTopology) (c := hf_2) f n, norm_eq_zero.mp l1,
+      BoundedContinuousFunction.coe_zero, Pi.zero_apply]
+  simp only [this, Pi.zero_apply, zero_mul, sum_const_zero, norm_zero]
+  use (Ioo 1 2)
+  intro s sz
+  exact hs
+  choose  N1 hN1 using (hf (ε/‖(⟨⟨g,continuous_of_discreteTopology⟩,hg_2⟩:(BoundedContinuousFunction ℤ E))‖)
+  (div_pos hs l3))
+  choose  N2 hN2 using (hg (ε/‖(⟨⟨f,continuous_of_discreteTopology⟩,hf_2⟩:(BoundedContinuousFunction ℤ E))‖)
+  (div_pos hs l2))
   simp at hN1 hN2
   use (Ioo N1 (n-N2))
   intro t ht
@@ -575,11 +708,25 @@ lemma Summable_of_addAntidiagonal (n : ℤ) (f g : ℤ → E)
   refine IsUltrametricDist.Nonarchimedean j2 ?_
   intro k jk
   have : ¬ k ∈ (Ioo N1 (n-N2)) :=by exact Disjoint.notMem_of_mem_left_finset ht jk
-  simp at this
-  sorry
+  simp only [mem_Ioo, not_and, not_lt, tsub_le_iff_right] at this
+  rcases (Decidable.em (N1 < k)) with j1|j2
+  have s1:n-k≤ N2 :=by exact Int.sub_left_le_of_le_add (this j1)
+  have s2:‖f k * g (n - k)‖ ≤ ‖f k‖  * ‖ g (n - k)‖ :=by exact norm_mul_le (f k) (g (n - k))
+  refine lt_of_le_of_lt (norm_mul_le _ _ ) ?_
+  rw[Eq.symm (mul_div_cancel₀ (ε ) (Ne.symm (ne_of_lt l2)) ),
+   ←help_p (b := continuous_of_discreteTopology) (c := hf_2) f _]
+  refine mul_lt_mul' ( BoundedContinuousFunction.norm_coe_le_norm _ k)
+    (hN2 (n-k) (Int.sub_left_le_of_le_add (this j1))) (norm_nonneg _) l2
+  simp only [not_lt] at j2
+  refine lt_of_le_of_lt (norm_mul_le _ _ ) ?_
+  rw[Eq.symm (IsUnit.div_mul_cancel (Ne.isUnit (Ne.symm (ne_of_lt l3))) (ε)),
+   ←help_p (b := continuous_of_discreteTopology) (c := hg_2) g _]
+  refine
+   mul_lt_mul_of_nonneg_of_pos (hN1 k j2) (BoundedContinuousFunction.norm_coe_le_norm _ _)
+     (norm_nonneg _) l3
 
 
-
+variable [NormMulClass E]
 
 instance: Distrib ((AdicSeries E)) :=
   { inferInstanceAs (Mul _),
@@ -591,8 +738,8 @@ instance: Distrib ((AdicSeries E)) :=
       refine tsum_congr ?_
       intro b
       ring
-      exact Summable_of_addAntidiagonal  n x.1 y.1 x.2 y.2
-      exact Summable_of_addAntidiagonal  n x.1 z.1 x.2 z.2
+      exact Summable_of_addAntidiagonal  n  x.2 y.2 x.3 y.3
+      exact Summable_of_addAntidiagonal  n x.2 z.2 x.3 z.3
     right_distrib  x y z:=by
       ext n
       simp only[coeff_add,coeff_mul]
@@ -600,8 +747,8 @@ instance: Distrib ((AdicSeries E)) :=
       refine tsum_congr ?_
       intro b
       ring
-      exact Summable_of_addAntidiagonal  n x.1 z.1 x.2 z.2
-      exact Summable_of_addAntidiagonal  n y.1 z.1 y.2 z.2
+      exact Summable_of_addAntidiagonal  n x.2 z.2 x.3 z.3
+      exact Summable_of_addAntidiagonal  n y.2 z.2 y.3 z.3
   }
 
 @[simp]
@@ -620,14 +767,14 @@ private theorem mul_assoc' (x y z : (AdicSeries E)) :
     x * y * z = x * (y * z) := by
   ext n
   simp only[coeff_mul]
-  rw[tsum_congr (fun b => by refine Eq.symm (Summable.tsum_mul_right (z.coeff b.1.2) (Summable_of_addAntidiagonal _ x.1 y.1 x.2 y.2))),
+  rw[tsum_congr (fun b => by refine Eq.symm (Summable.tsum_mul_right (z.coeff b.1.2) (Summable_of_addAntidiagonal _ x.2 y.2 x.3 y.3))),
    ]
   have: ∑' (a : (Set.addAntidiagonal ⊤ ⊤ n)),
    x.coeff (a.1).1 * (∑' (a_1 : (Set.addAntidiagonal ⊤ ⊤ a.1.2)), y.coeff (a_1.1).1 * z.coeff (a_1.1).2)
     =∑' (a : (Set.addAntidiagonal ⊤ ⊤ n)),
     ∑' (a_1 : (Set.addAntidiagonal ⊤ ⊤ a.1.2)), x.coeff (a.1).1 * y.coeff (a_1.1).1 * z.coeff (a_1.1).2 :=by
        refine tsum_congr (fun b => by simpa [mul_assoc] using (Eq.symm
-         (Summable.tsum_mul_left (x.coeff b.1.1) (Summable_of_addAntidiagonal _ y.1 z.1 y.2 z.2))))
+         (Summable.tsum_mul_left (x.coeff b.1.1) (Summable_of_addAntidiagonal _ y.2 z.2 y.3 z.3))))
   rw[this]
   sorry
 
@@ -714,59 +861,7 @@ section BoundedSeriesEmbadding
 variable{ E :Type*}[NormedCommRing E]
 
 
-def norm_mk : (AdicSeries E)→ (BoundedContinuousFunction ℤ E):=
-fun a=> {
-  toFun :=a.1
-  map_bounded' :=a.3
-}
 
-instance :Norm (AdicSeries E)  where
-  norm s:= ‖norm_mk s‖
-
-
-
-@[simp]
-theorem AdicSeries_norm_mk {n:ℤ}{s :(AdicSeries E)}: norm_mk s n  =s.coeff n :=by rfl
-
-@[simp]
-theorem AdicSeries_zero : norm_mk (0:(AdicSeries E))  =0 :=by rfl
-
-@[simp]
-theorem AdicSeries_mk_zero {n}: norm_mk (0:(AdicSeries E)) n =0 :=by rfl
-
-@[simp]
-theorem AdicSeries_eq_zero_iff {s}: norm_mk (s)  =(0 :(BoundedContinuousFunction ℤ E))
- ↔ s=0 :=by
-  constructor
-  intro h1
-  simp only at h1
-  ext n
-  simp only [← AdicSeries_norm_mk, h1, BoundedContinuousFunction.coe_zero, Pi.ofNat_apply,
-    AdicSeries_zero]
-  intro hs
-  rw[hs]
-  simp only [AdicSeries_zero]
-
-
-
-@[simp]
-theorem AdicSeries_map_add {s t:(AdicSeries E)} :norm_mk (s+t)  =norm_mk s+ norm_mk t:=by rfl
-
-@[simp]
-theorem AdicSeries_map_sub {s t:(AdicSeries E)} :norm_mk (s-t)  =norm_mk s- norm_mk t:=by
- exact Eq.symm (Mathlib.Tactic.Ring.sub_pf rfl rfl)
-
-@[simp]
-theorem AdicSeries_norm_eq {s:(AdicSeries E)} : ‖s‖  =‖norm_mk s‖:=by rfl
-
-@[simp]
-theorem AdicSeries_norm_zero : ‖(0:(AdicSeries E))‖  =0 :=by
-  simp only [AdicSeries_norm_eq, AdicSeries_zero, norm_zero]
-
-@[simp]
-theorem AdicSeries_norm_le (n:ℤ)(f:(AdicSeries E)): ‖f.coeff n‖≤ ‖f‖ :=by
-  simp only [AdicSeries_norm_eq,←AdicSeries_norm_mk]
-  exact BoundedContinuousFunction.norm_coe_le_norm f.norm_mk n
 
 
 
@@ -967,7 +1062,7 @@ end BoundedSeriesEmbadding
 
 section  Algebra
 variable{ E :Type*}[NormedCommRing E][IsUltrametricDist E][CompleteSpace E][NormMulClass E]
-{R : Type*} [CommRing R] [Algebra R E]
+{R : Type*} [CommRing R][PseudoMetricSpace R][Algebra R E][IsBoundedSMul R E]
 
 
 
@@ -975,21 +1070,23 @@ instance :IsScalarTower E (AdicSeries E) (AdicSeries E) where
   smul_assoc a b c:=by
    ext n
    simp only [smul_eq_mul, coeff_mul, coeff_smul,mul_assoc]
-   refine Summable.tsum_mul_left a (Summable_of_addAntidiagonal n b.1 c.1 b.2 c.2)
+   refine Summable.tsum_mul_left a (Summable_of_addAntidiagonal n b.2 c.2 b.3 c.3)
 
 
 #check Summable.tsum_const_smul
+
+
 
 instance :Algebra R (AdicSeries E) :=by
   refine Algebra.ofModule ?_ ?_
   intro a b c
   ext n
   simp only [coeff_mul, Set.top_eq_univ, coeff_smul, Algebra.smul_mul_assoc]
-  refine  Summable.tsum_const_smul a (Summable_of_addAntidiagonal n b.1 c.1 b.2 c.2)
+  refine  Summable.tsum_const_smul a (Summable_of_addAntidiagonal n b.2 c.2 b.3 c.3)
   intro a b c
   ext n
   simp only [coeff_mul, Set.top_eq_univ, coeff_smul, Algebra.mul_smul_comm]
-  refine Summable.tsum_const_smul a (Summable_of_addAntidiagonal n b.1 c.1 b.2 c.2)
+  refine Summable.tsum_const_smul a (Summable_of_addAntidiagonal n b.2 c.2 b.3 c.3)
 
 @[simp]
 theorem Algbra_map_equiv {e:E}: single 0 e =algebraMap _ _ e :=by

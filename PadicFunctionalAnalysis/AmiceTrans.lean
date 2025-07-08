@@ -202,6 +202,8 @@ lemma sse: ∑ x ∈ range b, (-(1)) ^ (b - x) * ((b.choose x):ℤ_[p]) * (Ring.
 
 
 
+
+
 noncomputable def Amice_iso : D(ℤ_[p],E) ≃ₗ[ℤ_[p]] (BoundedContinuousFunction ℕ E)where
      toFun a :={
        toFun n:=a (mahler (p:=p) n• 1)
