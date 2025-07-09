@@ -4,7 +4,8 @@ import Mathlib.Analysis.Normed.Group.Ultra
 
 
 open Filter
-variable {p : ℕ} [hp : Fact p.Prime]{ E :Type*}[NormedleOneCommRing E][IsUltrametricDist E]
+variable {p : ℕ} [hp : Fact p.Prime]{ E :Type*}[NormedCommRing E]
+[IsUltrametricDist E] [NormMulClass E] [Nontrivial E]
 
 
 namespace PadicInt
@@ -12,19 +13,17 @@ namespace PadicInt
 
 
 
-noncomputable def action (c:ℤ_[p]):((C(ℤ_[p], E) →L[E] E)) →ₗ[E]
-((C(ℤ_[p], E) →L[E] E) ) where
+noncomputable def G_action (c:ℤ_[p]):(D(ℤ_[p],E)) →ₐ[E]
+(D(ℤ_[p],E)) where
   toFun μ:= {
-     toFun f :=  μ (⟨fun x => f  (c•x),
-      Continuous.comp f.2 (ContinuousMap.continuous (c•ContinuousMap.id ℤ_[p]))⟩)
+     toFun f :=  μ (f.comp (c•ContinuousMap.id ℤ_[p]))
      map_add' _ _ :=by
       rw[(ContinuousLinearMap.map_add μ  _ _).symm]
       exact rfl
      map_smul' u _:=by
-      simp only [ContinuousMap.coe_smul, ContinuousMap.coe_id, RingHom.id_apply, smul_eq_mul]
+      simp only [RingHom.id_apply, smul_eq_mul]
       exact id (Eq.symm ((ContinuousLinearMap.map_smul_of_tower μ u  _).symm))
      cont :=by
-      simp
       refine Continuous.comp μ.2 ?_
       rw[continuous_iff_continuousAt]
       intro g
@@ -45,14 +44,48 @@ noncomputable def action (c:ℤ_[p]):((C(ℤ_[p], E) →L[E] E)) →ₗ[E]
  }
   map_add' a b :=by
     ext c
-    simp
-  map_smul' a b :=by
-     ext c
-     simp
+    simp only [ContinuousLinearMap.add_apply, ContinuousLinearMap.coe_mk', LinearMap.coe_mk,
+      AddHom.coe_mk]
+  map_mul' a b :=by
+    ext n
+    simp only [ContinuousLinearMap.coe_mk', LinearMap.coe_mk,
+      AddHom.coe_mk,Measure_mul]
+    unfold Convolution
+    simp only [ContinuousLinearMap.coe_mk', LinearMap.coe_mk, AddHom.coe_mk, ContinuousMap.coe_comp,
+      ContinuousMap.coe_smul, ContinuousMap.coe_id]
+    refine DFunLike.congr rfl ?_
+    ext m
+    simp only [ContinuousMap.coe_mk, ContinuousMap.comp_apply, ContinuousMap.coe_smul,
+      ContinuousMap.coe_id, Pi.smul_apply, id_eq, smul_eq_mul]
+    refine DFunLike.congr rfl ?_
+    ext k
+    simp only [ContinuousMap.coe_mk, Function.comp_apply, Pi.smul_apply, id_eq, smul_eq_mul,
+      ContinuousMap.comp_apply, ContinuousMap.coe_smul, ContinuousMap.coe_id]
+    ring_nf
+  map_one':=by
+    ext f
+    simp only [Measure_one, ContinuousLinearMap.coe_mk', LinearMap.coe_mk, AddHom.coe_mk]
+    unfold Measure_One
+    simp only [ContinuousLinearMap.coe_mk', LinearMap.coe_mk, AddHom.coe_mk,
+      ContinuousMap.comp_apply, ContinuousMap.coe_smul, ContinuousMap.coe_id, Pi.smul_apply, id_eq,
+      smul_eq_mul, mul_zero]
+  map_zero' :=by
+    ext f
+    simp only [ContinuousLinearMap.zero_apply, ContinuousLinearMap.coe_mk', LinearMap.coe_mk,
+      AddHom.coe_mk]
+  commutes':=by
+    intro s
+    ext f
+    simp only [Algebra_map, Measure_one, ContinuousLinearMap.coe_smul', Pi.smul_apply, smul_eq_mul,
+      ContinuousLinearMap.coe_mk', LinearMap.coe_mk, AddHom.coe_mk]
+    unfold Measure_One
+    simp only [ContinuousLinearMap.coe_mk', LinearMap.coe_mk, AddHom.coe_mk,
+      ContinuousMap.comp_apply, ContinuousMap.coe_smul, ContinuousMap.coe_id, Pi.smul_apply, id_eq,
+      smul_eq_mul, mul_zero]
 
 
-noncomputable def ϕ :((C(ℤ_[p], E) →L[E] E) ) →ₗ[E]
-((C(ℤ_[p], E) →L[E] E) ) := (action p)
+noncomputable def varphi :(D(ℤ_[p],E)) →ₐ[E]
+(D(ℤ_[p],E)) := (G_action p)
 
 noncomputable def Clopen_set_padic_nonunit :TopologicalSpace.Clopens ℤ_[p] where
   carrier :=(nonunits ℤ_[p])
@@ -95,7 +128,7 @@ lemma div_p (b:ℤ_[p])(sh:b∈ (Clopen_set_padic_nonunit)) :  ‖b.1 / ↑p‖ 
   exact this
 
 
-noncomputable def ψ_function_1 (g:C(ℤ_[p], E)):C(ℤ_[p],E)where
+noncomputable def psi_function_1 (g:C(ℤ_[p], E)):C(ℤ_[p],E)where
   toFun b:= letI:Decidable (b∈ (Clopen_set_padic_nonunit)) :=
                by exact Classical.propDecidable (b ∈ nonunits ℤ_[p])
         if a:(b∈(Clopen_set_padic_nonunit)) then g ⟨b.1/p,div_p b a⟩ else 0
@@ -137,7 +170,7 @@ noncomputable def ψ_function_1 (g:C(ℤ_[p], E)):C(ℤ_[p],E)where
           · exact Nat.pos_of_neZero p
           · refine mul_pos j1 (by simp;exact Nat.pos_of_neZero p)
         · intro j rj
-          have:=gt_of_ge_of_gt (by simp; exact Or.symm (Or.inr (Nat.cast_inv_le_one p)) ) rj
+          have:=lt_of_le_of_lt' (by simp; exact Or.symm (Or.inr (Nat.cast_inv_le_one p)) ) rj
           rw[dt2 j (dt j this)]
           rw[dt2 x A]
           let ej:ℤ_[p]:=⟨j.1 / p, (div_p j (dt j this)) ⟩
@@ -152,7 +185,7 @@ noncomputable def ψ_function_1 (g:C(ℤ_[p], E)):C(ℤ_[p],E)where
                have:‖j.1-x.1‖=‖j-x‖:=rfl
                rw[this]
                have:=min_le_right (↑p)⁻¹ (u_1 * (↑p)⁻¹)
-               exact gt_of_ge_of_gt this rj
+               exact lt_of_le_of_lt' this rj
 
             have:‖j.1-x.1‖*(p:ℝ)<u_1 * (p:ℝ)⁻¹*(p:ℝ):=by
               have y:(p:ℝ)>0 :=by
@@ -173,7 +206,7 @@ noncomputable def ψ_function_1 (g:C(ℤ_[p], E)):C(ℤ_[p],E)where
         rw[NormedAddCommGroup.tendsto_nhds_nhds]
         intro m hs
         have dt (x' : ℤ_[p])(es: ‖x' - x‖ < 1) :x'∉ (Clopen_set_padic_nonunit) :=by
-          have g1:=PadicInt.isUnit_iff.mp (IsLocalRing.not_mem_maximalIdeal.mp B)
+          have g1:=PadicInt.isUnit_iff.mp (IsLocalRing.notMem_maximalIdeal.mp B)
           have e:‖x'‖ =1 :=by
              have:‖(x' - x) +x‖=max ‖x' - x‖  ‖x‖ :=by
                refine IsUltrametricDist.norm_add_eq_max_of_norm_ne_norm ?_
@@ -217,17 +250,17 @@ noncomputable def ψ_function_1 (g:C(ℤ_[p], E)):C(ℤ_[p],E)where
 
 
 
-noncomputable def ψ_function: C(ℤ_[p],E) →L[E] C(ℤ_[p],E) where
-  toFun g:=ψ_function_1 g
+noncomputable def psi_function: C(ℤ_[p],E) →L[E] C(ℤ_[p],E) where
+  toFun g:=psi_function_1 g
 
   map_add' a b :=by
 
     ext x
     simp
     rcases (Classical.em (x ∈ Clopen_set_padic_nonunit)) with A|B
-    · unfold ψ_function_1
+    · unfold psi_function_1
       simp[A]
-    · unfold ψ_function_1
+    · unfold psi_function_1
       simp[B]
 
 
@@ -237,9 +270,9 @@ noncomputable def ψ_function: C(ℤ_[p],E) →L[E] C(ℤ_[p],E) where
     ext x
     simp
     rcases (Classical.em (x ∈ Clopen_set_padic_nonunit)) with A|B
-    · unfold ψ_function_1
+    · unfold psi_function_1
       simp[A]
-    · unfold ψ_function_1
+    · unfold psi_function_1
       simp[B]
   cont :=by
       rw[continuous_iff_continuousAt]
@@ -255,13 +288,13 @@ noncomputable def ψ_function: C(ℤ_[p],E) →L[E] C(ℤ_[p],E) where
          rw[ContinuousMap.norm_lt_iff ]
          ·intro y
           rcases (Classical.em (y ∈ Clopen_set_padic_nonunit)) with A|B
-          · unfold ψ_function_1
+          · unfold psi_function_1
             simp[A]
             have:‖x ⟨↑y / ↑p, div_p y A⟩ - g ⟨↑y / ↑p, div_p y A⟩‖
              =‖(x -g) ⟨↑y / ↑p, div_p y A⟩‖:=rfl
             rw[this]
             exact lt_of_le_of_lt (ContinuousMap.norm_coe_le_norm (x - g) ⟨y.1 / p, div_p y A⟩) sx
-          · unfold ψ_function_1
+          · unfold psi_function_1
             simp[B]
             exact rs
          ·exact rs
@@ -271,17 +304,17 @@ noncomputable def ψ_function: C(ℤ_[p],E) →L[E] C(ℤ_[p],E) where
 
 
 
-noncomputable def ψ :((C(ℤ_[p], E) →L[E] E) ) →ₗ[E]
-((C(ℤ_[p], E) →L[E] E) ) where
+noncomputable def psi :D(ℤ_[p], E)→ₗ[E]
+D(ℤ_[p], E) where
    toFun a:={
-    toFun g := a ( ψ_function g)
+    toFun g := a ( psi_function g)
     map_add' x y:=by
       simp
     map_smul' m g:=by
       simp only [←map_smul]
       refine DFunLike.congr rfl (by simp only [map_smul, RingHom.id_apply] )
     cont :=by
-     refine Continuous.comp' a.2 (ContinuousLinearMap.continuous ψ_function)
+     refine Continuous.comp' a.2 (ContinuousLinearMap.continuous psi_function)
   }
    map_add' a b :=by
       simp
@@ -312,9 +345,9 @@ lemma ns :IsClopen ({a | IsUnit a}: Set ℤ_[p]):=by
 
 
 
-lemma lema_1: (ψ (p:=p))∘(ϕ (p:=p) (E :=E)) = id :=by
+lemma lema_1: (psi (p:=p))∘(varphi (p:=p) (E :=E)) = id :=by
    ext c hs
-   unfold ψ ϕ ψ_function action ψ_function_1
+   unfold psi varphi psi_function G_action psi_function_1
    simp_all
    refine DFunLike.congr_arg c ?_
    ext r
@@ -328,8 +361,9 @@ lemma lema_1: (ψ (p:=p))∘(ϕ (p:=p) (E :=E)) = id :=by
    simp
    exact NeZero.ne p
 
-lemma lema_11 (a:(ℤ_[p])ˣ): (action (p:=p) a.1)∘(ψ (p:=p)) = (ψ (p:=p))∘(action (p:=p) (E :=E) a.1):=by
-  unfold ψ action ψ_function ψ_function_1
+lemma lema_11 (a:(ℤ_[p])ˣ): (G_action (p:=p) a.1)∘(psi (p:=p)) = (psi (p:=p))∘
+(G_action (p:=p) (E :=E) a.1):=by
+  unfold psi G_action psi_function psi_function_1
   ext f x
   simp
   refine DFunLike.congr_arg f ?_
@@ -346,15 +380,14 @@ lemma lema_11 (a:(ℤ_[p])ˣ): (action (p:=p) a.1)∘(ψ (p:=p)) = (ψ (p:=p))�
   have: ↑a * y ∉ Clopen_set_padic_nonunit :=by
     unfold Clopen_set_padic_nonunit
     simp
-    exact IsLocalRing.not_mem_maximalIdeal.mp l2
+    exact IsLocalRing.notMem_maximalIdeal.mp l2
   simp[this]
 
-variable[ Nontrivial E]
-lemma lema_3 : id-(ϕ (p:=p) (E :=E))∘(ψ (p:=p ) (E :=E))
+lemma lema_3 : id-(varphi (p:=p) (E :=E))∘(psi (p:=p ) (E :=E))
 = restriction (p:=p) ⟨({a | IsUnit a}: Set ℤ_[p]),ns⟩
 :=by
   ext a b
-  unfold ψ ϕ ψ_function restriction action ψ_function_1
+  unfold psi varphi psi_function restriction G_action psi_function_1
    Mul_measure_by_continuous_function
   simp_all
   rw[← ContinuousLinearMap.map_sub]
@@ -372,9 +405,9 @@ lemma lema_3 : id-(ϕ (p:=p) (E :=E))∘(ψ (p:=p ) (E :=E))
      refine (mul_inv_eq_iff_eq_mul₀ (Ne.symm (NeZero.ne' (p:ℚ_[p])))).mpr (by ring)
     rw[this]
     simp only [sub_self]
-    refine Eq.symm (mul_eq_zero_of_right (b x) ((Set.indicator_eq_zero_iff_not_mem E).mpr j1))
+    refine Eq.symm (mul_eq_zero_of_right (b x) ((Set.indicator_eq_zero_iff_notMem E).mpr j1))
   · simp[j2]
-    simp[IsLocalRing.not_mem_maximalIdeal.mp j2]
+    simp[IsLocalRing.notMem_maximalIdeal.mp j2]
 
 
 end PadicInt

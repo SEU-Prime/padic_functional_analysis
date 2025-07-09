@@ -468,7 +468,7 @@ noncomputable instance PadicMeasureRing : CommRing   D(ℤ_[p],E) where
     Convolution_NatCast]
 
 variable [Algebra ℤ_[p] E] [ContinuousConstSMul ℤ_[p] E][CompleteSpace E]
-noncomputable instance PadicMeasureAlgebra: Algebra ℤ_[p]  D(ℤ_[p],E) :=by
+noncomputable instance : Algebra ℤ_[p]  D(ℤ_[p],E) :=by
  refine Algebra.ofModule' ?_ ?_
  intro x s
  calc
@@ -487,8 +487,34 @@ noncomputable instance PadicMeasureAlgebra: Algebra ℤ_[p]  D(ℤ_[p],E) :=by
       unfold  Convolution Measure_One
       ext n
       simp only [ContinuousLinearMap.coe_smul', ContinuousLinearMap.coe_mk', LinearMap.coe_mk,
-        AddHom.coe_mk, Pi.smul_apply, ContinuousMap.coe_mk, add_zero, smul_eq_mul,
-        mul_eq_mul_left_iff]
+        AddHom.coe_mk, Pi.smul_apply, ContinuousMap.coe_mk, add_zero]
       exact rfl
+
+
+noncomputable instance : Algebra E  D(ℤ_[p],E) :=by
+ refine Algebra.ofModule' ?_ ?_
+ intro x s
+ calc
+    _=Convolution (x•(Measure_One (p:=p))) s :=by rfl
+    _= _ :=by
+      unfold  Convolution Measure_One
+      ext n
+      simp only [ContinuousLinearMap.coe_smul', ContinuousLinearMap.coe_mk', LinearMap.coe_mk,
+        AddHom.coe_mk, Pi.smul_apply, ContinuousMap.coe_mk, Function.comp_apply, zero_add]
+      rw[← (ContinuousLinearMap.map_smul_of_tower s x n)]
+      refine DFunLike.congr rfl rfl
+ intro x s
+ calc
+    _=Convolution s (x•(Measure_One (p:=p)))  :=by rfl
+    _= _ :=by
+      unfold  Convolution Measure_One
+      ext n
+      simp only [ContinuousLinearMap.coe_smul', ContinuousLinearMap.coe_mk', LinearMap.coe_mk,
+        AddHom.coe_mk, Pi.smul_apply, ContinuousMap.coe_mk, add_zero]
+      exact rfl
+
+omit [Algebra ℤ_[p] E] [ContinuousConstSMul ℤ_[p] E] [CompleteSpace E]
+lemma Algebra_map (s:E): algebraMap  E  D(ℤ_[p],E) s =s• 1 :=by
+  exact rfl
 
 end PadicInt

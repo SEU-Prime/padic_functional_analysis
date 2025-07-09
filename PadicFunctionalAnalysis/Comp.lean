@@ -423,7 +423,7 @@ theorem trunc_comp_eq_sum_range {n f g} :
 
 
 theorem coe_comp_eq_sum_range (f : R[X]) (g):
-    f ∘ᶠ g = ∑ i in range (natDegree f + 1), C R (f.coeff i) * g ^ i := by
+    f ∘ᶠ g = ∑ i ∈ range (natDegree f + 1), C R (f.coeff i) * g ^ i := by
   rw [coe_comp_eq_aeval, aeval_eq_sum_range]
   simp_rw [smul_eq_C_mul]
 
@@ -443,7 +443,7 @@ private lemma coeff_comp_of_constantCoeff_eq_zero {n f g} (h : constantCoeff R g
      exact h
 
   · intro m hm
-    simp only [Nat.succ_eq_add_one] at hm
+    simp only at hm
     apply mul_eq_zero_of_right
     have : X^m ∣ g^m :=by
       apply pow_dvd_pow_of_dvd
@@ -633,6 +633,7 @@ theorem add_comp {f g h : R⟦X⟧} (hf : f.HasComp h) (hg : g.HasComp h) :
        apply le_max_right
   · apply le_max_of_le_left
     apply le_max_left
+
 theorem sum_comp {A} {S : Finset A} {f : A → R⟦X⟧} {g : R⟦X⟧}
     (h : ∀ s : A, s ∈ S → (f s).HasComp g) :
     (∑ s ∈ S, f s) ∘ᶠ g = ∑ s ∈ S, (f s) ∘ᶠ g := by
@@ -662,7 +663,7 @@ theorem sum_comp {A} {S : Finset A} {f : A → R⟦X⟧} {g : R⟦X⟧}
   sorry
 theorem prod_comp {A} {S : Finset A} {f : A → R⟦X⟧} {g : R⟦X⟧}
     (h : ∀ s : A, s ∈ S → (f s).HasComp g) :
-    (∏ s in S, f s) ∘ᶠ g = ∏ s in S, (f s) ∘ᶠ g := by
+    (∏ s ∈ S, f s) ∘ᶠ g = ∏ s ∈ S, (f s) ∘ᶠ g := by
   induction S using Finset.induction
   case empty => sorry
   /-  rw [prod_empty, prod_empty, one_comp]
