@@ -313,7 +313,7 @@ lemma  Double_Riemman_Sum (μ_1 μ_2:  D(ℤ_[p],E))(f :  C(ℤ_[p],E)) : ∀ ε
   use ms
   intro n hn m hm
   rw[help4 n  μ_2]
-  simp only [smul_eq_mul, gt_iff_lt]
+  simp only [smul_eq_mul]
   rw [←Finset.sum_sub_distrib]
   refine AdicSeries.IsUltrametricDist.Nonarchimedean univ_nonempty ?_
   intro i si
@@ -356,7 +356,7 @@ lemma  Double_Riemman_Sum (μ_1 μ_2:  D(ℤ_[p],E))(f :  C(ℤ_[p],E)) : ∀ ε
   rcases (eq_or_ne ((toZModPow n) x) i) with l1|l2
   · rcases (eq_or_ne ((toZModPow m) y) j) with l3|l4
     · simp only[l1,l3,↓reduceIte]
-      simp only [norm_one, one_mul, gt_iff_lt]
+      simp only [gt_iff_lt]
       simp [NormedAddGroup.dist_eq] at  hsw
       simp[IsAbsoluteValue.abv_one' norm]
       refine hsw  ?_
@@ -365,7 +365,7 @@ lemma  Double_Riemman_Sum (μ_1 μ_2:  D(ℤ_[p],E))(f :  C(ℤ_[p],E)) : ∀ ε
         simp only [map_sub, map_add, map_natCast]
         have j1:(toZModPow ms) x = i :=by
           have:  (toZModPow n) (x-(i.1:ℤ_[p]))=0 :=by
-             simp only [map_sub, map_add, map_natCast,l1,sub_self]
+             simp only [map_sub, map_natCast, l1, sub_self]
           rw[← RingHom.mem_ker,ker_toZModPow,← Ideal.span_singleton_pow] at this
           have := (Ideal.pow_le_pow_right hn) this
           rw[Ideal.span_singleton_pow,←ker_toZModPow,RingHom.mem_ker] at this
@@ -376,7 +376,7 @@ lemma  Double_Riemman_Sum (μ_1 μ_2:  D(ℤ_[p],E))(f :  C(ℤ_[p],E)) : ∀ ε
             _=_:=by simp
         have j2:(toZModPow ms) y = j :=by
           have:  (toZModPow m) (y-(j.1:ℤ_[p]))=0 :=by
-             simp only [map_sub, map_add, map_natCast,l3,sub_self]
+             simp only [map_sub, map_natCast, l3, sub_self]
           rw[← RingHom.mem_ker,ker_toZModPow,← Ideal.span_singleton_pow] at this
           have := (Ideal.pow_le_pow_right hm) this
           rw[Ideal.span_singleton_pow,←ker_toZModPow,RingHom.mem_ker] at this

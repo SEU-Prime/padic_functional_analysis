@@ -14,6 +14,7 @@ import Mathlib.Topology.Algebra.Nonarchimedean.AdicTopology
 # The Amice Transform of p-adic measure
 
 
+
 ## References
 
 * [P. Colmez, *Fonctions d'une variable p-adique*][colmez2010]
@@ -201,13 +202,93 @@ lemma sse: ∑ x ∈ range b, (-(1)) ^ (b - x) * ((b.choose x):ℤ_[p]) * (Ring.
   exact sum_eq_zero this
 
 
+@[simp]
+theorem Z_le_padic (p:ℕ )[hp : Fact p.Prime]{E : Type*}[NormedCommRing E]
+[NormMulClass E][Algebra ℤ_[p] E][IsBoundedSMul ℤ_[p] E][IsScalarTower ℤ ℤ_[p] E]
+[NormOneClass E](x:ℤ): ‖(x:E)‖≤ ‖(x:ℤ_[p])‖  :=by
+
+   have: (x:E)=(x:ℤ_[p])•1 :=by
+     simp only[←(zsmul_one x),IsScalarTower.smul_assoc]
+     simp only [zsmul_eq_mul, mul_one, one_smul]
+   rw[this]
+   have:=(dist_smul_pair (x:ℤ_[p]) (1:E) 0)
+   simp [smul_zero, dist_zero_right, norm_one, mul_one] at this
+   refine (this).trans ?_
+   simp only [le_refl]
+
+
+variable [NormOneClass E][CharZero E]
+
+omit [CompleteSpace E]
+lemma Measure_Bounded (a:D(ℤ_[p],E)) :∃ C, (∀ f:C(ℤ_[p],E),‖f‖ ≤  1 →
+ ‖a f‖≤ C ):=by
+  have s1:=Continuous.tendsto' a.2 0 0 (ContinuousLinearMap.map_zero a)
+  rw[NormedAddCommGroup.tendsto_nhds_nhds] at s1
+  choose h sh1 sh2 using (s1 1 (Real.zero_lt_one))
+  simp only [sub_zero, AddHom.toFun_eq_coe, LinearMap.coe_toAddHom,
+    ContinuousLinearMap.coe_coe] at sh2
+  obtain ⟨k, hk⟩ :=  @exists_pow_neg_lt p _ (h/2) (mod_cast ( half_pos sh1))
+  use ‖(p:E)‖^(-k:ℤ)
+  intro f hf
+  have: ‖p^k•f‖≤  (h/2) :=by
+    rw[ContinuousMap.norm_le_of_nonempty]
+    intro s
+    simp only [nsmul_eq_mul, Nat.cast_pow, ContinuousMap.mul_apply, ContinuousMap.pow_apply,
+      ContinuousMap.natCast_apply, norm_mul]
+    rw[← Int.cast_natCast,← Int.cast_pow]
+    have:=Z_le_padic p (E:=E) ((p)^k)
+    simp only [Int.cast_pow, Int.cast_natCast, norm_pow, norm_p, inv_pow] at this
+    simp only [zpow_neg, zpow_natCast] at hk
+    simp only [Int.cast_pow, Int.cast_natCast, norm_pow, ge_iff_le]
+    rw[←mul_one (h/2)]
+    refine le_of_lt ?_
+    refine mul_lt_mul_of_nonneg_of_pos ((lt_of_le_of_lt this hk)) (le_trans
+      (ContinuousMap.norm_coe_le_norm f s) hf) (by simp only [norm_nonneg, pow_nonneg])
+       (Real.zero_lt_one)
+  specialize sh2  (p^k•f)  (lt_of_le_of_lt this (div_two_lt_of_pos sh1))
+  have: a (p ^ k • f)= p ^ k • a (f) :=by
+    have: (p^k)• f=(p^k:E)•f :=by
+      ext n
+      simp only [nsmul_eq_mul, Nat.cast_pow, ContinuousMap.mul_apply, ContinuousMap.pow_apply,
+        ContinuousMap.natCast_apply, ContinuousMap.coe_smul, Pi.smul_apply, smul_eq_mul]
+    rw[this]
+    simp only [map_smul, smul_eq_mul, nsmul_eq_mul, Nat.cast_pow]
+  rw[this] at sh2
+  simp only [nsmul_eq_mul, Nat.cast_pow, norm_mul, norm_pow] at sh2
+  have : ‖a f‖ = ‖(p:E)‖^(-k:ℤ) *(‖(p:E)‖^(k)*‖(a f)‖ ) :=by
+         simp only [zpow_neg, zpow_natCast,←mul_assoc,
+         ]
+         rw[IsUnit.inv_mul_cancel (IsUnit.pow k (Ne.isUnit (norm_ne_zero_iff.mpr
+            (Nat.cast_ne_zero.mpr (Ne.symm (NeZero.ne' p)))))),one_mul]
+  rw[this]
+  nth_rw 2 [← mul_one (‖(p:E)‖^(-k:ℤ ))]
+  refine le_of_lt ( mul_lt_mul_of_le_of_lt_of_nonneg_of_pos ( Preorder.le_refl _) sh2 (
+    Left.mul_nonneg (by simp only [norm_nonneg, pow_nonneg]) (norm_nonneg _)
+  ) ?_)
+  simp only [zpow_neg, zpow_natCast, inv_pos]
+  refine pow_pos (norm_pos_iff.mpr (Ne.symm (NeZero.ne' _))) k
 
 
 
+variable [CompleteSpace E]
 noncomputable def Amice_iso : D(ℤ_[p],E) ≃ₗ[ℤ_[p]] (BoundedContinuousFunction ℕ E)where
      toFun a :={
        toFun n:=a (mahler (p:=p) n• 1)
-       map_bounded' :=by sorry
+       map_bounded' :=by
+        choose C hc using  (Measure_Bounded a)
+        use C
+        intro x y
+        rw[NormedAddGroup.dist_eq,← ContinuousLinearMap.map_sub]
+        refine hc _ ?_
+        rw[ContinuousMap.norm_le_of_nonempty]
+        intro s
+        simp only [ContinuousMap.sub_apply, ContinuousMap.coe_smul', ContinuousMap.coe_one,
+          Pi.smul_apply', Pi.one_apply,← sub_smul]
+        have:=(dist_smul_pair ((mahler x) s - (mahler y) s)  (1:E) 0)
+        simp only [smul_zero, NormedAddGroup.dist_eq, sub_zero, norm_one, mul_one] at this
+        refine le_trans this (norm_le_one _)
+
+
      }
      map_add' f g:=rfl
      map_smul' f g :=rfl
