@@ -9,7 +9,7 @@ variable (p : ℕ) [hp : Fact p.Prime]{ E :Type*}
 
 namespace PadicInt
 
-lemma Continuous_Convolution (μ : D(ℤ_[p],E)) (g : C(ℤ_[p],E)) :Continuous
+lemma Continuous_Convolution (μ : D(ℤ_[p],E))(g : C(ℤ_[p],E)) :Continuous
 fun b => μ (g.comp ⟨fun(x : ℤ_[p])=> x + b , (continuous_add_right b)⟩ ) :=by
   refine Continuous.comp' μ.2 (continuous_iff_continuousAt.mpr fun x => ContinuousAt.tendsto
   (NormedAddCommGroup.tendsto_nhds_nhds.mpr fun s hs => ?_) )
@@ -18,7 +18,7 @@ fun b => μ (g.comp ⟨fun(x : ℤ_[p])=> x + b , (continuous_add_right b)⟩ ) 
   simp only [ContinuousMap.sub_apply, ContinuousMap.comp_apply, ContinuousMap.coe_mk,← NormedAddGroup.dist_eq]
   refine hsw (by simpa [NormedAddGroup.dist_eq, add_sub_add_left_eq_sub] using fs)
 
-noncomputable def Convolution : D(ℤ_[p],E) →D(ℤ_[p],E)→ D(ℤ_[p],E)
+noncomputable def Convolution : D(ℤ_[p],E) → D(ℤ_[p],E) → D(ℤ_[p],E)
 | μ_1 ,μ_2 => {
   toFun g:=μ_2 ⟨fun b => μ_1 (g.comp ⟨fun(x : ℤ_[p])=> x + b , (continuous_add_right b)⟩ ), Continuous_Convolution _ _ _⟩
   map_add' x y:=by
@@ -41,64 +41,6 @@ noncomputable def Convolution : D(ℤ_[p],E) →D(ℤ_[p],E)→ D(ℤ_[p],E)
     ContinuousMap.comp_apply, ContinuousMap.coe_mk] using  lt_of_le_of_lt (ContinuousMap.norm_coe_le_norm (e - x) (x_2 + x_1)) se)
   }
 
-lemma help6 (m :ℕ)(i :ℕ)( f : C(ℤ_[p],E))(μ_1 :  D(ℤ_[p],E)) :
-Continuous fun b=> μ_1 ((Padic_cover p (E:=E) m i )• f.comp ⟨fun(x : ℤ_[p])=> x + b , (continuous_add_right b)⟩ ) :=by
-  refine Continuous.comp' μ_1.2 (Continuous.comp' (continuous_const_smul (Padic_cover p m i)) (continuous_iff_continuousAt.mpr fun x =>
-   (ContinuousAt.tendsto (NormedAddCommGroup.tendsto_nhds_nhds.mpr fun ε hε => ?_ ))))
-  choose e se hsw using (ContinuousMap.uniform_continuity f ε hε)
-  refine ⟨e,⟨se,fun x' hx => (ContinuousMap.norm_lt_iff _ hε).mpr fun x1 => ?_⟩⟩
-  simp only [ContinuousMap.sub_apply, ContinuousMap.comp_apply, ContinuousMap.coe_mk,← NormedAddGroup.dist_eq]
-  refine hsw (by simpa using hx)
-
-lemma Sum_Comm (μ_1 μ_2:  D(ℤ_[p],E))(f :  C(ℤ_[p], E))(  m n : ℕ):
-∑ x :Fin (p^n), (∑ y:Fin (p^m) , f (x+y) *((Restriction p (PadicBasis p n y)  μ_1) 1 ))
-* ((Restriction p (PadicBasis p n x)  μ_2) 1) = ∑ x :Fin (p^m), (∑ y:Fin (p^n) ,
-f (x+y) *((Restriction p (PadicBasis p n y)  μ_2) 1 )) * ((Restriction p (PadicBasis p n x)  μ_1) 1):=by
-  sorry
-/-  have:∑ x :Fin (p^n), (∑ y:Fin (p^m) , f (x+y) *((Restriction p (PadicBasis p n y)  μ_1) 1 ))
-* ((Restriction p (PadicBasis p n x)  μ_2) 1) =∑ x :Fin (p^n), ∑ y:Fin (p^m) ,
- f (x+y) * ((Restriction p (PadicBasis p n y)  μ_1) 1 )
-*((Restriction p (PadicBasis p n x) μ_2) 1) :=by
-    refine sum_equiv ?_ (fun i ↦ ?_) ?_
-    rfl
-    constructor
-    · intro f
-      simp
-    intro g
-    simp
-    intro i si
-    simp only [Equiv.refl_apply,sum_mul univ]
-  rw[this]
-  have:∑ x :Fin (p^n), ∑ y:Fin (p^m) ,
- f (x+y) *((Restriction p PadicBasis p n y  μ_1) 1 )
-*((Restriction p ⟨padicBasis (p:=p) n x,IsClopenL n x ⟩  μ_2) 1) =∑ x :Fin (p^n), ∑ y:Fin (p^m) ,
- f (x+y) *((Restriction p ⟨padicBasis (p:=p) n x,IsClopenL n x ⟩  μ_2) 1 )
-*((Restriction p PadicBasis p n y  μ_1) 1) :=by
-    refine sum_equiv ?_ (fun i ↦ ?_) ?_
-    rfl
-    constructor
-    · intro f
-      simp
-    intro g
-    simp
-    intro i si
-    refine Finset.sum_congr rfl ?_
-    intro x hx
-    simp
-    ring
-  rw[this,sum_comm]
-  refine sum_equiv ?_ (fun i ↦ ?_) ?_
-  rfl
-  constructor
-  · intro f
-    simp
-  intro g
-  simp
-  intro i si
-  simp only [Equiv.refl_apply,sum_mul univ]
-  refine Finset.sum_congr rfl ?_
-  intro x hx
-  ring_nf-/
 
 @[simp]
 theorem Convolution_left_distrib  (μ_1 μ_2 μ_3 :  D(ℤ_[p],E)):
@@ -129,13 +71,11 @@ noncomputable def Measure_One :    D(ℤ_[p],E) where
 noncomputable instance : Mul (D(ℤ_[p],E)) where
   mul x y := Convolution p x y
 
-
 @[simp]
 theorem Measure_mul {x y : D(ℤ_[p],E)}: x * y = Convolution p x y := rfl
 
 noncomputable instance :  One D(ℤ_[p],E)  where
   one := Measure_One p
-
 
 @[simp]
 theorem Measure_one : (1: D(ℤ_[p],E))=Measure_One p := rfl
@@ -181,13 +121,10 @@ lemma Mul_neg (f :C(ℤ_[p],ℤ_[p]) )(n :ℕ): (- (n + 1 : ℕ) : ℤ)• Measu
 - ((n + 1 : ℕ) • (Measure_One p f)):= neg_smul ((n +1 :ℕ) :ℤ) (Measure_One p f)
 
 @[simp]
-theorem Convolution_natCast_zero : (0:ℕ ) =(0 :  D(ℤ_[p],E))
- :=by
-  ext n
-  simp only [ContinuousLinearMap.zero_apply]
-  calc
-  _= 0 • (n 0) :=by rfl
-  _=_ :=by simp
+theorem Convolution_natCast_zero : (0:ℕ ) =(0 : D(ℤ_[p],E))
+ :=Eq.symm (ContinuousLinearMap.ext fun x => by simp only
+[ContinuousLinearMap.zero_apply, Convolution_NatCast, Measure_one, zero_nsmul])
+
 
 @[simp]
 theorem Convolution_natCast_succ {n:ℕ} : (((n + 1) : ℕ) : D(ℤ_[p],E)) =(n : D(ℤ_[p],E)) + 1
@@ -195,9 +132,54 @@ theorem Convolution_natCast_succ {n:ℕ} : (((n + 1) : ℕ) : D(ℤ_[p],E)) =(n 
 
 variable[IsUltrametricDist E][NormMulClass E][Nontrivial E]
 
-lemma  Double_Riemman_Sum (μ_1 μ_2:  D(ℤ_[p],E))(f :  C(ℤ_[p],E)) : ∀ ε >0 , ∃ N:ℕ ,∀ n≥ N,∀ m≥ N,
-‖∑ x :Fin (p^n), (∑ y:Fin (p^m) , f (x + y) * ((Restriction p (PadicBasis p n y)  μ_1) 1 ))
- * ((Restriction p (PadicBasis p n x)  μ_2) 1) - Convolution p μ_1 μ_2 f‖ < ε :=by sorry
+lemma  Double_Riemman_Sum (μ_1 μ_2:  D(ℤ_[p],E))(f :  C(ℤ_[p],E)) (ε :ℝ) (hε : ε > 0) : ∃ N:ℕ ,∀ n≥ N,∀ m≥ N,
+‖∑ x :Fin (p^n), ∑ y:Fin (p^m) , f (x + y) * (Restriction p (PadicBasis p m y)  μ_1) 1
+ * (Restriction p (PadicBasis p n x)  μ_2) 1 - Convolution p μ_1 μ_2 f‖ < ε :=by
+  simp only [ge_iff_le]
+  obtain ⟨h2,sh2,use2⟩:=(NormedAddCommGroup.tendsto_nhds_nhds.mp
+   (Continuous.tendsto' μ_2.2 0 0 (ContinuousLinearMap.map_zero μ_2))) ε hε
+  obtain ⟨h1,sh1,use1⟩:=NormedAddCommGroup.tendsto_nhds_nhds.mp
+    (Continuous.tendsto' μ_1.2 0 0 (ContinuousLinearMap.map_zero μ_1)) h2 sh2
+  simp at use1 use2
+  obtain⟨e,se,hsw⟩:=(ContinuousMap.uniform_continuity f h1 sh1)
+  obtain ⟨ms, hm1⟩ := exists_pow_neg_lt p se
+  refine ⟨ms,fun n hn m hm => ?_⟩
+  simp only[Mea_decompose p n _ f, ←Finset.sum_sub_distrib]
+  refine AdicSeries.IsUltrametricDist.Nonarchimedean univ_nonempty fun i si => ?_
+  rw[Mea_decompose p m (Convolution p μ_1 μ_2) _, ←Finset.sum_sub_distrib]
+  refine AdicSeries.IsUltrametricDist.Nonarchimedean univ_nonempty fun j sj => ?_
+  simp only [Restriction, Mul_measure_by_continuous_function, TopologicalSpace.Clopens.coe_mk,
+    smul_eq_mul, ContinuousLinearMap.coe_mk', LinearMap.coe_mk, AddHom.coe_mk, one_mul, Convolution,
+    ContinuousMap.mul_comp]
+  rw[← smul_eq_mul (f (_ + _ ) * μ_1 (_)), ← map_smul _, ← map_sub]
+  refine use2 _ ?_
+  rw[← smul_eq_mul (f (_ + _ ) ), ← map_smul _]
+  refine (ContinuousMap.norm_lt_iff _ sh2 ).mpr fun t => ?_
+  simp only [map_smul, smul_eq_mul, ContinuousMap.sub_apply, ContinuousMap.coe_smul,
+    ContinuousMap.coe_mk, Pi.smul_apply]
+  rw[mul_right_comm (f (_ + _ )) _  _, ← smul_eq_mul (f (_ + _ )* _), ← map_smul _, ← map_sub]
+  refine use1 _ ?_
+  refine (ContinuousMap.norm_lt_iff _ sh1).mpr fun t' => ?_
+  simp only [Set.indicator, Set.mem_preimage, Set.mem_singleton_iff, Pi.one_apply, mul_ite, mul_one,
+    mul_zero, ite_smul, zero_smul, ContinuousMap.sub_apply, ContinuousMap.mul_apply,
+    ContinuousMap.comp_apply, ContinuousMap.coe_mk, TopologicalSpace.Clopens.coe_mk, map_add,
+    ite_mul, one_mul, zero_mul]
+  rcases (eq_or_ne ((toZModPow n) t) i) with i1|i2
+  rcases (eq_or_ne ((toZModPow m) t') j) with j1|j2
+  simp only [i1, ↓reduceIte, ContinuousMap.coe_smul, ContinuousMap.coe_mk, Pi.smul_apply,
+    Set.mem_preimage, j1, Set.mem_singleton_iff, Set.indicator_of_mem, Pi.one_apply, smul_eq_mul,
+    mul_one, add_eq_right, add_eq_left]
+  sorry
+  simp only [i1, ↓reduceIte, ContinuousMap.coe_smul, ContinuousMap.coe_mk, Pi.smul_apply,
+    Set.mem_preimage, Set.mem_singleton_iff, j2, not_false_eq_true, Set.indicator_of_notMem,
+    smul_eq_mul, mul_zero, add_eq_right, zero_sub, norm_neg]
+  sorry
+  rcases (eq_or_ne ((toZModPow m) t') j) with j1|j2
+  simp only [i2, ↓reduceIte, ContinuousMap.zero_apply, j1, add_eq_left, zero_sub, norm_neg]
+  sorry
+  simp only [i2, ↓reduceIte, ContinuousMap.zero_apply, zero_sub, norm_neg]
+  sorry
+
 /-  unfold Convolution
   simp only [gt_iff_lt, ge_iff_le, ContinuousLinearMap.coe_mk', LinearMap.coe_mk, AddHom.coe_mk]
   intro ε hε
@@ -300,44 +282,27 @@ lemma  Double_Riemman_Sum (μ_1 μ_2:  D(ℤ_[p],E))(f :  C(ℤ_[p],E)) : ∀ ε
 
 @[simp]
 theorem Convolution_Comm ( μ_1 μ_2 :  D(ℤ_[p],E)):  Convolution p μ_1 μ_2 = Convolution p μ_2 μ_1 := by
- sorry
- /- ext f
-  choose N1 HN1  using  (Double_Riemman_Sum p (μ_1) (μ_2) f)
-  choose N2 HN2  using  (Double_Riemman_Sum p (μ_2) (μ_1) f)
+  refine ContinuousLinearMap.ext fun f => ?_
+  choose N1 HN1 using (Double_Riemman_Sum p (μ_1) (μ_2) f)
+  choose N2 HN2 using (Double_Riemman_Sum p (μ_2) (μ_1) f)
   by_contra ha
-  apply (norm_ne_zero_iff.mpr (sub_ne_zero_of_ne ha))
-
-  have:¬ ‖ (Convolution p μ_1 μ_2) f- (Convolution p  μ_2 μ_1) f‖ = 0 :=by
-    refine norm_ne_zero_iff.mpr (sub_ne_zero_of_ne ha)
-    exact sub_ne_zero_of_ne ha
-    by_contra sg
-    simp at sg
-    have:  (Convolution μ_1 μ_2) f  = (Convolution μ_2 μ_1) f :=by
-      calc
-       _ =(Convolution μ_1 μ_2) f -0 :=by simp
-       _ =(Convolution μ_1 μ_2) f -((Convolution μ_1 μ_2) f - (Convolution μ_2 μ_1) f) :=by rw[←sg]
-       _= _ :=by ring
-    exact ha this
-  let S:=(max (N1 (‖ (Convolution μ_1 μ_2) f- (Convolution μ_2 μ_1) f‖ /2)  (half_pos this))
-   (N2 (‖ (Convolution μ_1 μ_2) f- (Convolution μ_2 μ_1) f‖ /2)  (half_pos this)) )
-  have n11 := HN1 (‖ (Convolution μ_1 μ_2) f- (Convolution μ_2 μ_1) f‖ /2)  (half_pos this)
+  apply lt_irrefl ‖(Convolution p μ_1 μ_2) f - (Convolution p μ_2 μ_1) f‖
+  let S:=(max (N1 (‖ (Convolution p μ_1 μ_2) f- (Convolution p μ_2 μ_1) f‖ /2)  (half_pos (norm_sub_pos_iff.mpr ha)))
+   (N2 (‖ (Convolution p μ_1 μ_2) f- (Convolution p μ_2 μ_1) f‖ /2)  (half_pos (norm_sub_pos_iff.mpr ha))) )
+  have n11 := HN1 (‖ (Convolution p μ_1 μ_2) f- (Convolution p μ_2 μ_1) f‖ /2)  (half_pos (norm_sub_pos_iff.mpr ha))
    S (Nat.le_max_left _ _ ) S  (Nat.le_max_left _ _ )
-  have n12 := HN2 (‖ (Convolution μ_1 μ_2) f- (Convolution μ_2 μ_1) f‖ /2)  (half_pos this)
+  have n12 := HN2 (‖ (Convolution p  μ_1 μ_2) f- (Convolution p μ_2 μ_1) f‖ /2)  (half_pos (norm_sub_pos_iff.mpr ha))
    S  (Nat.le_max_right _ _ )  S  (Nat.le_max_right _ _ )
   simp at n11 n12
-  rw[Sum_Comm] at n11
-  have s1: ‖(Convolution μ_1 μ_2) f - (Convolution μ_2 μ_1) f‖ <
-    ‖(Convolution μ_1 μ_2) f - (Convolution μ_2 μ_1) f‖  :=by
-   nth_rw 2[← add_halves (‖(Convolution μ_1 μ_2) f - (Convolution μ_2 μ_1) f‖ )]
-   refine lt_of_le_of_lt ?_ (add_lt_add n11 n12)
-   nth_rw 1 [← sub_add_sub_cancel _  (∑ x :Fin (p^S), (∑ y:Fin (p^S) , f (x+y) *((Restriction p ⟨padicBasis (p:=p) S y,IsClopenL S y ⟩  μ_2) 1 ))*
-((Restriction p ⟨padicBasis (p:=p) S x,IsClopenL S x ⟩  μ_1) 1)) _ ]
-   rw[ norm_sub_rev ]
-   exact  norm_add_le _ _
-  have:¬ ‖(Convolution μ_1 μ_2) f - (Convolution μ_2 μ_1) f‖ <
-    ‖(Convolution μ_1 μ_2) f - (Convolution μ_2 μ_1) f‖  :=by simp only [lt_self_iff_false,
-      not_false_eq_true]
-  exact  this s1-/
+  nth_rw 2[← add_halves (‖(Convolution p μ_1 μ_2) f - (Convolution p μ_2 μ_1) f‖ )]
+  refine lt_of_le_of_lt ?_ (add_lt_add n11 n12)
+  nth_rw 1 [← sub_add_sub_cancel _  (∑ x :Fin (p^S), (∑ y:Fin (p^S) , f (x+y) *(Restriction p (PadicBasis p S y)  μ_2) 1 *
+(Restriction p (PadicBasis p S x)  μ_1)  1)) _ ]
+  rw[norm_sub_rev]
+  refine le_trans (norm_add_le _ _) (add_le_add_right (le_of_eq (congrArg norm (sub_right_inj.mpr ?_))) _)
+  rw[sum_comm]
+  refine Finset.sum_congr rfl fun x hx => (Finset.sum_congr rfl fun y hy => by ring_nf)
+
 @[simp]
 theorem Convolution_zero_mul(μ_1 :  D(ℤ_[p],E)) :  Convolution p 0 μ_1 =0
  :=by
