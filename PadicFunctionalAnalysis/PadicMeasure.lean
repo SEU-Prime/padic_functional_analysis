@@ -264,6 +264,6 @@ noncomputable instance : Algebra E  D(ℤ_[p],E) :=by
   rfl
 
 omit [Algebra ℤ_[p] E] [ContinuousConstSMul ℤ_[p] E] [CompleteSpace E]
-lemma Algebra_map (s:E): algebraMap  E  D(ℤ_[p],E) s =s • 1 := rfl
+lemma Algebra_map (s:E): algebraMap  E  D(ℤ_[p],E) s = s • 1 := rfl
 
 end PadicInt
