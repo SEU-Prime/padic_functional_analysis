@@ -13,26 +13,26 @@ namespace PadicInt
 noncomputable def G_action(c:ℤ_[p]):(D(ℤ_[p],E)) →ₐ[E]
 (D(ℤ_[p],E)) where
   toFun μ:=⟨⟨⟨fun (f : C(ℤ_[p],E)) => μ (f.comp (c•ContinuousMap.id ℤ_[p])),
-   fun _ _ => by simp only [ContinuousMap.add_comp, map_add]⟩,
-   fun _ _ =>id (Eq.symm ((ContinuousLinearMap.map_smul_of_tower μ _  _).symm))⟩, by simpa using
-   (Continuous.comp μ.2 (ContinuousMap.continuous_precomp (c • ContinuousMap.id ℤ_[p])))⟩
+  fun _ _ => by simp only [ContinuousMap.add_comp, map_add]⟩,
+  fun _ _ =>id (Eq.symm ((ContinuousLinearMap.map_smul_of_tower μ _  _).symm))⟩, by simpa using
+  (Continuous.comp μ.2 (ContinuousMap.continuous_precomp (c • ContinuousMap.id ℤ_[p])))⟩
   map_add' _ _:=rfl
-  map_mul' a b :=by
-    refine Eq.symm (ContinuousLinearMap.ext fun f => ?_)
+  map_mul' _ _ :=by
+    refine Eq.symm (ContinuousLinearMap.ext fun _ => ?_)
     simp only [Measure_mul, Convolution,ContinuousLinearMap.coe_mk', LinearMap.coe_mk, AddHom.coe_mk]
-    refine DFunLike.congr rfl (ContinuousMap.ext fun x => ?_)
+    refine DFunLike.congr rfl (ContinuousMap.ext fun _ => ?_)
     simp only [ContinuousMap.coe_mk, ContinuousMap.comp_apply, ContinuousMap.coe_smul,
       ContinuousMap.coe_id, Pi.smul_apply, id_eq, smul_eq_mul]
-    refine DFunLike.congr rfl (ContinuousMap.ext fun k => ?_)
+    refine DFunLike.congr rfl (ContinuousMap.ext fun _ => ?_)
     simp only [ContinuousMap.coe_mk, Pi.smul_apply, id_eq, smul_eq_mul,
       ContinuousMap.comp_apply, ContinuousMap.coe_smul, ContinuousMap.coe_id,
        LeftDistribClass.left_distrib]
-  map_one':= Eq.symm (ContinuousLinearMap.ext fun f => by simp only [Measure_one, ContinuousLinearMap.coe_mk', LinearMap.coe_mk, AddHom.coe_mk, Measure_One,
+  map_one':= Eq.symm (ContinuousLinearMap.ext fun _ => by simp only [Measure_one, ContinuousLinearMap.coe_mk', LinearMap.coe_mk, AddHom.coe_mk, Measure_One,
     ContinuousLinearMap.coe_mk', LinearMap.coe_mk, AddHom.coe_mk, ContinuousMap.comp_apply, ContinuousMap.coe_smul,
     ContinuousMap.coe_id, Pi.smul_apply, id_eq, smul_eq_mul, mul_zero])
-  map_zero' := Eq.symm (ContinuousLinearMap.ext fun f => by simp only [ContinuousLinearMap.zero_apply, ContinuousLinearMap.coe_mk', LinearMap.coe_mk,
+  map_zero' := Eq.symm (ContinuousLinearMap.ext fun _ => by simp only [ContinuousLinearMap.zero_apply, ContinuousLinearMap.coe_mk', LinearMap.coe_mk,
       AddHom.coe_mk])
-  commutes' s:= Eq.symm (ContinuousLinearMap.ext fun f => by  simp only [Algebra_map, Measure_one,
+  commutes' s:= Eq.symm (ContinuousLinearMap.ext fun _ => by  simp only [Algebra_map, Measure_one,
     Measure_One, ContinuousLinearMap.coe_smul', ContinuousLinearMap.coe_mk', LinearMap.coe_mk,
     AddHom.coe_mk, Pi.smul_apply, smul_eq_mul, ContinuousMap.comp_apply, ContinuousMap.coe_smul,
     ContinuousMap.coe_id, id_eq, mul_zero])
@@ -65,19 +65,19 @@ noncomputable def psi_function_1 (g:C(ℤ_[p], E)):C(ℤ_[p],E) where
     simp[NormedAddGroup.dist_eq] at hsw
     refine  ⟨((min 1 e )/p) ,⟨div_pos (by simpa [gt_iff_lt, lt_inf_iff, zero_lt_one, true_and]
      using se) (Nat.cast_pos.mpr (Nat.pos_of_neZero p)), fun x' hx' => ?_⟩⟩
-    simp only [show ¬IsUnit x by  simpa only [SetLike.coe,
+    simp only [show ¬IsUnit x by simpa only [SetLike.coe,
     (closure_eq_iff_isClosed.mpr (Clopen_set_padic_nonunit (p := p)).2.1)] using hx,
     ↓reduceDIte,Clopen_set_padic_nonunit, TopologicalSpace.Clopens.mem_mk, mem_nonunits_iff, show  ¬IsUnit x' by
     refine not_isUnit_iff.mpr (lt_of_le_of_lt (show ‖x'‖ ≤ max ‖x‖ ‖x'- x‖ by simpa
     using (nonarchimedean x (x' - x))) (max_lt (not_isUnit_iff.mp (by simpa only [SetLike.coe,
     (closure_eq_iff_isClosed.mpr (Clopen_set_padic_nonunit (p := p)).2.1)] using hx)) ((lt_inf_iff.mp (
-    lt_of_le_of_lt' (div_nat_le_self_of_nonnneg (le_of_lt ((show 0 < min 1 e  by simpa [gt_iff_lt, lt_inf_iff, zero_lt_one,
+    lt_of_le_of_lt' (div_nat_le_self_of_nonnneg (le_of_lt ((show 0 < min 1 e by simpa [gt_iff_lt, lt_inf_iff, zero_lt_one,
       true_and] using se))) p) hx')).1))),not_false_eq_true, ↓reduceDIte]
     refine hsw ?_
     simp only [← padic_norm_e_of_padicInt, coe_sub, div_sub_div_same, norm_div, padicNormE.norm_p,
       div_inv_eq_mul]
     rw[← coe_sub,padic_norm_e_of_padicInt]
-    refine lt_of_le_of_lt'  (min_le_right 1 e) (by simpa only[div_mul_cancel₀ (min 1 e) (Ne.symm (NeZero.ne' (p:ℝ)))] using
+    refine lt_of_le_of_lt'  (min_le_right 1 e) (by simpa only [div_mul_cancel₀ (min 1 e) (Ne.symm (NeZero.ne' (p:ℝ)))] using
     (mul_lt_mul_of_pos_of_nonneg' hx' (Preorder.le_refl _) (Nat.cast_pos.mpr (Nat.pos_of_neZero p)) (le_of_lt (div_pos
     (by simpa [gt_iff_lt, lt_inf_iff, zero_lt_one, true_and] using se) (Nat.cast_pos.mpr (Nat.pos_of_neZero p))))))
 
@@ -93,7 +93,7 @@ noncomputable def psi_function: C(ℤ_[p],E) →L[E] C(ℤ_[p],E) where
       TopologicalSpace.Clopens.mem_mk, mem_nonunits_iff, ContinuousMap.add_apply,
       ContinuousMap.coe_mk, Set.indicator, B, ↓reduceIte, add_zero]
   map_smul' _ _:=by
-    refine ContinuousMap.ext fun x => ?_
+    refine ContinuousMap.ext fun _ => ?_
     simp only [psi_function_1, Clopen_set_padic_nonunit, TopologicalSpace.Clopens.coe_mk,
       TopologicalSpace.Clopens.mem_mk, mem_nonunits_iff, ContinuousMap.coe_smul, Pi.smul_apply,
       smul_eq_mul, ContinuousMap.coe_mk, Set.indicator, RingHom.id_apply, mul_ite, mul_dite,
@@ -114,9 +114,8 @@ noncomputable def psi :D(ℤ_[p],E) →ₗ[E] D(ℤ_[p],E) where
    toFun a:={
     toFun g := a (psi_function p g)
     map_add' _ _:= by simp
-    map_smul' _ _:= by
-      simp only [← map_smul]
-      refine (DFunLike.congr rfl (by simp only [map_smul, RingHom.id_apply]))
+    map_smul' _ _:= by simpa only[← map_smul] using (DFunLike.congr
+    rfl (by simp only [map_smul, RingHom.id_apply]))
     cont := Continuous.comp' a.2 (ContinuousLinearMap.continuous (psi_function p))
   }
    map_add' _ _ := by
@@ -159,8 +158,6 @@ lemma psi_comm_with_gamma (a:(ℤ_[p])ˣ): (G_action p a.1) ∘ (psi p) = (psi (
   simp only [j2, ↓reduceIte, TopologicalSpace.Clopens.mem_mk, Set.mem_setOf_eq, not_false_eq_true,
     ↓reduceDIte, IsUnit.mul_iff, Units.isUnit, and_false]
   refine DFunLike.congr rfl (ext (by simpa [coe_mul] using (mul_div_assoc' _ _ _)))
-
-
 
 lemma lema_3 : id-(varphi (p:=p) (E :=E))∘(psi (p:=p ) (E :=E))
 = Restriction p (Clopen_set_padic_unit p) :=by

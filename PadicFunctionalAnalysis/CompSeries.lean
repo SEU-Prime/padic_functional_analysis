@@ -1,36 +1,31 @@
-import PadicFunctionalAnalysis.ColmezTrans
+import PadicFunctionalAnalysis.AdicSeries
 
 set_option maxHeartbeats 0
 
+variable {p : ℕ}[hp : Fact (Nat.Prime p)]{E : Type*}[NormedCommRing E]
+[Algebra ℤ_[p] E][IsBoundedSMul ℤ_[p] E][NormMulClass E][IsDomain E]
+[NormOneClass E][IsUltrametricDist E][CompleteSpace E][Nontrivial E]
 
-variable {p : ℕ} [hp : Fact (Nat.Prime p)] {E : Type*} [NormedCommRing E]
-  [Algebra ℤ_[p] E] [IsBoundedSMul ℤ_[p] E] [NormMulClass E][IsDomain E]
-   [NormOneClass E] [IsUltrametricDist E] [CompleteSpace E][Nontrivial E]
-
-open Finset   Filter
-open scoped  PowerSeries  LaurentSeries
-open Polynomial
+open Finset Filter Polynomial
+open scoped PowerSeries LaurentSeries
 
 namespace AdicSeries
 
-
-
-
-def HasComp (f :(AdicSeries E)) (g: (AdicSeries E)ˣ): Prop :=
-(  ∀ d, Summable fun (a: ℤ) =>f.coeff a * (g^ a).1.coeff d) ∧
+def HasComp (f : (AdicSeries E)) (g : (AdicSeries E)ˣ): Prop :=
+( ∀ d , Summable fun (a: ℤ) => f.coeff a * (g ^ a).1.coeff d) ∧
 (Tendsto (fun n ↦ ∑' (a : ℤ), f.coeff a * ((g ^ a).1).coeff n) atBot (nhds 0))
-∧(∃ C, ∀ (x y : ℤ), dist
-(∑' (a : ℤ), f.coeff a * ((g ^ a).1).coeff x) (∑' (a : ℤ), f.coeff a * ((g ^ a).1).coeff y) ≤ C)
+∧ (∃ C, ∀ (x y : ℤ), dist (∑' (a : ℤ), f.coeff a * ((g ^ a).1).coeff x)
+ (∑' (a : ℤ), f.coeff a * ((g ^ a).1).coeff y) ≤ C)
 
 
 noncomputable def comp (f :(AdicSeries E)) (g : (AdicSeries E)ˣ)
   : AdicSeries E  :=
-    letI:Decidable (f.HasComp g) :=by exact Classical.propDecidable (f.HasComp g)
+  letI:Decidable (f.HasComp g) :=Classical.propDecidable (f.HasComp g)
   if h:(f.HasComp g)  then (mk (fun n ↦ ∑' (a : ℤ), f.coeff a * ((g ^ a).1).coeff n)
   h.2.1 h.2.2) else 0
 
 
-scoped infixr:90 " ∘ᵃ  "  => AdicSeries.comp
+scoped infixr:90 " ∘ᵃ  " => AdicSeries.comp
 
 
 
@@ -113,4 +108,3 @@ noncomputable def G_action (r:ℤ_[p]ˣ) : (AdicSeries E) →+* (AdicSeries E) w
   map_mul' _ _:= mul_comp (HasComp_punit r _) (HasComp_punit r _)
   map_zero' :=zero_comp
   map_add' _ _ := add_comp  (HasComp_punit r _) (HasComp_punit r _)
-

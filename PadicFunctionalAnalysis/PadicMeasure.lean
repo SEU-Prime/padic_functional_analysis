@@ -216,8 +216,7 @@ theorem Convolution_zero_mul(μ_1 :  D(ℤ_[p],E)) :  Convolution p 0 μ_1 =0
 
 @[simp]
 theorem Convolution_right_distrib  (μ_1 μ_2 μ_3 :  D(ℤ_[p],E))
-:  Convolution p (μ_2 + μ_3) μ_1 = Convolution p μ_2 μ_1
-+ Convolution p μ_3 μ_1 :=by
+:  Convolution p (μ_2 + μ_3) μ_1 = Convolution p μ_2 μ_1 + Convolution p μ_3 μ_1 :=by
   rw[Convolution_Comm ,Convolution_left_distrib,Convolution_Comm ,Convolution_Comm p μ_1 μ_3]
 
 noncomputable instance PadicMeasureRing : CommRing   D(ℤ_[p],E) where

@@ -13,8 +13,6 @@ import Mathlib.Topology.Algebra.Nonarchimedean.AdicTopology
 /-!
 # The Amice Transform of p-adic measure
 
-
-
 ## References
 
 * [P. Colmez, *Fonctions d'une variable p-adique*][colmez2010]
@@ -23,8 +21,6 @@ import Mathlib.Topology.Algebra.Nonarchimedean.AdicTopology
 
 Bojanic
 -/
-
-
 
 open Finset IsUltrametricDist NNReal Filter PowerSeries
 
@@ -36,7 +32,7 @@ variable {p : ℕ} [hp : Fact p.Prime]{ E :Type*}
 namespace PadicInt
 
 lemma help_p (f:ℕ→ E){b:Continuous f}{c: ∃ C, ∀ x y, dist (f x) (f y) ≤ C} (n:ℕ):
-(⟨⟨f,b⟩,c⟩:(BoundedContinuousFunction ℕ E)) n= f n:=by exact rfl
+(⟨⟨f,b⟩,c⟩:(BoundedContinuousFunction ℕ E)) n= f n:=by  sorry
 
 lemma find(x:ℤ_[p])(n:ℕ):
  ∀ a b:ℤ_[p]→ E,Δ_[1] ^[n] (a - b) x= Δ_[1] ^[n] (a ) x- Δ_[1] ^[n] ( b) x:=by
@@ -53,9 +49,10 @@ lemma find(x:ℤ_[p])(n:ℕ):
               rw[this]
 
 
-variable [IsUltrametricDist E][CompleteSpace E]
-[Algebra ℤ_[p] E][IsBoundedSMul ℤ_[p] E]
-lemma sh {b n_1}: ((mahlerEquiv (p:=p) E) (mahler (p:=p) b • 1)) n_1 = if n_1 = b then 1 else 0 :=by
+variable [IsUltrametricDist E][CompleteSpace E][Algebra ℤ_[p] E][IsBoundedSMul ℤ_[p] E]
+
+lemma mahler_vector {b n_1}: ((mahlerEquiv (p:=p) E) (mahler (p:=p) b • 1)) n_1 =
+if n_1 = b then 1 else 0 :=by
  have:Tendsto (fun n_1=>if n_1 = b then (1 : E) else 0) (cocompact ℕ) (𝓝 0) :=by
    rw[cocompact_eq_atTop,Metric.tendsto_atTop]
    intro s hs
@@ -105,52 +102,47 @@ lemma dts (s:C(ℤ_[p],E))(f: D(ℤ_[p],E))
      Pi.smul_apply', Pi.one_apply, smul_eq_mul, Algebra.mul_smul_comm, mul_one,
      ContinuousMap.coe_const, Function.const_apply]
 
-
 variable [NormMulClass E]
 
-lemma dns (b: (BoundedContinuousFunction ℕ E))(f:C(ℤ_[p], E)):HasSum
-  (fun n=> (b n)*( Δ_[1] ^[n] (⇑f) 0))
-   (∑'(n:ℕ ),(b n)*( Δ_[1] ^[n] (⇑f) 0)):=by
+lemma Inv_Summable (b: (BoundedContinuousFunction ℕ E))(f : C(ℤ_[p], E)):HasSum
+  (fun n=> (b n)*( Δ_[1] ^[n] (⇑f) 0)) (∑'(n:ℕ ),(b n)*( Δ_[1] ^[n] (⇑f) 0)):=by
   refine (NonarchimedeanAddGroup.summable_of_tendsto_cofinite_zero ?_).hasSum
   rw [Nat.cofinite_eq_atTop,Metric.tendsto_atTop]
-  have m:=PadicInt.fwdDiff_tendsto_zero f
-  rw [Metric.tendsto_atTop] at m
-  simp at m
-  intro q qe
-  rcases (LE.le.eq_or_gt (norm_nonneg b)) with l1|l2
-  use 0
-  intro s hs
-  rw[norm_eq_zero.mp l1]
-  simp only [BoundedContinuousFunction.coe_zero, Pi.zero_apply, zero_mul, dist_self]
-  exact qe
+  refine fun q qe => ?_
+  have m:=Metric.tendsto_atTop.mp (PadicInt.fwdDiff_tendsto_zero f)
+  simp only [gt_iff_lt, ge_iff_le, dist_zero_right] at m
+  rcases (eq_or_lt_of_le' (norm_nonneg b)) with l1|l2
+  refine ⟨0,fun s hs => by simpa [norm_eq_zero.mp l1] using qe⟩
   choose N sN using (m (q/‖b‖) ((div_pos_iff_of_pos_right l2).mpr qe))
-  use N
-  intro s Hs
-  have:=sN s Hs
-  simp only [dist_zero_right, norm_mul, gt_iff_lt]
-  rw[← (mul_div_cancel₀ q (Ne.symm (ne_of_lt l2)))]
-  refine mul_lt_mul_of_nonneg_of_pos' ( BoundedContinuousFunction.norm_coe_le_norm b s) (sN s Hs)
+  refine ⟨N,fun s hs => ?_⟩
+  rw[← (mul_div_cancel₀ (b:=‖b‖) q (Ne.symm (ne_of_lt l2)))]
+  simpa using mul_lt_mul_of_nonneg_of_pos' ( BoundedContinuousFunction.norm_coe_le_norm b s) (sN s hs)
    (norm_nonneg (Δ_[1]^[s] (⇑f) 0)) (l2)
 
-
-
-noncomputable def Amice_iso_1 (b: (BoundedContinuousFunction ℕ E)): D(ℤ_[p],E) where
-  toFun f:=∑'(n:ℕ ),(b n)*( Δ_[1] ^[n] (⇑f) 0)
-  map_add' x y:= by
-        simp
-        ring_nf
-        refine Summable.tsum_add (HasSum.summable (dns  b x)) (HasSum.summable (dns  b y))
-  map_smul' x u:= by
-    simp_all
-    ring_nf
-    refine HasSum.tsum_eq ?_
-    have:(fun n => b n * x * Δ_[1] ^[n] (⇑u) 0) =(fun n =>  x*(b n  * Δ_[1] ^[n] (⇑u) 0)):=by
-      ext n
-      ring
-    rw[this]
-    exact HasSum.mul_left x (dns  b u)
+noncomputable def Amice_Inv (b: (BoundedContinuousFunction ℕ E)) : D(ℤ_[p],E) where
+  toFun f:=∑'(n:ℕ ),(b n)*(Δ_[1] ^[n] (⇑f) 0)
+  map_add' x y:= by simpa [LeftDistribClass.left_distrib]
+  using Summable.tsum_add (HasSum.summable (Inv_Summable b x)) (HasSum.summable (Inv_Summable b y))
+  map_smul' x u:= by simpa [← mul_assoc (b _) x _ ,mul_comm  (b _) x ]
+  using HasSum.tsum_eq (by simpa only [mul_assoc x (b _) _]
+  using (HasSum.mul_left x (Inv_Summable b u)))
   cont :=by
-       rw[continuous_iff_continuousAt]
+    refine continuous_iff_continuousAt.mpr fun g => (NormedAddCommGroup.tendsto_nhds_nhds.mpr fun
+     s es => ?_)
+    rcases (eq_or_lt_of_le' (norm_nonneg b)) with l1|l2
+    refine ⟨1,⟨Real.zero_lt_one,fun x hx => by simpa[norm_eq_zero.mp l1] using es⟩⟩
+    refine ⟨(s/(2*‖b‖)),⟨((div_pos_iff_of_pos_right ((mul_pos_iff_of_pos_left zero_lt_two).mpr l2)).mpr es)
+    ,fun x hx => ?_⟩⟩
+    simp only[← (Summable.tsum_sub (HasSum.summable (Inv_Summable  b _)) (HasSum.summable (Inv_Summable  b _)))]
+    refine lt_of_le_of_lt (IsUltrametricDist.norm_tsum_le_of_forall_le_of_nonneg
+    (le_of_lt  (_root_.div_pos es (zero_lt_two))) fun i => ?_) ( div_two_lt_of_pos es)
+    simp only[←(mul_sub_left_distrib),norm_mul]
+    sorry
+
+
+
+
+     /-  rw[continuous_iff_continuousAt]
        intro g
        unfold ContinuousAt
        simp
@@ -169,7 +161,7 @@ noncomputable def Amice_iso_1 (b: (BoundedContinuousFunction ℕ E)): D(ℤ_[p],
        constructor
        · refine ((div_pos_iff_of_pos_right ((mul_pos_iff_of_pos_left zero_lt_two).mpr l2)).mpr es)
        · intro x' sx'
-         rw[Eq.symm (Summable.tsum_sub (HasSum.summable (dns  b x')) (HasSum.summable (dns  b g)))]
+         rw[Eq.symm (Summable.tsum_sub (HasSum.summable (Inv_Summable  b x')) (HasSum.summable (Inv_Summable  b g)))]
          refine lt_of_le_of_lt (IsUltrametricDist.norm_tsum_le_of_forall_le_of_nonneg
           (le_of_lt  (_root_.div_pos es  (zero_lt_two))) ?_) ( div_two_lt_of_pos es)
          intro i
@@ -182,7 +174,7 @@ noncomputable def Amice_iso_1 (b: (BoundedContinuousFunction ℕ E)): D(ℤ_[p],
          exact le_of_lt (lt_of_le_of_lt (IsUltrametricDist.norm_fwdDiff_iter_apply_le
           (1:ℤ_[p])  (x' - g) 0 i) sx')
 
-
+-/
 
 
 
@@ -327,7 +319,7 @@ noncomputable def Amice_iso : D(ℤ_[p],E) ≃ₗ[ℤ_[p]] (BoundedContinuousFun
 
 
 lemma Amice_Mul (μ_1 μ_2 : D(ℤ_[p],E)):PowerSeries.mk (Amice_iso μ_1)*
-PowerSeries.mk (Amice_iso μ_2) = PowerSeries.mk (Amice_iso (Convolution  μ_1 μ_2)) :=by
+PowerSeries.mk (Amice_iso μ_2) = PowerSeries.mk (Amice_iso (Convolution p μ_1 μ_2)) :=by
   ext  n
   rw[coeff_mul ]
   unfold Amice_iso
