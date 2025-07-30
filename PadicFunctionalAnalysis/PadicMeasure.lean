@@ -18,9 +18,6 @@ fun b => g.comp ⟨fun(x : ℤ_[p])=> x + b , (continuous_add_right b)⟩  :=by
   simp only [ContinuousMap.sub_apply, ContinuousMap.comp_apply, ContinuousMap.coe_mk,← NormedAddGroup.dist_eq]
   refine hsw (by simpa [NormedAddGroup.dist_eq, add_sub_add_left_eq_sub] using fs)
 
-
-
-
 noncomputable def Convolution : D(ℤ_[p],E) → D(ℤ_[p],E) → D(ℤ_[p],E)
 | μ_1 ,μ_2 => {
   toFun g:=μ_2 ⟨fun b => μ_1 (g.comp ⟨fun(x : ℤ_[p])=> x + b ,

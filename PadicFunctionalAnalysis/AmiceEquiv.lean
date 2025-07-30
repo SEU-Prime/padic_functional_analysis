@@ -24,6 +24,7 @@ lemma has_comp (c:ℤ_[p])(f:(BoundedPowerSeries E)):(f.1).HasComp
  /-[IsBoundedSMul ℤ_[p] E] [NormMulClass E] [NormOneClass E] [CompleteSpace E]
   [Nontrivial E]-/
 variable [IsBoundedSMul ℤ_[p] E] [NormMulClass E]
+
 lemma Bounded_to_Bounded (c:ℤ_[p])(f:(BoundedPowerSeries E)):
 ∃ C, ∀ x y, dist (coeff E x (f ∘ᶠ ((binomialSeries E c)-1)))
 (coeff  E y (f ∘ᶠ ((binomialSeries E c)-1))) ≤ C :=⟨‖f‖,

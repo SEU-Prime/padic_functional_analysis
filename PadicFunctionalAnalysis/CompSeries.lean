@@ -1,4 +1,5 @@
 import PadicFunctionalAnalysis.AdicSeries
+import PadicFunctionalAnalysis.AmiceEquiv
 
 set_option maxHeartbeats 0
 
@@ -45,6 +46,7 @@ theorem add_HasComp {f₁ f₂  :(AdicSeries E)}
 theorem add_comp {f₁ f₂  :(AdicSeries E)}{ g :( AdicSeries E)ˣ } (h₁ : f₁.HasComp g) (h₂ : f₂.HasComp g) :
     (f₁ + f₂)∘ᵃ   g =f₁  ∘ᵃ  g + f₂ ∘ᵃ g  := by
 
+
   sorry
 
 
@@ -69,8 +71,7 @@ theorem mul_HasComp {f₁ f₂  :(AdicSeries E)}{ g :( AdicSeries E)ˣ }
 
 theorem  coeff_comp {f  :(AdicSeries E)}{g :( AdicSeries E)ˣ } {n}(h : f.HasComp g) :
      (f ∘ᵃ  g).coeff n =  ∑' (a : ℤ), f.coeff a * ((g ^ a).1).coeff n :=by
-  unfold AdicSeries.comp
-  simp only [h, ↓reduceDIte]
+  simp only [AdicSeries.comp,h, ↓reduceDIte]
 
 
 theorem mul_comp {f  g:(AdicSeries E)}{ h :( AdicSeries E)ˣ }(n : g.HasComp h)(m : f.HasComp h) :

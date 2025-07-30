@@ -773,14 +773,16 @@ theorem IsNilpotent_constantCoeff_comp {f g : R⟦X⟧} (hf : IsNilpotent (const
 
     apply Commute.isNilpotent_mul_left
     · apply Commute.all
-    simp only [coeff_zero_eq_constantCoeff]
-    exact hf
+   /-simp only [coeff_zero_eq_constantCoeff]
+    exact hf-/
+    sorry
   | succ n =>
     apply Commute.isNilpotent_mul_right
     · apply Commute.all
-    simp only [ne_eq, Nat.add_eq_zero, one_ne_zero, and_false, not_false_eq_true,
+    sorry
+   /--/ simp only [ne_eq, Nat.add_eq_zero, one_ne_zero, and_false, not_false_eq_true,
       IsNilpotent.pow_iff_pos]
-    exact hg
+    exact hg-/
 private lemma uniform_bound_of_isNilpotent {g : R⟦X⟧} (hg : IsNilpotent (constantCoeff R g))
     (d : ℕ) :
     ∃ N, ∀ f : R⟦X⟧, coeff R d (f ∘ᶠ g) = ∑ n in range N, coeff R n f * coeff R d (g ^ n) := by

@@ -105,7 +105,7 @@ lemma dts (s:C(ℤ_[p],E))(f: D(ℤ_[p],E))
 variable [NormMulClass E]
 
 lemma Inv_Summable (b: (BoundedContinuousFunction ℕ E))(f : C(ℤ_[p], E)):HasSum
-  (fun n=> (b n)*( Δ_[1] ^[n] (⇑f) 0)) (∑'(n:ℕ ),(b n)*( Δ_[1] ^[n] (⇑f) 0)):=by
+  (fun n => (b n)*( Δ_[1] ^[n] (⇑f) 0)) (∑'(n:ℕ ),(b n)*( Δ_[1] ^[n] (⇑f) 0)):=by
   refine (NonarchimedeanAddGroup.summable_of_tendsto_cofinite_zero ?_).hasSum
   rw [Nat.cofinite_eq_atTop,Metric.tendsto_atTop]
   refine fun q qe => ?_
@@ -136,8 +136,13 @@ noncomputable def Amice_Inv (b: (BoundedContinuousFunction ℕ E)) : D(ℤ_[p],E
     simp only[← (Summable.tsum_sub (HasSum.summable (Inv_Summable  b _)) (HasSum.summable (Inv_Summable  b _)))]
     refine lt_of_le_of_lt (IsUltrametricDist.norm_tsum_le_of_forall_le_of_nonneg
     (le_of_lt  (_root_.div_pos es (zero_lt_two))) fun i => ?_) ( div_two_lt_of_pos es)
-    simp only[←(mul_sub_left_distrib),norm_mul]
-    sorry
+    rw[←(mul_sub_left_distrib ),norm_mul,←(mul_div_cancel₀ s (Ne.symm (ne_of_lt l2))),mul_div_assoc]
+    refine mul_le_mul_of_nonneg ( BoundedContinuousFunction.norm_coe_le_norm b _) ?_ (norm_nonneg (b i))
+          (le_of_lt (by simpa[←(div_mul_eq_div_div_swap s 2 ‖b‖)] using
+          ((div_pos_iff_of_pos_right ((mul_pos_iff_of_pos_left zero_lt_two).mpr l2)).mpr es)))
+    simpa only[←(find (p:=p) 0 i (⇑x) (⇑g)),←ContinuousMap.coe_sub,←(div_mul_eq_div_div_swap s 2 ‖b‖)]
+    using (le_of_lt (lt_of_le_of_lt (IsUltrametricDist.norm_fwdDiff_iter_apply_le
+          (1:ℤ_[p])  (x - g) 0 i) hx))
 
 
 
@@ -181,91 +186,60 @@ noncomputable def Amice_Inv (b: (BoundedContinuousFunction ℕ E)) : D(ℤ_[p],E
 
 variable(b n_1:ℕ)
 lemma sss(x:ℕ )(hx : x ∈ range b): ↑(Ring.choose  (x:ℤ_[p]) b)=0 :=by
-  rw[Ring.choose_natCast x b]
-  simp
-  refine Nat.choose_eq_zero_iff.mpr (List.mem_range.mp hx)
+  simpa only [Ring.choose_natCast x b, Nat.cast_eq_zero]
+  using  Nat.choose_eq_zero_iff.mpr (List.mem_range.mp hx)
 
 lemma sse: ∑ x ∈ range b, (-(1)) ^ (b - x) * ((b.choose x):ℤ_[p]) * (Ring.choose (x:ℤ_[p]) b)=0:=by
-  have: ∀ x ∈ range b,(-(1)) ^ (b - x) * ((b.choose x):ℤ_[p]) * (Ring.choose (x:ℤ_[p]) b)=0:=by
-     intro x hx
-     rw[Ring.choose_natCast x b]
-     rw[Nat.choose_eq_zero_iff.mpr (List.mem_range.mp hx)]
-     simp
-  exact sum_eq_zero this
+  refine sum_eq_zero fun x hx => (by simpa [Ring.choose_natCast x b, Nat.cast_eq_zero]
+  using (Or.intro_right _ (Nat.choose_eq_zero_iff.mpr (List.mem_range.mp hx))))
 
-
-@[simp]
-theorem Z_le_padic (p:ℕ )[hp : Fact p.Prime]{E : Type*}[NormedCommRing E]
-[NormMulClass E][Algebra ℤ_[p] E][IsBoundedSMul ℤ_[p] E][IsScalarTower ℤ ℤ_[p] E]
-[NormOneClass E](x:ℤ): ‖(x:E)‖≤ ‖(x:ℤ_[p])‖  :=by
-
-   have: (x:E)=(x:ℤ_[p])•1 :=by
-     simp only[←(zsmul_one x),IsScalarTower.smul_assoc]
-     simp only [zsmul_eq_mul, mul_one, one_smul]
-   rw[this]
-   have:=(dist_smul_pair (x:ℤ_[p]) (1:E) 0)
-   simp [smul_zero, dist_zero_right, norm_one, mul_one] at this
-   refine (this).trans ?_
-   simp only [le_refl]
 
 
 variable [NormOneClass E][CharZero E]
 
 omit [CompleteSpace E]
-lemma Measure_Bounded (a:D(ℤ_[p],E)) :∃ C, (∀ f:C(ℤ_[p],E),‖f‖ ≤  1 →
- ‖a f‖≤ C ):=by
-  have s1:=Continuous.tendsto' a.2 0 0 (ContinuousLinearMap.map_zero a)
-  rw[NormedAddCommGroup.tendsto_nhds_nhds] at s1
-  choose h sh1 sh2 using (s1 1 (Real.zero_lt_one))
-  simp only [sub_zero, AddHom.toFun_eq_coe, LinearMap.coe_toAddHom,
-    ContinuousLinearMap.coe_coe] at sh2
+lemma Measure_Bounded (a:D(ℤ_[p],E)) : ∃ C , (∀ f : C(ℤ_[p],E), ‖f‖ ≤ 1 →
+ ‖a f‖ ≤ C):=by
+  obtain ⟨h,sh1,sh2⟩ := ((NormedAddCommGroup.tendsto_nhds_nhds.mp
+   ((Continuous.tendsto' a.2 0 0 (ContinuousLinearMap.map_zero a))) 1 (Real.zero_lt_one)))
   obtain ⟨k, hk⟩ :=  @exists_pow_neg_lt p _ (h/2) (mod_cast ( half_pos sh1))
-  use ‖(p:E)‖^(-k:ℤ)
-  intro f hf
-  have: ‖p^k•f‖≤  (h/2) :=by
-    rw[ContinuousMap.norm_le_of_nonempty]
-    intro s
-    simp only [nsmul_eq_mul, Nat.cast_pow, ContinuousMap.mul_apply, ContinuousMap.pow_apply,
-      ContinuousMap.natCast_apply, norm_mul]
-    rw[← Int.cast_natCast,← Int.cast_pow]
-    have:=Z_le_padic p (E:=E) ((p)^k)
-    simp only [Int.cast_pow, Int.cast_natCast, norm_pow, norm_p, inv_pow] at this
-    simp only [zpow_neg, zpow_natCast] at hk
-    simp only [Int.cast_pow, Int.cast_natCast, norm_pow, ge_iff_le]
-    rw[←mul_one (h/2)]
-    refine le_of_lt ?_
-    refine mul_lt_mul_of_nonneg_of_pos ((lt_of_le_of_lt this hk)) (le_trans
-      (ContinuousMap.norm_coe_le_norm f s) hf) (by simp only [norm_nonneg, pow_nonneg])
-       (Real.zero_lt_one)
-  specialize sh2  (p^k•f)  (lt_of_le_of_lt this (div_two_lt_of_pos sh1))
-  have: a (p ^ k • f)= p ^ k • a (f) :=by
-    have: (p^k)• f=(p^k:E)•f :=by
-      ext n
-      simp only [nsmul_eq_mul, Nat.cast_pow, ContinuousMap.mul_apply, ContinuousMap.pow_apply,
-        ContinuousMap.natCast_apply, ContinuousMap.coe_smul, Pi.smul_apply, smul_eq_mul]
-    rw[this]
-    simp only [map_smul, smul_eq_mul, nsmul_eq_mul, Nat.cast_pow]
-  rw[this] at sh2
-  simp only [nsmul_eq_mul, Nat.cast_pow, norm_mul, norm_pow] at sh2
-  have : ‖a f‖ = ‖(p:E)‖^(-k:ℤ) *(‖(p:E)‖^(k)*‖(a f)‖ ) :=by
-         simp only [zpow_neg, zpow_natCast,←mul_assoc,
-         ]
-         rw[IsUnit.inv_mul_cancel (IsUnit.pow k (Ne.isUnit (norm_ne_zero_iff.mpr
-            (Nat.cast_ne_zero.mpr (Ne.symm (NeZero.ne' p)))))),one_mul]
-  rw[this]
+  refine ⟨‖(p:E)‖^(-k:ℤ), fun f hf => ?_ ⟩
+  specialize sh2  (p^k•f)  (lt_of_le_of_lt ((ContinuousMap.norm_le_of_nonempty _).mpr fun s => (by
+  simpa [nsmul_eq_mul, Nat.cast_pow, sub_zero, ContinuousMap.mul_apply, ContinuousMap.pow_apply,
+    ContinuousMap.natCast_apply, norm_mul] using (le_of_lt (lt_of_le_of_lt (by simpa using (mul_le_mul_of_nonneg (show ‖(p:E)^k‖ ≤ (p:ℝ)^(-k:ℤ) by simpa
+  using (Z_Norm_le_padic p (E:=E) ((p)^k))) ((le_trans (ContinuousMap.norm_coe_le_norm f s) hf))
+  (norm_nonneg _) (le_of_lt Real.zero_lt_one))) hk)))) (div_two_lt_of_pos sh1))
+  rw[show ‖a f‖ =‖(p:E)‖^(-k:ℤ) *(‖(p:E)‖^(k)*‖(a f)‖) by rw[zpow_neg, zpow_natCast,←mul_assoc,IsUnit.inv_mul_cancel (IsUnit.pow k (Ne.isUnit (norm_ne_zero_iff.mpr
+  (Nat.cast_ne_zero.mpr (Ne.symm (NeZero.ne' p)))))),one_mul]]
   nth_rw 2 [← mul_one (‖(p:E)‖^(-k:ℤ ))]
-  refine le_of_lt ( mul_lt_mul_of_le_of_lt_of_nonneg_of_pos ( Preorder.le_refl _) sh2 (
-    Left.mul_nonneg (by simp only [norm_nonneg, pow_nonneg]) (norm_nonneg _)
-  ) ?_)
-  simp only [zpow_neg, zpow_natCast, inv_pos]
-  refine pow_pos (norm_pos_iff.mpr (Ne.symm (NeZero.ne' _))) k
-
-
+  refine le_of_lt ( mul_lt_mul_of_le_of_lt_of_nonneg_of_pos ( Preorder.le_refl _) (by
+  simpa only [AddHom.toFun_eq_coe, LinearMap.coe_toAddHom,ContinuousLinearMap.coe_coe,
+   sub_zero ,(show (p^k)•f=(p^k:E)•f by refine ContinuousMap.ext fun _ => (by simp)),map_smul,
+  smul_eq_mul, norm_mul,norm_pow] using sh2) (Left.mul_nonneg (by simp only [norm_nonneg, pow_nonneg]) (norm_nonneg _)
+  ) (by simpa [zpow_neg, zpow_natCast, inv_pos] using (pow_pos (norm_pos_iff.mpr (Ne.symm (NeZero.ne' _))) k)))
 
 variable [CompleteSpace E]
-noncomputable def Amice_iso : D(ℤ_[p],E) ≃ₗ[ℤ_[p]] (BoundedContinuousFunction ℕ E)where
-     toFun a :={
-       toFun n:=a (mahler (p:=p) n• 1)
+noncomputable def Amice_iso : D(ℤ_[p],E) ≃ₗ[ℤ_[p]]
+(BoundedContinuousFunction ℕ E) where
+  toFun a:= {
+    toFun n:=a (mahler (p:=p) n • 1)
+    map_bounded' :=by
+      obtain ⟨k, hk⟩ :=(Measure_Bounded a)
+      refine ⟨k,fun x y => by simpa only[NormedAddGroup.dist_eq,← ContinuousLinearMap.map_sub]
+      using (hk _ ((ContinuousMap.norm_le_of_nonempty _).mpr fun e => by
+      simpa[sub_smul] using (le_trans (show ‖((mahler x) e - (mahler y) e) • (1 : E)‖ ≤ ‖(mahler x) e - (mahler y) e‖
+      by simpa only [smul_zero, NormedAddGroup.dist_eq, sub_zero, norm_one, mul_one] using
+       (dist_smul_pair ((mahler x) e - (mahler y) e)  (1:E) 0)) (norm_le_one _))))⟩
+  }
+  map_add' _ _:=rfl
+  map_smul' _ _:=rfl
+  invFun b:=Amice_Inv b
+  left_inv f:=ContinuousLinearMap.ext fun s =>
+   (by simpa[Amice_Inv] using dts s f)
+  right_inv := sorry
+/-where
+  toFun a :={
+       toFun n:=a (mahler (p:=p) n • 1)
        map_bounded' :=by
         choose C hc using  (Measure_Bounded a)
         use C
@@ -316,7 +290,7 @@ noncomputable def Amice_iso : D(ℤ_[p],E) ≃ₗ[ℤ_[p]] (BoundedContinuousFun
           exact rfl
         rw[this,sh]
         simp
-
+-/
 
 lemma Amice_Mul (μ_1 μ_2 : D(ℤ_[p],E)):PowerSeries.mk (Amice_iso μ_1)*
 PowerSeries.mk (Amice_iso μ_2) = PowerSeries.mk (Amice_iso (Convolution p μ_1 μ_2)) :=by
