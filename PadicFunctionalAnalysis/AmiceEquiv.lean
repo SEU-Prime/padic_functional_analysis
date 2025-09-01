@@ -6,6 +6,7 @@ Authors: Shanwen Wang , Hanliu Jiang
 import PadicFunctionalAnalysis.BoundedSeries
 import PadicFunctionalAnalysis.Comp
 import Mathlib.RingTheory.PowerSeries.Binomial
+import PadicFunctionalAnalysis.Lemmas2
 /-!
 # BoundedPowerSeries
 ## Main Definitions
@@ -25,10 +26,11 @@ lemma has_comp (c:ℤ_[p])(f:(BoundedPowerSeries E)):(f.1).HasComp
   [Nontrivial E]-/
 variable [IsBoundedSMul ℤ_[p] E] [NormMulClass E]
 
+#check Norm_le_one
 lemma Bounded_to_Bounded (c:ℤ_[p])(f:(BoundedPowerSeries E)):
 ∃ C, ∀ x y, dist (coeff E x (f ∘ᶠ ((binomialSeries E c)-1)))
 (coeff  E y (f ∘ᶠ ((binomialSeries E c)-1))) ≤ C :=⟨‖f‖,
-fun x y =>by
+fun x y => by
   simp only [NormedAddGroup.dist_eq,sub_eq_add_neg]
   refine  le_trans'  ?_ (IsUltrametricDist.norm_add_le_max _ _ )
   simp only [norm_neg, BoundedPowerSeries_norm_eq, sup_le_iff]
@@ -37,8 +39,30 @@ fun x y =>by
   rw[← tsum_eq_finsum ?_]
   refine IsUltrametricDist.norm_tsum_le_of_forall_le_of_nonneg (norm_nonneg _)
    (fun i => ?_)
-  simp only [norm_mul]
+  rw[norm_mul,← mul_one ‖norm_mk f‖]
+  refine mul_le_mul_of_nonneg (by simpa[← BoundedPowerSeries_norm_mk]  using 
+  BoundedContinuousFunction.norm_coe_le_norm (norm_mk f) i) ?_ (norm_nonneg _) (zero_le_one' ℝ)
+  have map {f}:(algebraMap ℤ_[p]⟦X⟧ E⟦X⟧) f = PowerSeries.map 
+    (algebraMap ℤ_[p] E)  f:=rfl
+  have: (coeff E x) (((binomialSeries E c)-1)^i) =(coeff E x) (algebraMap _ _ (
+   (((binomialSeries ℤ_[p] c)-1)^i) )):=by 
+    refine LinearMap.congr_arg ?_
+    simp
+    refine (congrFun (congrArg HPow.hPow ?_) i)
+    simp 
+    refine ext fun t => ?_
+    simp only [map, binomialSeries_coeff, coeff_map, smul_eq_mul, mul_one]
+    exact Eq.symm (Algebra.algebraMap_eq_smul_one (Ring.choose c t))
+  rw[this,map]  
+  have:((PowerSeries.map (algebraMap ℤ_[p] E)) ((binomialSeries ℤ_[p] c - 1) ^ i))=
+  PowerSeries.map (algebraMap ℤ_[p] E) ((binomialSeries ℤ_[p] c - 1) ^ i) :=by 
+    simp only [map_pow, map_sub, map_one]
+  rw[← this,PowerSeries.coeff_map]
+  exact Norm_le_padic_le_one _ _
+  
+
   sorry
+  
   obtain ⟨d,hc⟩:=has_comp p c f x
   refine BddAbove.finite (bddAbove_def.mpr ⟨d, (fun g hg => ?_ )⟩)
   by_contra hs
