@@ -693,7 +693,7 @@ omit [NormMulClass E] [NormOneClass E] [IsUltrametricDist E] [CompleteSpace E]
 theorem  hassum_smul {f:ℕ→ E}(hf:
 Tendsto  f (atTop) (nhds 0))(a:ℤ_[p]) : Tendsto  (fun n=> a• (f n))  (atTop) (nhds 0):=by
   rw[NormedAddCommGroup.tendsto_atTop] at hf  ⊢
-  rcases ( Or.symm (LE.le.gt_or_eq (norm_nonneg a))) with j1|j2
+  rcases ( Or.symm (LE.le.lt_or_eq' (norm_nonneg a))) with j1|j2
   simp only[norm_eq_zero.mp j1,zero_smul, sub_self, norm_zero]
   intro s js
   use 0
@@ -905,7 +905,7 @@ theorem Colmez_transform_surjective :Function.Surjective (Colmez_transform (p:=p
     ((PadicInt.mahlerEquiv E (f.comp ⟨(fun x : ℤ_[p] => x + 1),
      continuous_add_right 1⟩)).toBCF) (y + 1).natAbs)
 
-variable[Nontrivial E]
+variable[Nontrivial E][CharZero E]
 theorem Colmez_exact_sequence : Function.Exact ((BoundedSeriesEmbadding (E:=E)) ∘
 (PadicInt.Amice_iso_2 (p:=p) (E:=E)).toLinearMap)  (Colmez_transform (p:=p)) :=by
 

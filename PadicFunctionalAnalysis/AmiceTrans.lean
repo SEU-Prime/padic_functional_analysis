@@ -238,7 +238,8 @@ noncomputable def Amice_iso_3: ( WeakDual ℤ_[p] (C(ℤ_[p],ℤ_[p])))
    left_inv r :=by
     simp only [Subtype.coe_eta, AlgEquiv.symm_apply_apply]
    right_inv  g :=by simp only [AlgEquiv.apply_symm_apply]
-   continuous_toFun := sorry
+   continuous_toFun :=by
+    sorry
    continuous_invFun := sorry
 
 end WeakTopo
