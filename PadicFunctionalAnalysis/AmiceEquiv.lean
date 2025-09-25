@@ -20,8 +20,8 @@ namespace PowerSeries
 variable (p:ℕ)[hp:Fact (Nat.Prime p)]{E : Type*}[NormedCommRing E]
 [Algebra ℤ_[p] E]
 
-lemma has_comp'(c:ℤ_[p]){f:E⟦X⟧}:f.HasComp
-  ((binomialSeries E c)-1):=HasComp_of_constantCoeff_eq_zero (by simp[binomialSeries])
+lemma has_comp'(c:ℤ_[p]){f : E⟦X⟧}: f.HasComp ((binomialSeries E c)-1):= HasComp_of_constantCoeff_eq_zero (by simp)
+
 variable [IsUltrametricDist E]
 lemma has_comp (c:ℤ_[p])(f:(BoundedPowerSeries E)):(f.1).HasComp
   ((binomialSeries E c)-1):=has_comp' _ _
@@ -31,8 +31,8 @@ variable [IsBoundedSMul ℤ_[p] E] [NormMulClass E][NormOneClass E]
 
 
 lemma Bounded_to_Bounded (c:ℤ_[p])(f:(BoundedPowerSeries E)):
-∃ C, ∀ x y, dist (coeff E x (f ∘ᶠ ((binomialSeries E c)-1)))
-(coeff  E y (f ∘ᶠ ((binomialSeries E c)-1))) ≤ C :=⟨‖f‖,
+∃ C, ∀ x y, dist (coeff x (f ∘ᶠ ((binomialSeries E c)-1)))
+(coeff y (f ∘ᶠ ((binomialSeries E c)-1))) ≤ C :=⟨‖f‖,
 fun x y => by
   simp only [NormedAddGroup.dist_eq,sub_eq_add_neg]
   refine  le_trans'  ?_ (IsUltrametricDist.norm_add_le_max _ _ )
@@ -43,22 +43,22 @@ fun x y => by
   refine IsUltrametricDist.norm_tsum_le_of_forall_le_of_nonneg (norm_nonneg _)
    (fun i => ?_)
   rw[norm_mul,← mul_one ‖norm_mk f‖]
-  refine mul_le_mul_of_nonneg (by simpa[← BoundedPowerSeries_norm_mk]  using 
+  refine mul_le_mul_of_nonneg (by simpa[← BoundedPowerSeries_norm_mk]  using
   BoundedContinuousFunction.norm_coe_le_norm (norm_mk f) i) ?_ (norm_nonneg _) (zero_le_one' ℝ)
-  have map {f}:(algebraMap ℤ_[p]⟦X⟧ E⟦X⟧) f = PowerSeries.map 
+  have map {f}:(algebraMap ℤ_[p]⟦X⟧ E⟦X⟧) f = PowerSeries.map
     (algebraMap ℤ_[p] E)  f:=rfl
-  have: (coeff E x) (((binomialSeries E c)-1)^i) =(coeff E x) (algebraMap _ _ (
-   (((binomialSeries ℤ_[p] c)-1)^i) )):=by 
+  have: (coeff x) (((binomialSeries E c)-1)^i) =(coeff x) (algebraMap _ _ (
+   (((binomialSeries ℤ_[p] c)-1)^i) )):=by
     refine LinearMap.congr_arg ?_
     simp
     refine (congrFun (congrArg HPow.hPow ?_) i)
-    simp 
+    simp
     refine ext fun t => ?_
     simp only [map, binomialSeries_coeff, coeff_map, smul_eq_mul, mul_one]
     exact Eq.symm (Algebra.algebraMap_eq_smul_one (Ring.choose c t))
-  rw[this,map]  
+  rw[this,map]
   have:((PowerSeries.map (algebraMap ℤ_[p] E)) ((binomialSeries ℤ_[p] c - 1) ^ i))=
-  PowerSeries.map (algebraMap ℤ_[p] E) ((binomialSeries ℤ_[p] c - 1) ^ i) :=by 
+  PowerSeries.map (algebraMap ℤ_[p] E) ((binomialSeries ℤ_[p] c - 1) ^ i) :=by
     simp only [map_pow, map_sub, map_one]
   rw[← this,PowerSeries.coeff_map]
   exact Norm_le_one _ _
@@ -74,22 +74,22 @@ fun x y => by
   refine IsUltrametricDist.norm_tsum_le_of_forall_le_of_nonneg (norm_nonneg _)
    (fun i => ?_)
   rw[norm_mul,← mul_one ‖norm_mk f‖]
-  refine mul_le_mul_of_nonneg (by simpa[← BoundedPowerSeries_norm_mk]  using 
+  refine mul_le_mul_of_nonneg (by simpa[← BoundedPowerSeries_norm_mk]  using
   BoundedContinuousFunction.norm_coe_le_norm (norm_mk f) i) ?_ (norm_nonneg _) (zero_le_one' ℝ)
-  have map {f}:(algebraMap ℤ_[p]⟦X⟧ E⟦X⟧) f = PowerSeries.map 
+  have map {f}:(algebraMap ℤ_[p]⟦X⟧ E⟦X⟧) f = PowerSeries.map
     (algebraMap ℤ_[p] E)  f:=rfl
-  have: (coeff E y) (((binomialSeries E c)-1)^i) =(coeff E y) (algebraMap _ _ (
-   (((binomialSeries ℤ_[p] c)-1)^i) )):=by 
+  have: (coeff y) (((binomialSeries E c)-1)^i) =(coeff y) (algebraMap _ _ (
+   (((binomialSeries ℤ_[p] c)-1)^i) )):=by
     refine LinearMap.congr_arg ?_
     simp
     refine (congrFun (congrArg HPow.hPow ?_) i)
-    simp 
+    simp
     refine ext fun t => ?_
     simp only [map, binomialSeries_coeff, coeff_map, smul_eq_mul, mul_one]
     exact Eq.symm (Algebra.algebraMap_eq_smul_one (Ring.choose c t))
-  rw[this,map]  
+  rw[this,map]
   have:((PowerSeries.map (algebraMap ℤ_[p] E)) ((binomialSeries ℤ_[p] c - 1) ^ i))=
-  PowerSeries.map (algebraMap ℤ_[p] E) ((binomialSeries ℤ_[p] c - 1) ^ i) :=by 
+  PowerSeries.map (algebraMap ℤ_[p] E) ((binomialSeries ℤ_[p] c - 1) ^ i) :=by
     simp only [map_pow, map_sub, map_one]
   rw[← this,PowerSeries.coeff_map]
   exact Norm_le_one _ _
@@ -102,7 +102,7 @@ fun x y => by
 
 
 lemma G_action_equiv {a b :ℤ_[p]}{f:(BoundedPowerSeries E)} : (f ∘ᶠ ((binomialSeries E b)-1))∘ᶠ ((binomialSeries E a)-1)
-=f ∘ᶠ ((binomialSeries E (a*b))-1)  :=by 
+=f ∘ᶠ ((binomialSeries E (a*b))-1)  :=by
   ext s
   simp[comp, has_comp p b f, has_comp p (a * b) f, has_comp' p a ,↓reduceIte, coeff_mk]
   refine finsum_congr fun g => ?_
@@ -127,7 +127,7 @@ noncomputable def G_action :
     ext f n
     simp only [AlgHom.coe_mk, RingHom.coe_mk,
       MonoidHom.coe_mk, OneHom.coe_mk, AlgHom.one_apply]
-    have:(binomialSeries E (1:ℤ_[p]) - 1) = PowerSeries.X (R := E):=by 
+    have:(binomialSeries E (1:ℤ_[p]) - 1) = PowerSeries.X (R := E):=by
       refine ext fun s => ?_
       simp only [map_sub, binomialSeries_coeff, coeff_one]
       rcases (Nat.eq_zero_or_pos s) with j1|j2
@@ -137,7 +137,7 @@ noncomputable def G_action :
       simp only [j3, Ring.choose_one_right', one_pow, one_smul, one_ne_zero, ↓reduceIte, sub_zero,
         coeff_one_X]
       simp only [Nat.ne_zero_of_lt j2, ↓reduceIte, sub_zero, coeff_X, Nat.ne_of_lt' j4,
-      show (1:ℤ_[p])=(1:ℕ) by rfl ,Ring.choose_eq_nat_choose]
+      show (1:ℤ_[p])=(1:ℕ) by rfl, Ring.choose_natCast]
       refine smul_eq_zero_of_left (by simpa using (Nat.choose_eq_zero_iff.mpr j4)) 1
     simp only [this, comp_X]
   map_mul' _ _ := by ext _ ; simp[G_action_equiv]

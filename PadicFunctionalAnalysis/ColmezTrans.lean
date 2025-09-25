@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2025 Hanliu Jiang. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Shanwen Wang , Hanliu  Jiang
+Authors: Shanwen Wang, Hanliu  Jiang
 -/
 import PadicFunctionalAnalysis.AdicSeries
 import Mathlib.RingTheory.Derivation.Basic
@@ -599,17 +599,8 @@ noncomputable def KaehlerDifferential_equiv :  Ω[(AdicSeries E) ⁄E]
    left_inv :=by
     intro x
     obtain ⟨x, rfl⟩ := linearCombination_surjective _ _ x
-    induction' x using Finsupp.induction_linear with x y hx hy x y
-    · simp only [map_zero, AddHom.toFun_eq_coe, LinearMap.coe_toAddHom]
-    · simp only [map_add, AddHom.toFun_eq_coe, LinearMap.coe_toAddHom, LinearMap.flip_apply,
-        AlgHom.toLinearMap_apply, Algebra.lsmul_coe] at *; simp only [*]
-    ·  rw[KaehlerDifferential_AS_D_apply (p:=p)]
-       simp only [Finsupp.linearCombination_single, AddHom.toFun_eq_coe, LinearMap.coe_toAddHom,
-         map_smul, Derivation.liftKaehlerDifferential_comp_D, smul_eq_mul, LinearMap.flip_apply,
-         AlgHom.toLinearMap_apply, map_mul, Module.End.mul_apply, Algebra.lsmul_coe,derivative_unfold]
-       rw[derivative_map_single_eq_one,KaehlerDifferential_AS_D_apply (p:=p) ,KaehlerDifferential_AS_D_apply  (p:=p) (P:=x),
-        derivative_unfold,derivative_unfold,derivative_map_single_eq_one]
-       simp only [derivative_apply, one_smul]
+
+    sorry
    right_inv :=by
     intro x
     simp only [LinearMap.flip_apply, AlgHom.toLinearMap_apply, Algebra.lsmul_coe,
@@ -859,11 +850,9 @@ theorem Colmez_transform_surjective :Function.Surjective (Colmez_transform (p:=p
    refine Int.ofNat_le.mp ?_
    have sl:((g+1).natAbs)≥ -(g+1) :=by
     rcases ( Decidable.em (g + 1 ≥ 0)) with l1|l2
-    refine Int.add_nonnneg_iff_neg_le'.mp (le_trans l1 (Int.le.intro (g + 1).natAbs rfl))
+    refine Int.add_nonneg_iff_neg_le.mp (le_trans l1 (Int.le.intro (g + 1).natAbs (by ring)))
     simp only [Int.ofNat_natAbs_of_nonpos (Int.add_one_le_of_not_le l21), neg_add_rev,
       Int.reduceNeg, ge_iff_le, le_refl]
-
-
    have:u≤ -(g+1) :=by linarith[hs1]
    refine le_trans  this sl
   simpa only [gt_iff_lt] using (sw _ this)

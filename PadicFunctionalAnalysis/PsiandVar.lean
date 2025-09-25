@@ -74,8 +74,7 @@ noncomputable def psi_function_1 (g:C(ℤ_[p], E)):C(ℤ_[p],E) where
     lt_of_le_of_lt' (div_nat_le_self_of_nonnneg (le_of_lt ((show 0 < min 1 e by simpa [gt_iff_lt, lt_inf_iff, zero_lt_one,
       true_and] using se))) p) hx')).1))),not_false_eq_true, ↓reduceDIte]
     refine hsw ?_
-    simp only [← padic_norm_e_of_padicInt, coe_sub, div_sub_div_same, norm_div, padicNormE.norm_p,
-      div_inv_eq_mul]
+    simp only [← padic_norm_e_of_padicInt, coe_sub, div_sub_div_same, norm_div, Padic.norm_p, div_inv_eq_mul]
     rw[← coe_sub,padic_norm_e_of_padicInt]
     refine lt_of_le_of_lt'  (min_le_right 1 e) (by simpa only [div_mul_cancel₀ (min 1 e) (Ne.symm (NeZero.ne' (p:ℝ)))] using
     (mul_lt_mul_of_pos_of_nonneg' hx' (Preorder.le_refl _) (Nat.cast_pos.mpr (Nat.pos_of_neZero p)) (le_of_lt (div_pos
@@ -135,7 +134,7 @@ lemma varphi_is_inverse: (psi p (E :=E)) ∘ (varphi p (E :=E)) = id  :=by
   refine DFunLike.congr rfl (ContinuousMap.ext fun k => ?_)
   simp only [TopologicalSpace.Clopens.mem_mk, mem_nonunits_iff, ContinuousMap.comp_apply,
     ContinuousMap.coe_smul, Pi.smul_apply, smul_eq_mul,
-    ContinuousMap.coe_mk, Set.indicator, mul_mem_nonunits_left p_nonnunit, ↓reduceIte, ↓reduceDIte]
+    ContinuousMap.coe_mk, Set.indicator, mul_mem_nonunits_left PadicInt.p_nonunit, ↓reduceIte, ↓reduceDIte]
   refine DFunLike.congr rfl (ext (Eq.symm (EuclideanDomain.eq_div_of_mul_eq_right
   (Ne.symm (NeZero.ne' _)) rfl)))
 

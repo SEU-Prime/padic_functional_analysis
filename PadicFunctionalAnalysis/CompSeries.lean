@@ -1,5 +1,6 @@
 import PadicFunctionalAnalysis.AdicSeries
 import PadicFunctionalAnalysis.AmiceEquiv
+import PadicFunctionalAnalysis.ColmezTrans
 
 set_option maxHeartbeats 0
 
@@ -31,7 +32,7 @@ scoped infixr:90 " ∘ᵃ  " => AdicSeries.comp
 
 
 theorem add_HasComp {f₁ f₂  :(AdicSeries E)}
-{ g :( AdicSeries E)ˣ } (h₁ : f₁.HasComp g) (h₂ : f₂.HasComp g) :
+{ g :(AdicSeries E)ˣ } (h₁ : f₁.HasComp g) (h₂ : f₂.HasComp g) :
     (f₁ + f₂).HasComp g := by
   obtain ⟨N₁,⟨hN11,hN12⟩⟩ := h₁
   obtain ⟨N₂,⟨hN21,hN22⟩⟩ := h₂
@@ -43,7 +44,7 @@ theorem add_HasComp {f₁ f₂  :(AdicSeries E)}
   sorry
   sorry
 
-theorem add_comp {f₁ f₂  :(AdicSeries E)}{ g :( AdicSeries E)ˣ } (h₁ : f₁.HasComp g) (h₂ : f₂.HasComp g) :
+theorem add_comp {f₁ f₂  :(AdicSeries E)}{ g : (AdicSeries E)ˣ} (h₁ : f₁.HasComp g) (h₂ : f₂.HasComp g) :
     (f₁ + f₂)∘ᵃ   g =f₁  ∘ᵃ  g + f₂ ∘ᵃ g  := by
 
 
@@ -69,7 +70,7 @@ theorem mul_HasComp {f₁ f₂  :(AdicSeries E)}{ g :( AdicSeries E)ˣ }
     (f₁*f₂).HasComp g := by sorry
 
 
-theorem  coeff_comp {f  :(AdicSeries E)}{g :( AdicSeries E)ˣ } {n}(h : f.HasComp g) :
+theorem  coeff_comp {f  :(AdicSeries E)}{g :( AdicSeries E)ˣ} {n}(h : f.HasComp g) :
      (f ∘ᵃ  g).coeff n =  ∑' (a : ℤ), f.coeff a * ((g ^ a).1).coeff n :=by
   simp only [AdicSeries.comp,h, ↓reduceDIte]
 

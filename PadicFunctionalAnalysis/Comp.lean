@@ -108,7 +108,7 @@ either `f` could be a polynomial or the constant term of `g` could be zero.
 However, there are other intermediate cases if `R` is not an integral domain.
 -/
 def HasComp (f g : R⟦X⟧) : Prop :=
-  ∀ d, ∃ N, ∀ n, N ≤ n → (coeff R n f) * coeff R d (g^n) = 0
+  ∀ d, ∃ N, ∀ n, N ≤ n → (coeff n f) * coeff d (g^n) = 0
 
 /--
 Formal composition of power series.
@@ -117,7 +117,7 @@ If not then `f ∘ᶠ g` defaults to `0`.
 -/
 noncomputable def comp (f g : R⟦X⟧) : R⟦X⟧ :=
     letI:Decidable (f.HasComp g) :=by exact Classical.propDecidable (f.HasComp g)
-  if f.HasComp g then mk fun d ↦ ∑ᶠ n : ℕ, (coeff R n f) * coeff R d (g^n) else 0
+  if f.HasComp g then mk fun d ↦ ∑ᶠ n : ℕ, (coeff n f) * coeff d (g^n) else 0
 
   --if h : f.HasComp g then mk (λ d ↦ coeff R d ((trunc (h d).choose f).eval₂ (C R) g )) else 0
 
@@ -140,7 +140,7 @@ For example, we may take `g = X` and `h = 1`, and almost any `f`.
 -/
 
 private lemma Finite_support_of_HasComp {f g} (h : f.HasComp g (R := R)) (d : ℕ) :
-    Set.Finite <| Function.support <| fun n ↦ coeff R n f * coeff R d (g ^ n) := by
+    Set.Finite <| Function.support <| fun n ↦ coeff n f * coeff d (g ^ n) := by
   obtain ⟨N,hN⟩ := h d
   apply Set.Finite.subset (s := range N)
   · exact finite_toSet (range N)
@@ -149,8 +149,9 @@ private lemma Finite_support_of_HasComp {f g} (h : f.HasComp g (R := R)) (d : �
   rw [coe_range, Set.mem_Iio, not_lt, Function.mem_support, ne_eq, not_not]
   apply hN
 #check IsNilpotent
-private lemma X_pow_dvd_pow_of_isNilpotent_constantCoeff {g} (d : ℕ)
-    (hg : IsNilpotent (constantCoeff R g)) :
+
+private lemma X_pow_dvd_pow_of_isNilpotent_constantCoeff {g :R⟦X⟧} (d : ℕ)
+    (hg : IsNilpotent (constantCoeff g)) :
     ∃ N, X^d ∣ g^N := by
   obtain ⟨N, hN⟩ := hg
   use N * d
@@ -158,7 +159,7 @@ private lemma X_pow_dvd_pow_of_isNilpotent_constantCoeff {g} (d : ℕ)
   apply pow_dvd_pow_of_dvd
   rwa [X_dvd_iff, map_pow]
 
-lemma HasComp_of_isNilpotent_constantCoeff {f g : R⟦X⟧} (hg : IsNilpotent (constantCoeff R g)) :
+lemma HasComp_of_isNilpotent_constantCoeff {f g : R⟦X⟧} (hg : IsNilpotent (constantCoeff g)) :
     f.HasComp g := by
   intro d
   obtain ⟨N, hN⟩ := X_pow_dvd_pow_of_isNilpotent_constantCoeff d.succ hg
@@ -172,28 +173,28 @@ lemma HasComp_of_isNilpotent_constantCoeff {f g : R⟦X⟧} (hg : IsNilpotent (c
   rw [this, mul_zero]
   exact Nat.lt_add_one d
 
-lemma HasComp_of_constantCoeff_eq_zero {f g} (hg : constantCoeff R g = 0) :
+lemma HasComp_of_constantCoeff_eq_zero {f g :R⟦X⟧} (hg : constantCoeff g = 0) :
     HasComp f g := by
   apply HasComp_of_isNilpotent_constantCoeff
   rw [hg]
   exact IsNilpotent.zero
 
-lemma coe_HasComp (f : R[X] ) {g} : (f : R⟦X⟧).HasComp g := by
+lemma coe_HasComp (f : R[X]) {g} : (f : R⟦X⟧).HasComp g := by
   intro
   use f.natDegree + 1
   intro n hn
   rw [Polynomial.coeff_coe, coeff_eq_zero_of_natDegree_lt, zero_mul]
   exact hn
 
-lemma zero_HasComp {f} : HasComp 0 f (R := R) := by
+lemma zero_HasComp {f : R⟦X⟧} : HasComp 0 f := by
   rw [←Polynomial.coe_zero]
   apply coe_HasComp
 
-lemma one_HasComp {f} : HasComp 1 f (R := R):= by
+lemma one_HasComp {f : R⟦X⟧} : HasComp 1 f (R := R):= by
   rw [←Polynomial.coe_one]
   apply coe_HasComp
 
-lemma C_HasComp {f r}: (C R r).HasComp f := by
+lemma C_HasComp {f: R⟦X⟧} {r : R}: (C r).HasComp f := by
   rw [←Polynomial.coe_C]
   apply coe_HasComp
 
@@ -212,10 +213,10 @@ lemma add_HasComp {f₁ f₂ g : R⟦X⟧} (h₁ : f₁.HasComp g) (h₂ : f₂.
   · exact le_of_max_le_right hn
   · exact le_of_max_le_left hn
 
-lemma uniform_stable_of_HasComp {f g} (hfg : f.HasComp g (R := R)) (n : ℕ) :
-    ∃ N: ℕ, ∀ d m : ℕ, d ≤ n → N ≤ m → (coeff R m f) * coeff R d (g ^ m) = 0 := by
+lemma uniform_stable_of_HasComp {f g : R⟦X⟧} (hfg : f.HasComp g ) (n : ℕ) :
+    ∃ N: ℕ, ∀ d m : ℕ, d ≤ n → N ≤ m → (coeff m f) * coeff d (g ^ m) = 0 := by
   have : ((range n.succ).image (fun d ↦ (hfg d).choose)).Nonempty :=by
-      refine image_nonempty.mpr (nonempty_range_succ)
+      refine image_nonempty.mpr (Finset.nonempty_range_add_one)
   use Finset.max' (H := this)
   intro d _ hdm hm
   apply (hfg d).choose_spec
@@ -243,7 +244,7 @@ lemma mul_HasComp {f₁ f₂ g : R⟦X⟧} (h₁ : f₁.HasComp g) (h₂ : f₂.
   apply sum_eq_zero
   intro ⟨r,s⟩ hrs
   rw [mem_antidiagonal] at hrs
-  rw [mul_assoc, mul_comm (coeff R j f₂), mul_assoc, ←mul_assoc]
+  rw [mul_assoc, mul_comm (coeff j f₂), mul_assoc, ←mul_assoc]
   rw [←hij] at hm
   have := le_or_le_of_add_le_add hm
   cases this with
@@ -276,12 +277,12 @@ def HasCompRing (g : R⟦X⟧) : Subsemiring R⟦X⟧ where
 lemma mem_HasCompRing {f g : R⟦X⟧} : f ∈ HasCompRing g ↔ f.HasComp g := by rfl
 
 theorem sum_HasComp {A} {S : Finset A} {f : A → R⟦X⟧} {g} (h : ∀ s : A, s ∈ S → (f s).HasComp g) :
-    (∑ s in S, f s).HasComp g := by
+    (∑ s ∈ S, f s).HasComp g := by
   rw [←mem_HasCompRing]
   exact sum_mem h
 
 theorem prod_HasComp {A} {S : Finset A} {f : A → R⟦X⟧} {g} (h : ∀ s : A, s ∈ S → (f s).HasComp g) :
-    (∏ s in S, f s).HasComp g := by
+    (∏ s ∈ S, f s).HasComp g := by
   rw [←mem_HasCompRing]
   exact prod_mem h
 
@@ -304,13 +305,13 @@ This criterion on `R` is satisfied for example by a domain, or by `ℤ⧸p^n`
 for a prime number `p`.
 -/
 theorem HasComp_iff' (hR : ∀ x : R, IsNilpotent x ∨ x ∈ nonZeroDivisors R) {f g : R⟦X⟧} :
-    f.HasComp g ↔ (∃ p : R[X], f = p) ∨ IsNilpotent (constantCoeff R g) := by
+    f.HasComp g ↔ (∃ p : R[X], f = p) ∨ IsNilpotent (constantCoeff g) := by
   constructor
   · intro h
     by_contra h'
     simp at h'
-    have : constantCoeff R g ∈ nonZeroDivisors R :=by
-       cases hR <| constantCoeff R g with
+    have : constantCoeff g ∈ nonZeroDivisors R :=by
+       cases hR <| constantCoeff g with
       | inl => have := h'.2; contradiction
       | inr => assumption
     obtain ⟨N,hN⟩ := h 0
@@ -340,7 +341,7 @@ This is a convenient special case of the lemma `HasComp_iff'`
 for the case when `R` is a domain.
 -/
 theorem HasComp_iff [IsDomain R] {f g : R⟦X⟧} :
-    f.HasComp g ↔ (∃ p : R[X], f = p) ∨ constantCoeff R g = 0 := by
+    f.HasComp g ↔ (∃ p : R[X], f = p) ∨ constantCoeff g = 0 := by
   rw [←isNilpotent_iff_eq_zero]
   apply HasComp_iff'
   intro
@@ -350,15 +351,15 @@ theorem HasComp_iff [IsDomain R] {f g : R⟦X⟧} :
 /-
 ## Some lemmas allowing us to calculate compositions.
 -/
-lemma coeff_comp {f g n} (h : f.HasComp g) :
-    coeff R n (f ∘ᶠ g) = ∑ᶠ d : ℕ, coeff R d f * coeff R n (g ^ d) := by
+lemma coeff_comp {f g : R⟦X⟧} {n} (h : f.HasComp g) :
+    coeff n (f ∘ᶠ g) = ∑ᶠ d : ℕ, coeff d f * coeff n (g ^ d) := by
   rw [comp, if_pos h, coeff_mk]
 
 lemma comp_eq_zero {f g : R⟦X⟧} (h : ¬f.HasComp g) : f ∘ᶠ g  = 0 := by
   rw [comp, if_neg h]
 
-lemma coeff_comp_eq_coeff_aeval_trunc {f g n} (h : f.HasComp g) :
-    coeff R n (f ∘ᶠ g) = coeff R n (aeval g (trunc (h n).choose f)) := by
+lemma coeff_comp_eq_coeff_aeval_trunc {f g : R⟦X⟧} {n} (h : f.HasComp g) :
+    coeff n (f ∘ᶠ g) = coeff n (aeval g (trunc (h n).choose f)) := by
   unfold trunc
   rw [map_sum,map_sum ,coeff_comp h]
   simp only [Nat.Ico_zero_eq_range, aeval_monomial, algebraMap_eq, coeff_C_mul]
@@ -371,18 +372,18 @@ lemma coeff_comp_eq_coeff_aeval_trunc {f g n} (h : f.HasComp g) :
   apply hd
   apply (h n).choose_spec _ h'
 
-private lemma coeff_trunc_aeval_of_zero {N n M f g}
-    (hN : ∀ m, N ≤ m → coeff R m f * coeff R n (g^m) = 0) (hM : N ≤ M) :
-    coeff R n (aeval g (trunc M f)) = coeff R n (aeval g (trunc N f)) := by
+private lemma coeff_trunc_aeval_of_zero {N n M}{f g : R⟦X⟧}
+    (hN : ∀ m, N ≤ m → coeff m f * coeff n (g^m) = 0) (hM : N ≤ M) :
+    coeff n (aeval g (trunc M f)) = coeff n (aeval g (trunc N f)) := by
   induction hM with
   | refl => rfl
   | step ih1 ih2 =>
     rw [trunc_succ, aeval_add, aeval_monomial, map_add, ←C_eq_algebraMap, coeff_C_mul, ih2,
       hN _ ih1, add_zero]
 
-private lemma coeff_comp_eq_coeff_aeval_of_le {f g d n} {h : f.HasComp g (R := R)}
+private lemma coeff_comp_eq_coeff_aeval_of_le {f g : R⟦X⟧}{d n} {h : f.HasComp g}
     (hn : (h d).choose ≤ n) :
-    coeff R d (f ∘ᶠ g) = coeff R d (aeval g (trunc n f)) := by
+    coeff d (f ∘ᶠ g) = coeff d (aeval g (trunc n f)) := by
   rw [coeff_comp_eq_coeff_aeval_trunc h]
   symm
   apply coeff_trunc_aeval_of_zero
@@ -394,11 +395,12 @@ private lemma coeff_comp_eq_coeff_aeval_of_le {f g d n} {h : f.HasComp g (R := R
 
 
 private lemma coeff_comp_eq_coeff_aeval_of {f g : R⟦X⟧} {n N} (h : f.HasComp g)
-    (hN : ∀ m, N ≤ m → coeff R m f * coeff R n (g^m) = 0) :
-    coeff R n (f ∘ᶠ g) = coeff R n (aeval g (trunc N f)) := by
+    (hN : ∀ m, N ≤ m → coeff m f * coeff n (g^m) = 0) :
+    coeff n (f ∘ᶠ g) = coeff n (aeval g (trunc N f)) := by
   by_cases h' : N ≤ (h n).choose
   · rw [coeff_comp_eq_coeff_aeval_trunc]
     apply coeff_trunc_aeval_of_zero hN h'
+    exact h
   · rw [not_le] at h'
     apply coeff_comp_eq_coeff_aeval_of_le
     apply le_of_lt h'
@@ -415,15 +417,15 @@ theorem coe_comp_eq_aeval (f : R[X]) (g : R⟦X⟧):
   rw [Polynomial.coeff_coe]
   apply coeff_eq_zero_of_natDegree_lt hm
 
-theorem trunc_comp_eq_sum_range {n f g} :
-    (trunc n f) ∘ᶠ g = ∑ i ∈ range n, C R (coeff R i f) * g ^ i := by
+theorem trunc_comp_eq_sum_range {f g : R⟦X⟧} {n} :
+    (trunc n f) ∘ᶠ g = ∑ i ∈ range n, C (coeff i f) * g ^ i := by
   rw [coe_comp_eq_aeval]
   unfold trunc
   simp only [Nat.Ico_zero_eq_range, map_sum, aeval_monomial, algebraMap_eq]
 
 
-theorem coe_comp_eq_sum_range (f : R[X]) (g):
-    f ∘ᶠ g = ∑ i ∈ range (natDegree f + 1), C R (f.coeff i) * g ^ i := by
+theorem coe_comp_eq_sum_range (f : R[X]) (g : R⟦X⟧):
+    f ∘ᶠ g = ∑ i ∈ range (natDegree f + 1), C (f.coeff i) * g ^ i := by
   rw [coe_comp_eq_aeval, aeval_eq_sum_range]
   simp_rw [smul_eq_C_mul]
 
@@ -436,12 +438,12 @@ theorem coe_comp_HasComp (f : R[X]) (g h : R⟦X⟧) (hgh : g.HasComp h) : (f �
   ·  apply C_HasComp
   ·  apply pow_HasComp hgh
 
-private lemma coeff_comp_of_constantCoeff_eq_zero {n f g} (h : constantCoeff R g = 0 ) :
-    coeff R n (f ∘ᶠ g) = coeff R n (aeval g (trunc (n+1) f)) := by
+private lemma coeff_comp_of_constantCoeff_eq_zero {f g : R⟦X⟧} {n} (h : constantCoeff g = 0) :
+    coeff n (f ∘ᶠ g) = coeff n (aeval g (trunc (n+1) f)) := by
   apply coeff_comp_eq_coeff_aeval_of
-  ·  apply HasComp_of_constantCoeff_eq_zero
-     exact h
-
+  · refine HasComp_of_isNilpotent_constantCoeff ?_
+    rw[h]
+    exact IsNilpotent.zero
   · intro m hm
     simp only at hm
     apply mul_eq_zero_of_right
@@ -452,8 +454,8 @@ private lemma coeff_comp_of_constantCoeff_eq_zero {n f g} (h : constantCoeff R g
     apply this
     exact hm
 
-theorem constantCoeff_comp {f g} (h : constantCoeff R g = 0) :
-    constantCoeff R (f ∘ᶠ g) = constantCoeff R f := by
+theorem constantCoeff_comp {f g : R⟦X⟧} (h : constantCoeff g = 0) :
+    constantCoeff (f ∘ᶠ g) = constantCoeff f := by
   rw [←coeff_zero_eq_constantCoeff, coeff_comp_of_constantCoeff_eq_zero h,
     zero_add]
   unfold  trunc
@@ -461,13 +463,13 @@ theorem constantCoeff_comp {f g} (h : constantCoeff R g = 0) :
     aeval_C, algebraMap_eq, coeff_zero_C]
 
 
-lemma coeff_comp_of_stable {f g n N} (h : f.HasComp g (R := R))
-    (hN : ∀ m, N ≤ m → coeff R m f * coeff R n (g^m) = 0) :
-    coeff R n (f ∘ᶠ g) = coeff R n (trunc N f ∘ᶠ g) := by
+lemma coeff_comp_of_stable {f g : R⟦X⟧} {n N} (h : f.HasComp g)
+    (hN : ∀ m, N ≤ m → coeff m f * coeff n (g^m) = 0) :
+    coeff n (f ∘ᶠ g) = coeff n (trunc N f ∘ᶠ g) := by
   rw [coeff_comp_eq_coeff_aeval_of h hN, coe_comp_eq_aeval]
 
-private lemma coeff_comp_stable {f g} (h : f.HasComp g (R := R)) (d : ℕ) :
-    ∃ N, ∀ n, N ≤ n → coeff R d (f ∘ᶠ g) = coeff R d (trunc n f ∘ᶠ g) := by
+private lemma coeff_comp_stable {f g : R⟦X⟧}  (h : f.HasComp g ) (d : ℕ) :
+    ∃ N, ∀ n, N ≤ n → coeff d (f ∘ᶠ g) = coeff d (trunc n f ∘ᶠ g) := by
   use (h d).choose
   intro n hn
   rw [coeff_comp_eq_coeff_aeval_of_le hn, coe_comp_eq_aeval]
@@ -497,7 +499,7 @@ private lemma trunc_comp_stable {f g : R⟦X⟧} (hfg : HasComp f g) (d : ℕ) :
   rfl
 
 theorem HasComp_C_constantCoeff {f g : R⟦X⟧} (h : f.HasComp g) :
-    f.HasComp (C R (constantCoeff R g)) := by
+    f.HasComp (C (constantCoeff g)) := by
   intro d
   cases d with
   | zero =>
@@ -509,8 +511,8 @@ theorem HasComp_C_constantCoeff {f g : R⟦X⟧} (h : f.HasComp g) :
     intros
     rw [←map_pow, coeff_C, if_neg n.succ_ne_zero, mul_zero]
 
-theorem C_constantCoeff_comp_eq_constantCoeff_C_comp {f g : R⟦X⟧} (h : f.HasComp g (R := R)) :
-    C R (constantCoeff R (f ∘ᶠ g)) = f ∘ᶠ (C R (constantCoeff R g)) := by
+theorem C_constantCoeff_comp_eq_constantCoeff_C_comp {f g : R⟦X⟧} (h : f.HasComp g) :
+    C (constantCoeff (f ∘ᶠ g)) = f ∘ᶠ (C (constantCoeff g)) := by
   obtain ⟨N, hN⟩ := h 0
   ext d
   cases d with
@@ -518,7 +520,7 @@ theorem C_constantCoeff_comp_eq_constantCoeff_C_comp {f g : R⟦X⟧} (h : f.Has
     simp only [coeff_zero_C, coeff_zero_eq_constantCoeff]
     rw [
       ←coeff_zero_eq_constantCoeff, coeff_comp_of_stable h hN,
-      coeff_comp_of_stable (g := C R _) (N := N),
+      coeff_comp_of_stable (g := C _) (N := N),
       coeff_zero_eq_constantCoeff, trunc_comp_eq_sum_range,
       trunc_comp_eq_sum_range,
       map_sum, map_sum]
@@ -538,14 +540,14 @@ theorem C_constantCoeff_comp_eq_constantCoeff_C_comp {f g : R⟦X⟧} (h : f.Has
         intros s hs
         simp only [aeval_monomial, algebraMap_eq, coeff_C_mul]
         rw [←map_pow,coeff_C, if_neg n.succ_ne_zero]
-        exact CommMonoidWithZero.mul_zero ((coeff R s) f)
+        exact CommMonoidWithZero.mul_zero ((coeff s) f)
       · exact HasComp_C_constantCoeff h
 
 
 /--This is the key lemma used in proving `mul_comp`.-/
 private lemma coeff_mul_comp_stable {f g h : R⟦X⟧} (hf : f.HasComp h) (hg : g.HasComp h) (d : ℕ) :
     ∃ N , ∀ M, N ≤ M →
-    coeff R d ( (f * g) ∘ᶠ h) = coeff R d ( ((trunc M f) * (trunc M g) : R⟦X⟧) ∘ᶠ h ) := by
+    coeff d ( (f * g) ∘ᶠ h) = coeff d ( ((trunc M f) * (trunc M g) : R⟦X⟧) ∘ᶠ h ) := by
   have hfg := mul_HasComp hf hg
   obtain ⟨Nf,hNf⟩ := uniform_stable_of_HasComp hf d
   obtain ⟨Ng,hNg⟩ := uniform_stable_of_HasComp hg d
@@ -569,7 +571,7 @@ private lemma coeff_mul_comp_stable {f g h : R⟦X⟧} (hf : f.HasComp h) (hg : 
       intro ⟨r,s⟩ hrs
       rw [mem_antidiagonal] at hrs
       dsimp at hrs ⊢
-      rw [mul_assoc, mul_comm (coeff R j _), mul_assoc, ←mul_assoc]
+      rw [mul_assoc, mul_comm (coeff j _), mul_assoc, ←mul_assoc]
       have : Nf ≤ i ∨ Ng ≤ j :=by
         apply le_or_le_of_add_le_add
         rw [hij]
@@ -710,7 +712,7 @@ lemma _root_.Polynomial.aeval_at_zero {A : Type*} [Semiring A] [Algebra R A] (f 
   apply eval₂_at_zero
 
 
-@[simp] theorem comp_zero {f : R⟦X⟧} : f ∘ᶠ 0 = C R (constantCoeff R f) := by
+@[simp] theorem comp_zero {f : R⟦X⟧} : f ∘ᶠ 0 = C (constantCoeff f) := by
   ext n
   rw [coeff_comp_of_constantCoeff_eq_zero (by rw [map_zero]), aeval_at_zero, ←C_eq_algebraMap,
     coeff_trunc,  coeff_zero_eq_constantCoeff, coeff_C]
@@ -720,7 +722,7 @@ lemma _root_.Polynomial.aeval_at_zero {A : Type*} [Semiring A] [Algebra R A] (f 
 
   · rw [coeff_C, if_neg h₁]
 
-@[simp] lemma C_comp {f : R⟦X⟧} {a} : (C R a) ∘ᶠ f = C R a := by
+@[simp] lemma C_comp {f : R⟦X⟧} {a} : (C a) ∘ᶠ f = C a := by
   rw [←Polynomial.coe_C, coe_comp_eq_aeval, aeval_C, Polynomial.coe_C, C_eq_algebraMap]
 
 
@@ -748,7 +750,7 @@ theorem coe_comp_assoc {f : R[X]} {g h : R⟦X⟧} (hgh : g.HasComp h (R := R)) 
 @[simp] theorem comp_X (f : R⟦X⟧) : f ∘ᶠ X = f := by
   ext n
   rw [coeff_comp_of_constantCoeff_eq_zero constantCoeff_X, aeval_def]
-  change coeff R n (eval₂ (C R) X _) = _
+  change coeff n (eval₂ C X _) = _
   rw [eval₂_C_X_eq_coe, coeff_coe_trunc_of_lt n.lt_succ_self]
 
 @[simp] theorem X_comp (f : R⟦X⟧) : X ∘ᶠ f = f := by
@@ -758,8 +760,8 @@ theorem coe_comp_assoc {f : R[X]} {g h : R⟦X⟧} (hgh : g.HasComp h (R := R)) 
 /--
 If `f` and `g` both have nilpotent constant terms, then so does `f ∘ᶠ g`.
 -/
-theorem IsNilpotent_constantCoeff_comp {f g : R⟦X⟧} (hf : IsNilpotent (constantCoeff R f))
-    (hg : IsNilpotent (constantCoeff R g)) : IsNilpotent (constantCoeff R (f ∘ᶠ g)) := by
+theorem IsNilpotent_constantCoeff_comp {f g : R⟦X⟧} (hf : IsNilpotent (constantCoeff f))
+    (hg : IsNilpotent (constantCoeff g)) : IsNilpotent (constantCoeff (f ∘ᶠ g)) := by
   have hfg : f.HasComp g := HasComp_of_isNilpotent_constantCoeff hg
   rw [←coeff_zero_eq_constantCoeff_apply, coeff_comp_eq_coeff_aeval_trunc hfg]
   unfold trunc
@@ -783,9 +785,9 @@ theorem IsNilpotent_constantCoeff_comp {f g : R⟦X⟧} (hf : IsNilpotent (const
    /--/ simp only [ne_eq, Nat.add_eq_zero, one_ne_zero, and_false, not_false_eq_true,
       IsNilpotent.pow_iff_pos]
     exact hg-/
-private lemma uniform_bound_of_isNilpotent {g : R⟦X⟧} (hg : IsNilpotent (constantCoeff R g))
+private lemma uniform_bound_of_isNilpotent {g : R⟦X⟧} (hg : IsNilpotent (constantCoeff g))
     (d : ℕ) :
-    ∃ N, ∀ f : R⟦X⟧, coeff R d (f ∘ᶠ g) = ∑ n in range N, coeff R n f * coeff R d (g ^ n) := by
+    ∃ N, ∀ f : R⟦X⟧, coeff d (f ∘ᶠ g) = ∑ n ∈ range N, coeff n f * coeff d (g ^ n) := by
   obtain ⟨N, hN⟩ := X_pow_dvd_pow_of_isNilpotent_constantCoeff (g := g) d.succ hg
   use N
   intro f
@@ -806,7 +808,7 @@ private lemma uniform_bound_of_isNilpotent {g : R⟦X⟧} (hg : IsNilpotent (con
   exact this d d.lt_succ_self
 
 
-lemma HasComp_comp {f g h : R⟦X⟧} (hfg : f.HasComp g) (hh : IsNilpotent (constantCoeff R h)) :
+lemma HasComp_comp {f g h : R⟦X⟧} (hfg : f.HasComp g) (hh : IsNilpotent (constantCoeff h)) :
     f.HasComp (g ∘ᶠ h) := by
   intro d
   obtain ⟨Nh, hNh⟩ := uniform_bound_of_isNilpotent hh d
@@ -831,7 +833,7 @@ Another case of associativity is `coe_comp_assoc`.
 Note that associativity of `∘ᶠ` does *not* hold in all cases.
 -/
 theorem comp_assoc {f g h : R⟦X⟧} (hfg : f.HasComp g (R := R))
-    (hh : IsNilpotent (constantCoeff R h)) : (f ∘ᶠ g) ∘ᶠ h = f ∘ᶠ (g ∘ᶠ h) := by
+    (hh : IsNilpotent (constantCoeff h)) : (f ∘ᶠ g) ∘ᶠ h = f ∘ᶠ (g ∘ᶠ h) := by
   have hgh : g.HasComp h := HasComp_of_isNilpotent_constantCoeff hh
   have hfgh : f.HasComp (g ∘ᶠ h) := HasComp_comp hfg hh
   ext d
@@ -855,15 +857,15 @@ theorem comp_assoc {f g h : R⟦X⟧} (hfg : f.HasComp g (R := R))
     intro hx
     apply mul_eq_zero_of_left hx
 
-lemma rescale_eq_comp_mul_X {f} (r : R) : rescale r f = f ∘ᶠ (r • X) := by
-  have : constantCoeff R (r • X) = 0 :=by
+lemma rescale_eq_comp_mul_X {f :R⟦X⟧} (r : R) : rescale r f = f ∘ᶠ (r • X) := by
+  have : constantCoeff (r • (X (R:=R))) = 0 :=by
    rw [smul_eq_C_mul, map_mul, constantCoeff_X, mul_zero]
   ext n
   rw [coeff_comp_of_constantCoeff_eq_zero this]
   unfold trunc
   simp only [coeff_rescale, Nat.Ico_zero_eq_range, map_sum, aeval_monomial, algebraMap_eq,
     coeff_C_mul]
-  have :(coeff R n) (((C R) r* X) ^ n) =r^n :=by sorry
+  have :(coeff n) (((C) r* X) ^ n) =r^n :=by sorry
   rw[sum_eq_single n _,
     smul_eq_C_mul]
 
@@ -929,16 +931,20 @@ so the following two results can only be stated in in the case that `R` is a fie
 The second result `inv_comp` should eventually be extended to the case that
 `R` is a commutative ring.
 -/
-theorem inv_comp' {R} [Field R] {f g : R⟦X⟧} (hf : constantCoeff R f ≠ 0)
-    (hg : constantCoeff R g = 0) : f⁻¹ ∘ᶠ g = (f ∘ᶠ g)⁻¹ := by
+theorem inv_comp' {R} [Field R] {f g : R⟦X⟧} (hf : constantCoeff f ≠ 0)
+    (hg : constantCoeff g = 0) : f⁻¹ ∘ᶠ g = (f ∘ᶠ g)⁻¹ := by
   have : (f⁻¹ ∘ᶠ g) * (f ∘ᶠ g) = 1 :=by
     rw [←mul_comp, PowerSeries.inv_mul_cancel (h := hf), one_comp] <;>
-    apply HasComp_of_constantCoeff_eq_zero (hg := hg)
+    refine HasComp_of_isNilpotent_constantCoeff ?_
+    rw[hg]
+    exact IsNilpotent.zero
+    rw[hg]
+    exact IsNilpotent.zero
   symm
   rw [MvPowerSeries.inv_eq_iff_mul_eq_one, this]
-  · change constantCoeff R (f ∘ᶠ g) ≠ 0
+  · change constantCoeff (f ∘ᶠ g) ≠ 0
     by_contra h'
-    have : constantCoeff R 1 = 0 :=by
+    have : constantCoeff (1 :R⟦X⟧) = 0 :=by
      rw [←this, map_mul, h', mul_zero]
     rw [map_one] at this
     apply one_ne_zero this
@@ -946,8 +952,8 @@ theorem inv_comp' {R} [Field R] {f g : R⟦X⟧} (hf : constantCoeff R f ≠ 0)
 /-
 This statement will generalize to all commutative rings `R` (once the instance of `Inv` is created).
 -/
-theorem inv_comp {R} [Field R] {f g : R⟦X⟧} (hf : IsUnit (constantCoeff R f))
-    (hg : IsNilpotent <| constantCoeff R g) : f⁻¹ ∘ᶠ g = (f ∘ᶠ g)⁻¹ := by
+theorem inv_comp {R} [Field R] {f g : R⟦X⟧} (hf : IsUnit (constantCoeff f))
+    (hg : IsNilpotent <| constantCoeff g) : f⁻¹ ∘ᶠ g = (f ∘ᶠ g)⁻¹ := by
   apply inv_comp'
   · exact IsUnit.ne_zero hf
   apply IsReduced.eq_zero

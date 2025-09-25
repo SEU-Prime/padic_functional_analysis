@@ -484,13 +484,14 @@ instance : Mul (AdicSeries E) where
   mul x y:={
     coeff n:= ∑' a :(Set.addAntidiagonal ⊤ ⊤ n) ,x.coeff a.1.1* y.coeff a.1.2
     Zero_AtBot' :=by
-      rcases (Or.symm (gt_or_eq_of_le ( norm_nonneg (norm_mk x)))) with l1|l2
+      rcases (Or.symm (lt_or_eq_of_le ( norm_nonneg (norm_mk x)))) with l1|l2
+      have l1:=id (Eq.symm l1)
       rw[AdicSeries_norm_eq_zero] at l1
       simp only [Set.top_eq_univ, l1, coeff_zero, zero_mul, tsum_zero, tendsto_const_nhds_iff]
-      rcases (Or.symm (gt_or_eq_of_le ( norm_nonneg (norm_mk y)))) with l1|l3
+      rcases (Or.symm (lt_or_eq_of_le ( norm_nonneg (norm_mk y)))) with l1|l3
+      have l1:=id (Eq.symm l1)
       rw[AdicSeries_norm_eq_zero] at l1
       simp only [Set.top_eq_univ, l1, coeff_zero, mul_zero, tsum_zero, tendsto_const_nhds_iff]
-
       have a:=x.2
       have b:=y.2
       rw[NormedAddCommGroup.tendsto_atBot] at a b ⊢
@@ -674,21 +675,22 @@ lemma Summable_of_addAntidiagonal (n : ℤ) {f g : ℤ → E}
   rw[summable_iff_vanishing_norm]
   intro ε hs
   rw[NormedAddCommGroup.tendsto_atBot] at hf hg
-  rcases (Or.symm (gt_or_eq_of_le ( norm_nonneg (⟨⟨g,continuous_of_discreteTopology⟩,hg_2⟩
+  rcases (Or.symm (lt_or_eq_of_le ( norm_nonneg (⟨⟨g,continuous_of_discreteTopology⟩,hg_2⟩
    :(BoundedContinuousFunction ℤ E))))) with l1|l3
   have: g=0 :=by
     ext n
-    simp only [← help_p (b := continuous_of_discreteTopology) (c := hg_2) g n, norm_eq_zero.mp l1,
+    simp only [← help_p (b := continuous_of_discreteTopology) (c := hg_2) g n, norm_eq_zero.mp (id (Eq.symm l1)),
       BoundedContinuousFunction.coe_zero, Pi.zero_apply]
+
   simp only [this, Pi.zero_apply, mul_zero, sum_const_zero, norm_zero]
   use (Ioo 1 2)
   intro s sz
   exact hs
-  rcases (Or.symm (gt_or_eq_of_le ( norm_nonneg (⟨⟨f,continuous_of_discreteTopology⟩,hf_2⟩
+  rcases (Or.symm (lt_or_eq_of_le ( norm_nonneg (⟨⟨f,continuous_of_discreteTopology⟩,hf_2⟩
    :(BoundedContinuousFunction ℤ E))))) with l1|l2
   have: f=0 :=by
     ext n
-    simp only [← help_p (b := continuous_of_discreteTopology) (c := hf_2) f n, norm_eq_zero.mp l1,
+    simp only [← help_p (b := continuous_of_discreteTopology) (c := hf_2) f n, norm_eq_zero.mp (id (Eq.symm l1)),
       BoundedContinuousFunction.coe_zero, Pi.zero_apply]
   simp only [this, Pi.zero_apply, zero_mul, sum_const_zero, norm_zero]
   use (Ioo 1 2)
@@ -890,11 +892,11 @@ theorem ISPWO : {x:ℤ| x≥ 0}.IsPWO :=by
  use 0
  intro y sy
  exact (by simpa only [ge_iff_le, Set.mem_setOf_eq] using sy)
+
 variable [CompleteSpace E]
-#check tsum_eq_zero_of_not_summable
 def BoundedSeriesEmbadding : PowerSeries.BoundedPowerSeries E →+* AdicSeries E where
   toFun f:= {
-    coeff n:= if n < 0 then 0 else PowerSeries.coeff E n.natAbs f
+    coeff n:= if n < 0 then 0 else PowerSeries.coeff n.natAbs f
     Zero_AtBot' := by
      rw[NormedAddCommGroup.tendsto_atBot]
      intro s hs
@@ -927,8 +929,7 @@ def BoundedSeriesEmbadding : PowerSeries.BoundedPowerSeries E →+* AdicSeries E
   }
   map_one' :=by
    ext n
-   simp only [OneMemClass.coe_one, PowerSeries.coeff_one, Int.natAbs_eq_zero, coeff_one,
-     ite_eq_right_iff, right_eq_ite_iff]
+   simp
    intro x y
    exact False.elim ((Int.ne_of_lt x) y)
   map_mul' f g:=by
@@ -952,11 +953,11 @@ def BoundedSeriesEmbadding : PowerSeries.BoundedPowerSeries E →+* AdicSeries E
      (a ∈ (Set.addAntidiagonal ⊤ ⊤ n))
 
     have l1 :  ∑' ( a : (Set.addAntidiagonal ⊤ ⊤ n) ),( if a.1.2 < 0 then 0
-       else if a.1.1 < 0 then (0:E) else ((PowerSeries.coeff E a.1.1.natAbs) f.1
-        *(PowerSeries.coeff E a.1.2.natAbs) ↑g)) =∑' ( a  :ℤ× ℤ  ),( if a.1<0  then 0 else if a.2<0 then 0 else
+       else if a.1.1 < 0 then (0:E) else ((PowerSeries.coeff a.1.1.natAbs) f.1
+        *(PowerSeries.coeff a.1.2.natAbs) ↑g)) =∑' ( a : ℤ× ℤ),( if a.1<0  then 0 else if a.2 < 0 then 0 else
         if a∈ (Set.addAntidiagonal ⊤ ⊤ n)
-         then ((PowerSeries.coeff E a.1.natAbs) f.1
-        *(PowerSeries.coeff E a.2.natAbs) g.1) else (0:E) ) :=by
+         then ((PowerSeries.coeff a.1.natAbs) f.1
+        *(PowerSeries.coeff a.2.natAbs) g.1) else (0:E) ) :=by
         refine Equiv.tsum_eq_tsum_of_support ?_ fun x ↦ ?_
         refine Set.BijOn.equiv (fun x => x.1) ?_
         · constructor
@@ -993,11 +994,11 @@ def BoundedSeriesEmbadding : PowerSeries.BoundedPowerSeries E →+* AdicSeries E
 
 
     rw[l1]
-    have:  ∑ p ∈ antidiagonal n.natAbs, (PowerSeries.coeff E p.1) ↑f * (PowerSeries.coeff E p.2) ↑g
+    have:  ∑ p ∈ antidiagonal n.natAbs, (PowerSeries.coeff p.1) ↑f * (PowerSeries.coeff p.2) ↑g
      = ∑ a∈ addAntidiagonal ISPWO ISPWO (n.natAbs:ℤ), ( if a.1<0  then 0 else if a.2<0 then 0 else
         if a∈ (Set.addAntidiagonal ⊤ ⊤ n)
-         then ((PowerSeries.coeff E a.1.natAbs) f.1
-        *(PowerSeries.coeff E a.2.natAbs) g.1) else (0:E) )  :=by
+         then ((PowerSeries.coeff a.1.natAbs) f.1
+        *(PowerSeries.coeff a.2.natAbs) g.1) else (0:E))  :=by
           refine sum_bij' (fun a ha ↦ ⟨a.1,a.2⟩ ) (fun a ha ↦ ⟨a.1.natAbs,a.2.natAbs⟩ )
            (fun a ha ↦ ?_) (fun a ha ↦ ?_) (fun a ha ↦ ?_) (fun a ha ↦ ?_) (fun a ha ↦ ?_)
           simp only [ge_iff_le, mem_addAntidiagonal, Set.mem_setOf_eq, Nat.cast_nonneg, true_and]
@@ -1079,9 +1080,6 @@ instance :IsScalarTower E (AdicSeries E) (AdicSeries E) where
    ext n
    simp only [smul_eq_mul, coeff_mul, coeff_smul,mul_assoc]
    refine Summable.tsum_mul_left a (Summable_of_addAntidiagonal n b.2 c.2 b.3 c.3)
-
-
-#check Summable.tsum_const_smul
 
 
 

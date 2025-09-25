@@ -32,44 +32,44 @@ noncomputable section
 --BoundedPowerSeries
 namespace PowerSeries
 def BoundedPowerSeries( E: Type*)[NormedCommRing E][IsUltrametricDist E]:Subring E⟦X⟧ where
-  carrier :={p| ∃ C, ∀ x y, dist (coeff E x p) (coeff  E y p) ≤ C}
+  carrier :={p| ∃ C, ∀ x y, dist (coeff x p) (coeff  y p) ≤ C}
   mul_mem' :=by
     intro a b ha hb
     choose a1 ha1 using ha
     choose b1 hb1 using hb
-    use (‖coeff E 0 a‖ + abs a1)*(‖coeff E 0 b‖ + abs b1)
+    use (‖coeff 0 a‖ + abs a1)*(‖coeff 0 b‖ + abs b1)
     intro m n
     simp only [NormedAddGroup.dist_eq, sub_eq_add_neg]
     have :=by
      simpa only [norm_neg, le_sup_iff] using
-       (IsUltrametricDist.norm_add_le_max ((coeff E m) (a * b)) (-(coeff E n) (a * b)))
+       (IsUltrametricDist.norm_add_le_max ((coeff m) (a * b)) (-(coeff n) (a * b)))
     rcases this with l1|l2
     refine Preorder.le_trans _ _ _ l1 ?_
     simp only[coeff_mul]
     rcases (eq_empty_or_nonempty (antidiagonal m)) with h1|h2
     rw[h1]
     simp only [sum_empty, norm_zero, coeff_zero_eq_constantCoeff]
-    refine Right.mul_nonneg (Left.add_nonneg (norm_nonneg ((constantCoeff E) a)) (abs_nonneg a1))
-     (Left.add_nonneg (norm_nonneg ((constantCoeff E) _)) (abs_nonneg _))
+    refine Right.mul_nonneg (Left.add_nonneg (norm_nonneg (constantCoeff a)) (abs_nonneg a1))
+     (Left.add_nonneg (norm_nonneg (constantCoeff  _)) (abs_nonneg _))
     refine IsUltrametricDist.norm_sum_le_of_forall_le_of_nonempty h2 ?_
     intro i si
     refine Preorder.le_trans _ _ _ (norm_mul_le _ _) (mul_le_mul_of_nonneg (norm_le_norm_add_const_of_dist_le
       (Preorder.le_trans _ _ _ (ha1 _ _) (le_abs_self _))) (norm_le_norm_add_const_of_dist_le
-       (Preorder.le_trans _ _ _ (hb1 _ _) (le_abs_self _))) (norm_nonneg ((coeff E i.1) a))
-     (Left.add_nonneg (norm_nonneg ((coeff E 0) b)) (abs_nonneg b1)))
+       (Preorder.le_trans _ _ _ (hb1 _ _) (le_abs_self _))) (norm_nonneg ((coeff i.1) a))
+     (Left.add_nonneg (norm_nonneg ((coeff 0) b)) (abs_nonneg b1)))
     refine Preorder.le_trans _ _ _ l2 ?_
     simp only[coeff_mul]
     rcases (eq_empty_or_nonempty (antidiagonal n)) with h1|h2
     rw[h1]
     simp only [sum_empty, norm_zero, coeff_zero_eq_constantCoeff]
-    refine Right.mul_nonneg (Left.add_nonneg (norm_nonneg ((constantCoeff E) a)) (abs_nonneg a1))
-     (Left.add_nonneg (norm_nonneg ((constantCoeff E) _)) (abs_nonneg _))
+    refine Right.mul_nonneg (Left.add_nonneg (norm_nonneg (constantCoeff a)) (abs_nonneg a1))
+     (Left.add_nonneg (norm_nonneg (constantCoeff _)) (abs_nonneg _))
     refine IsUltrametricDist.norm_sum_le_of_forall_le_of_nonempty h2 ?_
     intro i si
     refine Preorder.le_trans _ _ _ (norm_mul_le _ _) (mul_le_mul_of_nonneg (norm_le_norm_add_const_of_dist_le
       (Preorder.le_trans _ _ _ (ha1 _ _) (le_abs_self _))) (norm_le_norm_add_const_of_dist_le
-       (Preorder.le_trans _ _ _ (hb1 _ _) (le_abs_self _))) (norm_nonneg ((coeff E i.1) a))
-     (Left.add_nonneg (norm_nonneg ((coeff E 0) b)) (abs_nonneg b1)))
+       (Preorder.le_trans _ _ _ (hb1 _ _) (le_abs_self _))) (norm_nonneg ((coeff i.1) a))
+     (Left.add_nonneg (norm_nonneg ((coeff 0) b)) (abs_nonneg b1)))
 
 
 
@@ -116,7 +116,7 @@ BoundedPowerSeries E :=by
 
 def norm_mk : (BoundedPowerSeries E)≃+ (BoundedContinuousFunction ℕ E)where
   toFun a:={
-  toFun :=(fun n => (coeff E n a))
+  toFun :=(fun n => (coeff n a))
   map_bounded' :=a.2
 
 
@@ -139,7 +139,7 @@ instance :Norm (BoundedPowerSeries E)  where
 
 @[simp]
 theorem BoundedPowerSeries_norm_mk {n:ℕ}{s :(BoundedPowerSeries E)}: norm_mk s n
-   =coeff E n s :=by rfl
+   =coeff n s :=by rfl
 
 @[simp]
 theorem BoundedPowerSeries_zero : norm_mk (0:(BoundedPowerSeries E))  =0 :=by rfl
@@ -173,11 +173,11 @@ theorem BoundedPowerSeries_map_sub {s t:(BoundedPowerSeries E)} :norm_mk (s-t)  
 theorem BoundedPowerSeries_norm_eq {s:(BoundedPowerSeries E)} : ‖s‖  =‖norm_mk s‖:=by rfl
 
 @[simp]
-theorem BoundedPowerSeries_norm_zero : ‖(0:(BoundedPowerSeries E))‖  =0 :=by
+theorem BoundedPowerSeries_norm_zero : ‖(0:(BoundedPowerSeries E))‖ =0 :=by
   simp only [BoundedPowerSeries_norm_eq, BoundedPowerSeries_zero, norm_zero]
 
 @[simp]
-theorem BoundedPowerSeries_norm_le (n:ℕ)(f:(BoundedPowerSeries E)): ‖coeff E  n f‖≤ ‖f‖ :=by
+theorem BoundedPowerSeries_norm_le (n:ℕ)(f:(BoundedPowerSeries E)): ‖coeff n f.1‖≤ ‖f‖ :=by
   simp only [BoundedPowerSeries_norm_eq,←BoundedPowerSeries_norm_mk]
   exact BoundedContinuousFunction.norm_coe_le_norm _ n
 

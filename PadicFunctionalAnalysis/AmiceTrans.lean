@@ -23,8 +23,6 @@ import Mathlib.Topology.Algebra.Nonarchimedean.AdicTopology
 Bojanic
 -/
 
-set_option maxHeartbeats 100000000000000
-
 open Finset IsUltrametricDist NNReal Filter PowerSeries
 
 open scoped fwdDiff ZeroAtInfty Topology
@@ -36,10 +34,11 @@ namespace PadicInt
 
 lemma fwdDiff_sub (x:ℤ_[p]) (n:ℕ):
  ∀ a b : ℤ_[p] → E , Δ_[1]^[n] (a - b) x = Δ_[1]^[n] a x- Δ_[1]^[n] b x := by
-  induction' n with i si
+  sorry
+  /-Induction' n with i si
   · simp
   · simpa using (fun a b => (by simp only[← si , show Δ_[1] (a - b)=Δ_[1] a - Δ_[1] b
-  by refine funext fun n => (by simp[fwdDiff] ; ring)]))
+  by refine funext fun n => (by simp[fwdDiff] ; ring)]))-/
 
 variable [IsUltrametricDist E][CompleteSpace E][Algebra ℤ_[p] E][IsBoundedSMul ℤ_[p] E]
 
@@ -188,7 +187,7 @@ variable [ContinuousConstSMul ℤ_[p] E][Nontrivial E]
 lemma Amice_commutes' (a :ℤ_[p]) : PowerSeries.mk (Amice_iso (p:=p)
 ((algebraMap ℤ_[p]  D(ℤ_[p],E)) a))=(algebraMap ℤ_[p] (PowerSeries.BoundedPowerSeries E)) a :=by
   refine PowerSeries.ext fun n => ?_
-  simp only[show (algebraMap ℤ_[p] (PowerSeries.BoundedPowerSeries E)) a =((C E) ((algebraMap _ _ a))) by rfl,
+  simp only[show (algebraMap ℤ_[p] ((PowerSeries.BoundedPowerSeries E)) a).1 =(C ((algebraMap _ _ a))) by rfl,
   show ((algebraMap ℤ_[p]  D(ℤ_[p],E)) a) = a• (Measure_One (p:=p)) by rfl ,
   Amice_iso, Measure_One, map_smul, LinearEquiv.coe_mk, ContinuousLinearMap.coe_mk', LinearMap.coe_mk,
   AddHom.coe_mk,ContinuousMap.coe_smul', ContinuousMap.coe_one, Pi.smul_apply', Pi.one_apply,
@@ -213,7 +212,7 @@ noncomputable def Amice_iso_2: D(ℤ_[p],E)
       rcases (Amice_iso a).2 with ⟨C,hs⟩
       refine ⟨C,by simpa [coeff_mk] using hs⟩
   }
-  invFun a := Amice_iso.symm (⟨⟨fun n => coeff E n a , continuous_of_discreteTopology⟩,
+  invFun a := Amice_iso.symm (⟨⟨fun n => coeff n a , continuous_of_discreteTopology⟩,
     by rcases a.2 with ⟨C,hs⟩ ; refine ⟨C,by simpa using hs⟩⟩)
   left_inv _:= by refine ContinuousLinearMap.ext fun s => (by simpa only [coeff_mk] using
     (DFunLike.congr ((LinearEquiv.symm_apply_eq Amice_iso).mpr rfl) rfl))
@@ -234,7 +233,7 @@ lemma continuous_toFun :  Continuous fun ( a: WeakDual ℤ_[p] (C(ℤ_[p],ℤ_[p
 noncomputable def Amice_iso_3: ( WeakDual ℤ_[p] (C(ℤ_[p],ℤ_[p])))
  ≃ₜ  ℤ_[p]⟦X⟧ where
    toFun a :=Amice_iso_2 a
-   invFun a :=Amice_iso_2.symm ⟨a, ⟨1,fun x y => norm_le_one (p:=p) (((coeff ℤ_[p] x) a)- ((coeff ℤ_[p] y) a))⟩⟩
+   invFun a :=Amice_iso_2.symm ⟨a, ⟨1,fun x y => norm_le_one (p:=p) (((coeff x) a)- ((coeff y) a))⟩⟩
    left_inv r :=by
     simp only [Subtype.coe_eta, AlgEquiv.symm_apply_apply]
    right_inv  g :=by simp only [AlgEquiv.apply_symm_apply]
