@@ -7,12 +7,17 @@ import PadicFunctionalAnalysis.BoundedSeries
 import PadicFunctionalAnalysis.Comp
 import Mathlib.RingTheory.PowerSeries.Binomial
 import PadicFunctionalAnalysis.Lemmas2
+import PadicFunctionalAnalysis.PsiandVar
+import PadicFunctionalAnalysis.AmiceTrans
+import PadicFunctionalAnalysis.ColmezTrans
 /-!
 # BoundedPowerSeries
 ## Main Definitions
 ## References
 -/
 
+
+set_option maxHeartbeats 0
 open Finset Function Filter PowerSeries LaurentSeries
 noncomputable section
 namespace PowerSeries
@@ -170,6 +175,109 @@ noncomputable def varphi :(BoundedPowerSeries E)  →ₐ[E]
  (BoundedPowerSeries E) := (G_action (p:=p) p)
 
 
+lemma bounded_pow (i : ℕ):(1 + (X:E⟦X⟧))^i ∈ BoundedPowerSeries E :=by
+  refine Subring.pow_mem (BoundedPowerSeries E) ⟨2,fun x y => ?_⟩ i
+  simp only[NormedAddGroup.dist_eq]
+  refine le_trans (norm_sub_le _ _) ?_
+  have (x:ℕ):‖(coeff x) (1 + (X:E⟦X⟧))‖ ≤ 1 :=by sorry
+  have:=(add_le_add (this x) (this y))
+  sorry
+
+/-lemma bounded_pow (i : ℕ):∃ C, ∀ X Y , dist (coeff X (1 + (X:E⟦X⟧))^i) (coeff Y (1 + (X:E⟦X⟧))^i) ≤ C :=by sorry-/
+
+lemma psi_exsit (f : BoundedPowerSeries E): ∃! x: Fin p → BoundedPowerSeries E ,
+f = ∑ i :Fin p , AdicSeries.binomialSeries p E i.1 • varphi p (x i) :=by sorry
+
+
 
 noncomputable def psi: (BoundedPowerSeries E)  →ₗ[E]
- (BoundedPowerSeries E)  :=sorry
+ (BoundedPowerSeries E)  where
+   toFun x := (psi_exsit p x).choose 0
+   map_add' x y:=by
+    obtain ⟨h1,l1⟩ :=Exists.choose_spec (psi_exsit p x)
+    obtain ⟨h2,l2⟩ :=Exists.choose_spec (psi_exsit p y)
+    obtain ⟨h3,l3⟩ :=Exists.choose_spec (psi_exsit p (x+y))
+    have : x+y = ∑ i :Fin p , AdicSeries.binomialSeries p E i.1 • varphi p (((psi_exsit p x).choose i) +
+     ((psi_exsit p y).choose i)) :=by simpa[h1, h2, map_add, LeftDistribClass.left_distrib] using Eq.symm sum_add_distrib
+    simp[← (l3 _ this)]
+   map_smul' a x:= by
+    obtain ⟨h1,l1⟩ :=Exists.choose_spec (psi_exsit p x)
+    obtain ⟨h2,l2⟩ :=Exists.choose_spec (psi_exsit p (a•x))
+    have : a • x = ∑ i :Fin p , AdicSeries.binomialSeries p E i.1 • varphi p (a • (psi_exsit p x).choose i)  :=by
+      simp[map_smul, Algebra.mul_smul_comm, h1, smul_sum]
+    simp[← (l2 _ this)]
+
+
+lemma varphi_is_inverse  : (psi p (E:=E)) ∘ (varphi p (E:=E))  = id :=by
+  refine Eq.symm (funext fun f => ?_)
+  simp[id_eq, comp_apply, psi]
+  obtain ⟨h1,l1⟩ :=Exists.choose_spec (psi_exsit p (varphi p f))
+  have : (varphi p f) =∑ i :Fin p , AdicSeries.binomialSeries p E i.1 • varphi p (if i = 0 then f else 0) :=by sorry
+  simp[← (l1 _ this)]
+
+variable[CharZero E][CompleteSpace E]
+
+
+lemma action_equiv (a : ℤ_[p]) :   G_action p a ∘ (PadicInt.Amice_iso_2 (p:=p) (E:=E)) =
+ (PadicInt.Amice_iso_2 (p:=p) (E:=E)) ∘  (PadicInt.G_action p (E := E) a)  :=by
+  refine funext fun f => ?_
+  simp[G_action, PadicInt.Amice_iso_2, PadicInt.Amice_iso]
+  refine ext fun n => ?_
+  have h1 (x: ℕ → C(ℤ_[p], E)) (l1 :(support ((fun i ↦ (x i)))).Finite ): ∑ᶠ (i : ℕ), f (x i)=
+  f (∑ᶠ (i : ℕ), x i) :=by
+    simp only [finsum]
+    have l1: (support ((fun i ↦ (x i)) ∘ PLift.down)).Finite :=by
+      have d: support ((fun i ↦ (x i)) ∘ PLift.down) ≃ support ((fun i ↦ (x i))) :=by
+        refine Set.BijOn.equiv PLift.down (Set.BijOn.mk (fun ⦃x_1⦄ a ↦ a)
+        (Set.injOn_of_eq_iff_eq (support ((fun i ↦ x i) ∘ PLift.down))  fun x y => PLift.down_inj)
+        fun s hs => by simpa using hs)
+      exact (Equiv.set_finite_iff (id d.symm)).mp l1
+    have l3:(support ((fun i ↦ f (x i)) ∘ PLift.down)).Finite :=by
+      exact Set.Finite.subset l1 (support_subset_iff'.mpr fun s hs => (by simp[show x s.down = 0 by simpa using hs]))
+    simp [l1, ↓reduceDIte, l3]
+    have : l3.toFinset ⊆ l1.toFinset  :=by sorry
+    have:  ∑ i ∈ l1.toFinset, f (x i.down) = ∑ i ∈ l3.toFinset, f (x i.down) +
+     ∑ i ∈ l1.toFinset \l3.toFinset, f (x i.down) :=by sorry
+    simp only [this, left_eq_add]
+    refine sum_eq_zero fun t ht => (by simp at ht ; exact ht.2)
+  have : (support ((fun i => (coeff n) ((binomialSeries E a - (1 :E⟦X⟧)) ^ i)
+   • mahler (p:=p) i • (1 : C(ℤ_[p], E))))).Finite :=by
+    have: support ((fun i => (coeff n) ((binomialSeries E a - (1 :E⟦X⟧)) ^ i)
+    • mahler (p:=p) i • (1 : C(ℤ_[p], E))) ) ⊆ range (n + 1) :=by
+      refine support_subset_iff'.mpr fun x hx => ?_
+      simp at hx
+      refine smul_eq_zero_of_left ?_ (mahler x • 1)
+      have (f: E⟦X⟧)(hx : X^ (n+1) ∣  f): (coeff n) f =0 :=by
+        refine coeff_of_lt_order n ?_
+        simp[PowerSeries.order_eq_emultiplicity_X]
+        rcases (Classical.em (FiniteMultiplicity X f)) with j1| j2
+        simp only [emultiplicity, j1, ↓reduceDIte, Nat.cast_lt, Nat.lt_find_iff, not_not]
+        intro s is
+        refine dvd_trans (pow_dvd_pow X (by simpa using is)) hx
+        simp[emultiplicity, j2]
+      refine this _ ?_
+      have: X ∣ (binomialSeries E a - (1 :E⟦X⟧)) :=sorry
+      refine dvd_trans ((pow_dvd_pow X hx)) (pow_dvd_pow_of_dvd this x)
+    refine Set.Finite.subset (finite_toSet (range (n + 1))) this
+  simp only [comp, show ∀ (n : BoundedContinuousFunction ℕ E), mk n = mk n.1.1 by exact fun n ↦ rfl,
+  show ∀ f : E⟦X⟧, f.HasComp (binomialSeries E a - 1) by refine fun n ↦ (HasComp_of_constantCoeff_eq_zero (by simp)),
+  ↓reduceIte, coeff_mk, PadicInt.G_action, AlgHom.coe_mk, RingHom.coe_mk,
+  MonoidHom.coe_mk, OneHom.coe_mk, ContinuousLinearMap.coe_mk', LinearMap.coe_mk, AddHom.coe_mk,mul_comm,
+  ← smul_eq_mul,← (ContinuousLinearMap.map_smul_of_tower f _ _),h1 _ this]
+  refine DFunLike.congr rfl ?_
+
+  sorry
+
+
+
+lemma varphi_equiv  :   psi p ∘ (PadicInt.Amice_iso_2 (p:=p) (E:=E)) =
+ (PadicInt.Amice_iso_2 (p:=p) (E:=E)) ∘  (PadicInt.psi p (E:=E) )  :=by
+  have: (psi p (E:=E)) ∘ (varphi p (E:=E))  ∘ (PadicInt.Amice_iso_2 (p:=p) (E:=E)) =
+ (PadicInt.Amice_iso_2 (p:=p) (E:=E)) ∘  (PadicInt.psi p (E:=E) ) ∘  (PadicInt.varphi p (E:=E) )  :=by
+    have: (psi p (E:=E)) ∘ (varphi p (E:=E))  ∘ (PadicInt.Amice_iso_2 (p:=p) (E:=E)) =
+     ((psi p (E:=E)) ∘ (varphi p (E:=E)))  ∘ (PadicInt.Amice_iso_2 (p:=p) (E:=E)) :=by exact
+       rfl
+    simp[this,varphi_is_inverse ,PadicInt.varphi_is_inverse]
+
+
+  sorry
