@@ -106,8 +106,8 @@ fun x y => by
   refine hg (hc g (Nat.le_of_succ_le hs))  ⟩
 
 
-lemma G_action_equiv {a b :ℤ_[p]}{f:(BoundedPowerSeries E)} : (f ∘ᶠ ((binomialSeries E b)-1))∘ᶠ ((binomialSeries E a)-1)
-=f ∘ᶠ ((binomialSeries E (a*b))-1)  :=by
+lemma G_action_equiv {a b :ℤ_[p]}{f:(BoundedPowerSeries E)} : (f ∘ᶠ ((binomialSeries E b)-1)) ∘ᶠ ((binomialSeries E a) - 1)
+=f ∘ᶠ ((binomialSeries E (a*b)) - 1)  :=by
   ext s
   simp[comp, has_comp p b f, has_comp p (a * b) f, has_comp' p a ,↓reduceIte, coeff_mk]
   refine finsum_congr fun g => ?_
@@ -147,47 +147,19 @@ noncomputable def G_action :
     simp only [this, comp_X]
   map_mul' _ _ := by ext _ ; simp[G_action_equiv]
 
-/-where
-  toFun f:=⟨f ∘ᶠ ((binomialSeries E c)-1),Bounded_to_Bounded p c f⟩
-  map_one' :=by
-   simp only [OneMemClass.coe_one, one_comp]
-   rfl
-  map_mul' a b:=by
-   simp only [Subring.coe_mul]
-   refine Subtype.eq ?_
-   simp only [Subring.coe_mul]
-   refine mul_comp (has_comp p c _) (has_comp p c _)
-
-  map_zero' :=by
-    simp only [ZeroMemClass.coe_zero, zero_comp]
-    rfl
-  map_add' a b:=by
-   simp only [Subring.coe_add]
-   refine Subtype.eq ?_
-   simp only [Subring.coe_add]
-   refine add_comp (has_comp p c _) (has_comp p c _)
-  commutes' a:=by
-
-   sorry
--/
 
 noncomputable def varphi :(BoundedPowerSeries E)  →ₐ[E]
  (BoundedPowerSeries E) := (G_action (p:=p) p)
 
 
-lemma bounded_pow (i : ℕ):(1 + (X:E⟦X⟧))^i ∈ BoundedPowerSeries E :=by
-  refine Subring.pow_mem (BoundedPowerSeries E) ⟨2,fun x y => ?_⟩ i
-  simp only[NormedAddGroup.dist_eq]
-  refine le_trans (norm_sub_le _ _) ?_
-  have (x:ℕ):‖(coeff x) (1 + (X:E⟦X⟧))‖ ≤ 1 :=by sorry
-  have:=(add_le_add (this x) (this y))
-  sorry
+instance :  Algebra ((⊤ :Subalgebra E _).map (varphi p (E:=E))) (BoundedPowerSeries E)
+ :=(Subalgebra.map (varphi p) ⊤).toAlgebra
 
-/-lemma bounded_pow (i : ℕ):∃ C, ∀ X Y , dist (coeff X (1 + (X:E⟦X⟧))^i) (coeff Y (1 + (X:E⟦X⟧))^i) ≤ C :=by sorry-/
 
+variable [CharZero E]
 lemma psi_exsit (f : BoundedPowerSeries E): ∃! x: Fin p → BoundedPowerSeries E ,
-f = ∑ i :Fin p , AdicSeries.binomialSeries p E i.1 • varphi p (x i) :=by sorry
-
+f = ∑ i :Fin p , AdicSeries.binomialSeries p E i.1 • varphi p (x i) :=by
+  sorry
 
 
 noncomputable def psi: (BoundedPowerSeries E)  →ₗ[E]

@@ -43,8 +43,8 @@ theorem add_HasComp {f₁ f₂  :(AdicSeries E)}
   refine ⟨fun d => (by simpa [add_mul] using (N₁ _).add (N₂ _)) , ⟨(by simpa[add_mul, (Summable.tsum_add (N₁ _) (N₂ _))] using (hN11).add (hN21)), ⟨C1+C2 , fun x y
   => ?_⟩⟩⟩
   have :dist (∑' (a : ℤ), (f₁ + f₂).coeff a * ((g ^ a).1).coeff x) (∑' (a : ℤ), (f₁ + f₂).coeff a * ((g ^ a).1).coeff y)
-  =‖(∑' (a : ℤ), (f₁).coeff a  * ((g ^ a).1).coeff x -∑' (a : ℤ), (f₁).coeff a  * ((g ^ a).1).coeff y)
-  +(∑' (a : ℤ), (f₂).coeff a  * ((g ^ a).1).coeff x -∑' (a : ℤ), (f₂).coeff a  * ((g ^ a).1).coeff y)‖ :=by
+  =‖(∑' (a : ℤ), (f₁).coeff a  * ((g ^ a).1).coeff x -∑' (a : ℤ), (f₁).coeff a * ((g ^ a).1).coeff y)
+  +(∑' (a : ℤ), (f₂).coeff a  * ((g ^ a).1).coeff x -∑' (a : ℤ), (f₂).coeff a * ((g ^ a).1).coeff y)‖ :=by
     calc
     _= ‖(∑' (a : ℤ), (f₁ + f₂).coeff a * ((g ^ a).1).coeff x) - (∑' (a : ℤ), (f₁ + f₂).coeff a * ((g ^ a).1).coeff y)‖ :=by
       exact NormedAddGroup.dist_eq _ _
@@ -60,7 +60,7 @@ theorem add_comp {f₁ f₂  :(AdicSeries E)}{ g : (AdicSeries E)ˣ} (h₁ : f�
     ext n
     simp[comp,h₁,h₂,add_HasComp h₁ h₂,add_mul, (Summable.tsum_add (h₁.1 _) (h₂.1 _))]
 
-theorem one_HasComp { g :( AdicSeries E)ˣ }:
+theorem one_HasComp { g :( AdicSeries E)ˣ}:
     (1:( AdicSeries E)).HasComp g := by
   have l1 {n}: ∑' (a : ℤ), (if a = 0 then coeff ((g ^ a).1) n else 0) =
     ∑ a ∈ {( 0 :ℤ)}, if a = 0 then coeff ((g ^ a).1) n else 0 :=by
@@ -185,7 +185,7 @@ lemma action_equiv (a : ℤ_[p]) :   G_action a  ∘ AdicSeries.BoundedSeriesEmb
   sorry
 
 lemma psi_equiv  :   (psi (p:=p) (E:=E)) ∘ AdicSeries.BoundedSeriesEmbadding (E:=E) =
- AdicSeries.BoundedSeriesEmbadding (E:=E) ∘  (PowerSeries.psi (E := E))  :=by
+ AdicSeries.BoundedSeriesEmbadding (E:=E) ∘  (PowerSeries.psi p (E := E))  :=by
   sorry
 
 lemma X_inverse_is_stab : (psi (p:=p)) (single (-1) (1 : E)) = single (-1) (1 : E) :=by
