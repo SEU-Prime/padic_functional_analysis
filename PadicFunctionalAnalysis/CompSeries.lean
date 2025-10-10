@@ -184,6 +184,8 @@ lemma action_equiv (a : ℤ_[p]) :   G_action a  ∘ AdicSeries.BoundedSeriesEmb
   PowerSeries.comp, IsUnit_Hascomp _, PowerSeries.has_comp' _ _]
   sorry
 
+
+variable [CharZero E]
 lemma psi_equiv  :   (psi (p:=p) (E:=E)) ∘ AdicSeries.BoundedSeriesEmbadding (E:=E) =
  AdicSeries.BoundedSeriesEmbadding (E:=E) ∘  (PowerSeries.psi p (E := E))  :=by
   sorry

@@ -1,6 +1,7 @@
 import PadicFunctionalAnalysis.PadicMeasure
 import Mathlib.Analysis.Normed.Ring.Units
 import Mathlib.Analysis.Normed.Group.Ultra
+import Reap
 
 
 open Filter
@@ -47,17 +48,19 @@ noncomputable def Add_action (b : ℤ_[p]): D(ℤ_[p] , E) →ₗ[E] D(ℤ_[p] ,
 noncomputable def varphi : D(ℤ_[p],E) →ₐ[E] D(ℤ_[p], E) := (G_action p p)
 --Restriction p (PadicBasis p n i)
 variable [Nontrivial E]
-noncomputable def Measure_decomposition : D(ℤ_[p], E) ≃ Π (i : Fin p), (⊤ : Set _).image
+lemma measure_sum (μ : D(ℤ_[p],E)) : ∑ (c :Fin p), (Restriction p (PadicBasis p 1 ↑c) μ)  = μ :=by
+  refine ContinuousLinearMap.ext fun f => ?_
+  simp[Restriction, Mul_measure_by_continuous_function, ← map_sum]
+  refine DFunLike.congr rfl (ContinuousMap.ext fun x => ?_)
+  nth_rw 2 [(Fun_decompose p 1 f)]
+  simpa using (Finset.sum_equiv (finCongr (Eq.symm (Nat.pow_one p)))
+  (fun i ↦ ⟨fun s => by simp,fun s => by simp⟩) (fun i hi => by simp[mul_comm]))
+
+noncomputable def Measure_decomposition_0 : D(ℤ_[p], E) ≃ Π (i : Fin p), (⊤ : Set _).image
  (Restriction p (E:= E) (PadicBasis p 1 i))  where
   toFun μ := fun i  => ⟨(Restriction p (E:= E) (PadicBasis p 1 i)) μ  , by simp⟩
   invFun μ := ∑ (i :Fin p) , μ i
-  left_inv μ := by
-    refine ContinuousLinearMap.ext fun f => ?_
-    simp[Restriction, Mul_measure_by_continuous_function, ← map_sum]
-    refine DFunLike.congr rfl (ContinuousMap.ext fun x => ?_)
-    nth_rw 2 [(Fun_decompose p 1 f)]
-    simpa using (Finset.sum_equiv (finCongr (Eq.symm (Nat.pow_one p)))
-    (fun i ↦ ⟨fun s => by simp,fun s => by simp⟩) (fun i hi => by simp[mul_comm]))
+  left_inv μ := by nth_rw 2 [← (measure_sum p μ)]
   right_inv μ := by
     refine funext fun i => ?_
     refine SetCoe.ext ?_
@@ -218,6 +221,22 @@ noncomputable def fun_equiv (i : Fin p) : (⊤ : Set _).image
     simp[Fin_have]
 
 
+noncomputable def Measure_decomposition : D(ℤ_[p], E) ≃ Π (i : Fin p), (⊤ : Set _).image
+ ((Add_action p i) ∘ (varphi p (E:= E))) where
+   toFun μ :=fun
+     | a => fun_equiv p a ((Measure_decomposition_0 p μ) a)
+   invFun s :=(Measure_decomposition_0 p).symm fun a  => (fun_equiv p a).symm (s a)
+   left_inv _ := by simp
+   right_inv f := by
+    refine funext fun t => ?_
+    simp
+    sorry
+
+lemma Measure_sum (μ : D(ℤ_[p], E)) : μ = ∑ (i : Fin p) , Measure_decomposition p μ i  :=by
+  nth_rw 1 [← measure_sum p μ]
+  exact rfl
+
+
 noncomputable def psi :D(ℤ_[p],E) →ₗ[E] D(ℤ_[p],E) where
    toFun μ:=fun_l3 p 0 μ
    map_add' _ _ := by
@@ -254,7 +273,18 @@ lemma psi_comm_with_gamma (a:(ℤ_[p])ˣ): (G_action p a.1) ∘ (psi p) = (psi (
   rcases (Classical.em ((toZModPow 1) k = 0)) with j1|j2
   simp[j1]
   refine DFunLike.congr rfl (ext (by simpa only [coe_mul] using mul_div_assoc'  _ _ _))
-  have : ¬  (toZModPow 1) (a.1 * k)  = 0 :=by sorry
+  have : ¬  (toZModPow 1) (a.1 * k)  = 0 :=by
+    simp only [map_mul]
+    by_contra sa
+    have :NoZeroDivisors (ZMod (p ^ 1)) :=by
+      rw[(pow_one p)]
+      exact CancelMonoidWithZero.to_noZeroDivisors
+    simp only [mul_eq_zero] at sa
+    rcases sa with j1|j3
+    have : a.1 ∈ RingHom.ker (toZModPow 1 : ℤ_[p] →+* ZMod (p ^ 1)) :=by reap
+    simp[ker_toZModPow] at this
+    refine (not_isUnit_iff.mpr ((norm_lt_one_iff_dvd _).mpr (Ideal.mem_span_singleton.mp this))) (Units.isUnit a)
+    exact j2 j3
   simp[Set.preimage ,Set.indicator, j2]
   intro sa
   simp only [map_mul] at this
@@ -277,12 +307,20 @@ lemma lema_3 : id - (varphi (p:=p) (E :=E))∘(psi (p:=p ) (E :=E))
   refine DFunLike.congr rfl (ContinuousMap.ext fun k => ?_)
   simp[Clopen_set_padic_unit]
   rcases (Classical.em ((toZModPow 1) k = 0)) with A|B
-  have: ¬ IsUnit k :=by sorry
+  have: ¬ IsUnit k :=by
+    have : k ∈ RingHom.ker (toZModPow 1 : ℤ_[p] →+* ZMod (p ^ 1)) :=by reap
+    simp[ker_toZModPow] at this
+    refine not_isUnit_iff.mpr ((norm_lt_one_iff_dvd k).mpr (Ideal.mem_span_singleton.mp this))
   simp[A, Set.indicator, this]
   refine sub_eq_zero_of_eq (DFunLike.congr rfl (ext ?_))
   simp only [coe_mul, coe_natCast]
   refine Eq.symm (mul_div_cancel_of_imp' fun t => (False.elim ((NeZero.natCast_ne p ℚ_[p]) t)))
-  have:  IsUnit k :=by sorry
+  have:  IsUnit k :=by
+    by_contra ha
+    have:=Ideal.mem_span_singleton.mpr ((norm_lt_one_iff_dvd k).mp (not_isUnit_iff.mp ha))
+    rw[← (pow_one (p:ℤ_[p])),← ker_toZModPow] at this
+    simp only [RingHom.mem_ker] at this
+    exact B this
   simp[B,Set.indicator, this]
 
 

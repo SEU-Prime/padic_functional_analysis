@@ -106,7 +106,7 @@ fun x y => by
   refine hg (hc g (Nat.le_of_succ_le hs))  ⟩
 
 
-lemma G_action_equiv {a b :ℤ_[p]}{f:(BoundedPowerSeries E)} : (f ∘ᶠ ((binomialSeries E b)-1)) ∘ᶠ ((binomialSeries E a) - 1)
+lemma g_action_equiv {a b :ℤ_[p]}{f:(BoundedPowerSeries E)} : (f ∘ᶠ ((binomialSeries E b)-1)) ∘ᶠ ((binomialSeries E a) - 1)
 =f ∘ᶠ ((binomialSeries E (a*b)) - 1)  :=by
   ext s
   simp[comp, has_comp p b f, has_comp p (a * b) f, has_comp' p a ,↓reduceIte, coeff_mk]
@@ -145,7 +145,7 @@ noncomputable def G_action :
       show (1:ℤ_[p])=(1:ℕ) by rfl, Ring.choose_natCast]
       refine smul_eq_zero_of_left (by simpa using (Nat.choose_eq_zero_iff.mpr j4)) 1
     simp only [this, comp_X]
-  map_mul' _ _ := by ext _ ; simp[G_action_equiv]
+  map_mul' _ _ := by ext _ ; simp[g_action_equiv]
 
 
 noncomputable def varphi :(BoundedPowerSeries E)  →ₐ[E]
@@ -156,41 +156,8 @@ instance :  Algebra ((⊤ :Subalgebra E _).map (varphi p (E:=E))) (BoundedPowerS
  :=(Subalgebra.map (varphi p) ⊤).toAlgebra
 
 
-variable [CharZero E]
-lemma psi_exsit (f : BoundedPowerSeries E): ∃! x: Fin p → BoundedPowerSeries E ,
-f = ∑ i :Fin p , AdicSeries.binomialSeries p E i.1 • varphi p (x i) :=by
-  sorry
-
-
-noncomputable def psi: (BoundedPowerSeries E)  →ₗ[E]
- (BoundedPowerSeries E)  where
-   toFun x := (psi_exsit p x).choose 0
-   map_add' x y:=by
-    obtain ⟨h1,l1⟩ :=Exists.choose_spec (psi_exsit p x)
-    obtain ⟨h2,l2⟩ :=Exists.choose_spec (psi_exsit p y)
-    obtain ⟨h3,l3⟩ :=Exists.choose_spec (psi_exsit p (x+y))
-    have : x+y = ∑ i :Fin p , AdicSeries.binomialSeries p E i.1 • varphi p (((psi_exsit p x).choose i) +
-     ((psi_exsit p y).choose i)) :=by simpa[h1, h2, map_add, LeftDistribClass.left_distrib] using Eq.symm sum_add_distrib
-    simp[← (l3 _ this)]
-   map_smul' a x:= by
-    obtain ⟨h1,l1⟩ :=Exists.choose_spec (psi_exsit p x)
-    obtain ⟨h2,l2⟩ :=Exists.choose_spec (psi_exsit p (a•x))
-    have : a • x = ∑ i :Fin p , AdicSeries.binomialSeries p E i.1 • varphi p (a • (psi_exsit p x).choose i)  :=by
-      simp[map_smul, Algebra.mul_smul_comm, h1, smul_sum]
-    simp[← (l2 _ this)]
-
-
-lemma varphi_is_inverse  : (psi p (E:=E)) ∘ (varphi p (E:=E))  = id :=by
-  refine Eq.symm (funext fun f => ?_)
-  simp[id_eq, comp_apply, psi]
-  obtain ⟨h1,l1⟩ :=Exists.choose_spec (psi_exsit p (varphi p f))
-  have : (varphi p f) =∑ i :Fin p , AdicSeries.binomialSeries p E i.1 • varphi p (if i = 0 then f else 0) :=by sorry
-  simp[← (l1 _ this)]
-
 variable[CharZero E][CompleteSpace E]
-
-
-lemma action_equiv (a : ℤ_[p]) :   G_action p a ∘ (PadicInt.Amice_iso_2 (p:=p) (E:=E)) =
+lemma G_action_equiv (a : ℤ_[p]) :   G_action p a ∘ (PadicInt.Amice_iso_2 (p:=p) (E:=E)) =
  (PadicInt.Amice_iso_2 (p:=p) (E:=E)) ∘  (PadicInt.G_action p (E := E) a)  :=by
   refine funext fun f => ?_
   simp[G_action, PadicInt.Amice_iso_2, PadicInt.Amice_iso]
@@ -239,7 +206,58 @@ lemma action_equiv (a : ℤ_[p]) :   G_action p a ∘ (PadicInt.Amice_iso_2 (p:=
   refine DFunLike.congr rfl ?_
 
   sorry
+lemma A_action_equiv  (a : ℤ_[p]) (μ):    (AdicSeries.binomialSeries p E a) • ((PadicInt.Amice_iso_2 (p:=p) (E:=E)) μ) =
+ (PadicInt.Amice_iso_2 (p:=p) (E:=E))  ((PadicInt.Add_action p (E := E) a) μ)  :=by sorry
 
+ 
+variable [CharZero E][CompleteSpace E]
+lemma psi_exsit (f : BoundedPowerSeries E): ∃! x: Fin p → BoundedPowerSeries E ,
+f = ∑ i :Fin p , AdicSeries.binomialSeries p E i.1 • varphi p (x i) :=by
+  have :=PadicInt.Measure_decomposition p ((PadicInt.Amice_iso_2 (p:=p) (E:=E)).symm f)
+  have (i :Fin p) : ∃ s , (PadicInt.Add_action p i)  ((PadicInt.varphi p (E:=E) ) s) =
+   (PadicInt.Measure_decomposition p ((PadicInt.Amice_iso_2 (p:=p) (E:=E)).symm f)) i :=by
+     simpa using ((PadicInt.Measure_decomposition p ((PadicInt.Amice_iso_2 (p:=p) (E:=E)).symm f) i).2)
+  simp only [Set.top_eq_univ] at this
+  choose s1 s2 using this
+  refine existsUnique_of_exists_of_unique  ⟨fun i => ((PadicInt.Amice_iso_2 (p:=p) (E:=E))) (s1 i) , ?_ ⟩ ?_
+  have : (PadicInt.Amice_iso_2 (p:=p) (E:=E)) ((PadicInt.Amice_iso_2 (p:=p) (E:=E)).symm f) =f  :=by simp
+  rw[← this, PadicInt.Measure_sum p ((PadicInt.Amice_iso_2 (p:=p) (E:=E)).symm f)]
+  simp only [Set.top_eq_univ, ← s2, map_sum]
+  refine sum_equiv (finCongr rfl) (fun i ↦ ⟨fun j => by simp,fun j => by simp⟩) fun i hi => ?_
+  simp only [finCongr_refl, Equiv.refl_apply]
+  rw[← (A_action_equiv p  (E:= E) _ _)]
+  have {f}: (G_action p p ∘ (PadicInt.Amice_iso_2 (p:=p) (E:=E))) f =
+ ((PadicInt.Amice_iso_2 (p:=p) (E:=E)) ∘  (PadicInt.G_action p (E := E) p))  f :=by
+    simp only[G_action_equiv]
+  simp at this
+  simp only[PadicInt.varphi, varphi, this]
+  sorry
+
+
+noncomputable def psi: (BoundedPowerSeries E)  →ₗ[E]
+ (BoundedPowerSeries E)  where
+   toFun x := (psi_exsit p x).choose 0
+   map_add' x y:=by
+    obtain ⟨h1,l1⟩ :=Exists.choose_spec (psi_exsit p x)
+    obtain ⟨h2,l2⟩ :=Exists.choose_spec (psi_exsit p y)
+    obtain ⟨h3,l3⟩ :=Exists.choose_spec (psi_exsit p (x+y))
+    have : x+y = ∑ i :Fin p , AdicSeries.binomialSeries p E i.1 • varphi p (((psi_exsit p x).choose i) +
+     ((psi_exsit p y).choose i)) :=by simpa[h1, h2, map_add, LeftDistribClass.left_distrib] using Eq.symm sum_add_distrib
+    simp[← (l3 _ this)]
+   map_smul' a x:= by
+    obtain ⟨h1,l1⟩ :=Exists.choose_spec (psi_exsit p x)
+    obtain ⟨h2,l2⟩ :=Exists.choose_spec (psi_exsit p (a•x))
+    have : a • x = ∑ i :Fin p , AdicSeries.binomialSeries p E i.1 • varphi p (a • (psi_exsit p x).choose i)  :=by
+      simp[map_smul, Algebra.mul_smul_comm, h1, smul_sum]
+    simp[← (l2 _ this)]
+
+
+lemma varphi_is_inverse  : (psi p (E:=E)) ∘ (varphi p (E:=E))  = id :=by
+  refine Eq.symm (funext fun f => ?_)
+  simp[id_eq, comp_apply, psi]
+  obtain ⟨h1,l1⟩ :=Exists.choose_spec (psi_exsit p (varphi p f))
+  have : (varphi p f) =∑ i :Fin p , AdicSeries.binomialSeries p E i.1 • varphi p (if i = 0 then f else 0) :=by sorry
+  simp[← (l1 _ this)]
 
 
 lemma varphi_equiv  :   psi p ∘ (PadicInt.Amice_iso_2 (p:=p) (E:=E)) =
