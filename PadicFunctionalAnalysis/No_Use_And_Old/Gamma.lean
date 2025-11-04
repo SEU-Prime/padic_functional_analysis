@@ -9,6 +9,7 @@ import Mathlib.RingTheory.Norm.Basic
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Expand
 import Mathlib.NumberTheory.Padics.MahlerBasis
 import Mathlib.NumberTheory.Cyclotomic.Gal
+import Mathlib.FieldTheory.Galois.Profinite
 
 universe u v w z
 
@@ -143,13 +144,18 @@ theorem cyclotomic_build (n:ℕ):Irreducible (cyclotomic (p ^ (n + 1)) ℚ_[p]) 
 #check IntermediateField.adjoin ℚ_[p] ((cyclotomic (p ^ 3) ℚ_[p]).rootSet (AlgebraicClosure ℚ_[p]))
 #check IsCyclotomicExtension (Submonoid.powers p) ℚ_[p]
 
-instance (n:ℕ):  IsCyclotomicExtension {p ^ (n+1)} ℚ_[p] (IntermediateField.adjoin ℚ_[p]
-  ((cyclotomic (p ^ (n+1)) ℚ_[p]).rootSet (AlgebraicClosure ℚ_[p]))) :=by sorry
-
-def Gamma_equiv (L:Type*)[Field L] [Algebra ℚ_[p] L]
-[IsCyclotomicExtension (Submonoid.powers p) ℚ_[p] L]:
-(L ≃ₐ[ℚ_[p]] L) ≃* (ℤ_[p])ˣ :=sorry
 
 def Gamma_field :IntermediateField ℚ_[p] (AlgebraicClosure ℚ_[p]) :=sorry
 
+instance (n:ℕ):  IsCyclotomicExtension {p ^ (n+1)} ℚ_[p] (IntermediateField.adjoin ℚ_[p]
+  ((cyclotomic (p ^ (n+1)) ℚ_[p]).rootSet (AlgebraicClosure ℚ_[p]))) :=by sorry
+
+
+instance {L:Type*}[Field L] [Algebra ℚ_[p] L][IsCyclotomicExtension (Submonoid.powers p) ℚ_[p] L]:
+IsGalois ℚ_[p] L :=IsCyclotomicExtension.isGalois ↑(Submonoid.powers p) ℚ_[p] L
+
+def Gamma_equiv (L:Type*)[Field L] [Algebra ℚ_[p] L][IsCyclotomicExtension (Submonoid.powers p) ℚ_[p] L]:
+(ProfiniteGrp.limit (InfiniteGalois.asProfiniteGaloisGroupFunctor ℚ_[p] L)).toProfinite.toTop ≃ₜ* (ℤ_[p])ˣ :=by
+
+  sorry
 instance :IsCyclotomicExtension (Submonoid.powers p) ℚ_[p] (Gamma_field p) :=sorry

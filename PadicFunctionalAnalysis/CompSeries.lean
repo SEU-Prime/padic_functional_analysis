@@ -98,6 +98,8 @@ theorem zero_comp { g :( AdicSeries E)ˣ }: (0:( AdicSeries E)) ∘ᵃ g =0 := b
 
 theorem mul_HasComp {f₁ f₂  :(AdicSeries E)}{g :( AdicSeries E)ˣ}
 (h₁ : f₁.HasComp g) (h₂ : f₂.HasComp g) : (f₁ * f₂).HasComp g := by
+  obtain ⟨N₁,⟨hN11,⟨C1,HC1⟩⟩⟩ := h₁
+  obtain ⟨N₂,⟨hN21,⟨C2,HC2⟩⟩⟩ := h₂
   refine ⟨fun d => ?_ , ⟨?_, ?_⟩⟩
   sorry
   sorry
