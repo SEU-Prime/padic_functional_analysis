@@ -20,6 +20,7 @@ import Mathlib.RingTheory.HahnSeries.Multiplication
 import PadicFunctionalAnalysis.Lemmas2
 import PadicFunctionalAnalysis.BoundedSeries
 import Mathlib.Topology.Algebra.InfiniteSum.Module
+import PadicFunctionalAnalysis.PadicField
 /-!
 # Adic Series
 
@@ -33,122 +34,90 @@ import Mathlib.Topology.Algebra.InfiniteSum.Module
 
 
 open Finset Function Filter Metric
+open ValuativeRel Valued.integer
+
+open scoped WithZero
 noncomputable section
 
 
 @[ext]
-structure AdicSeries ( E: Type*)
- [NormedCommRing E] where
-
-  coeff : ℤ → E
+structure AdicSeries (K : Type*)
+ [NormedCommRing K] where
+  coeff : ℤ → K
   Zero_AtBot' : Tendsto (coeff) (atBot) (nhds 0)
-  map_bounded' : ∃ C, ∀ x y, dist (coeff x) (coeff y) ≤ C
-
 
 namespace AdicSeries
 
 section Zero
 
-variable {E : Type*}[NormedCommRing E]
+variable {K : Type*}[NormedCommRing K]
 
-lemma help_p (f:ℤ→ E){b:Continuous f}{c: ∃ C, ∀ x y, dist (f x) (f y) ≤ C} (n:ℤ):
-(⟨⟨f,b⟩,c⟩:(BoundedContinuousFunction ℤ E)) n= f n:=by exact rfl
-
-theorem coeff_injective : Injective (coeff : AdicSeries  E → ℤ → E) :=
+theorem coeff_injective : Injective (coeff : AdicSeries K → ℤ → K) :=
   fun _ _ => AdicSeries.ext
 
 @[simp]
-theorem coeff_inj {x y :AdicSeries  E} : x.coeff = y.coeff ↔ x = y :=
+theorem coeff_inj {x y :AdicSeries K} : x.coeff = y.coeff ↔ x = y :=
   coeff_injective.eq_iff
 
-/-- The support of a Hahn series is just the set of indices whose coefficients are nonzero.
-  Notably, it is well-founded. -/
-
-
 @[simp]
-theorem isZero_AtBot (x : AdicSeries  E) :Tendsto (x.coeff) (atBot) (nhds 0) := x.Zero_AtBot'
+theorem isZero_AtBot (x : AdicSeries K) :Tendsto (x.coeff) (atBot) (nhds 0) := x.Zero_AtBot'
 
 
-lemma isPWO_to_ZeroAtBot (f:ℤ → E)( hf :(Function.support f).IsPWO):
+lemma isPWO_to_ZeroAtBot (f: ℤ → K)( hf : (Function.support f).IsPWO):
 Tendsto f (atBot) (nhds 0) :=by
-  let I:=(⟨f,hf⟩: HahnSeries ℤ  E)
+  let I:=(⟨f,hf⟩: HahnSeries ℤ K)
   rw[NormedAddCommGroup.tendsto_atBot]
   intro s hs
   use I.order-1
   intro g hg
-  have :=HahnSeries.coeff_eq_zero_of_lt_order (Int.lt_of_le_sub_one hg)
-  have:I.coeff g= f g :=rfl
+  have := HahnSeries.coeff_eq_zero_of_lt_order (Int.lt_of_le_sub_one hg)
+  have : I.coeff g = f g :=rfl
   rw[← this,(HahnSeries.coeff_eq_zero_of_lt_order (Int.lt_of_le_sub_one hg))]
   simp only [sub_self, norm_zero, gt_iff_lt]
   exact hs
 
 
 
-instance : Zero (AdicSeries  E) :=
-  ⟨{  coeff := 0
-      Zero_AtBot' :=tendsto_const_nhds
-      map_bounded' :=by
-        use 0
-        intro x y
-        simp only [Pi.zero_apply, dist_self, le_refl]
+instance : Zero (AdicSeries K) :=⟨{
+  coeff := 0
+  Zero_AtBot' :=tendsto_const_nhds }⟩
 
-}⟩
-
-instance : Inhabited (AdicSeries E) :=
+instance : Inhabited (AdicSeries K) :=
   ⟨0⟩
 
-instance [Subsingleton E] : Subsingleton (AdicSeries  E) :=
+instance [Subsingleton K] : Subsingleton (AdicSeries K) :=
   ⟨fun _ _ => AdicSeries.ext (by subsingleton)⟩
 
 @[simp]
-theorem coeff_zero {a : ℤ} : (0 : AdicSeries  E).coeff a = 0 :=
+theorem coeff_zero {a : ℤ} : (0 : AdicSeries K).coeff a = 0 :=
   rfl
 
 @[simp]
-theorem coeff_fun_eq_zero_iff {x : AdicSeries  E} : x.coeff = 0 ↔ x = 0 :=
+theorem coeff_fun_eq_zero_iff {x : AdicSeries K} : x.coeff = 0 ↔ x = 0 :=
   coeff_injective.eq_iff' rfl
 
-theorem ne_zero_of_coeff_ne_zero {x : AdicSeries  E} {g : ℤ} (h : x.coeff g ≠ 0) : x ≠ 0 :=
+theorem ne_zero_of_coeff_ne_zero {x : AdicSeries K} {g : ℤ} (h : x.coeff g ≠ 0) : x ≠ 0 :=
   mt (fun x0 => (x0.symm ▸ coeff_zero : x.coeff g = 0)) h
 
-
-
-
 @[simp]
-lemma mk_eq_zero (f : ℤ → E) (h)(s) : AdicSeries.mk f h s = 0 ↔ f = 0 := by
+lemma mk_eq_zero (f : ℤ → K) (h) : AdicSeries.mk f h = 0 ↔ f = 0 := by
   simp_rw [AdicSeries.ext_iff, funext_iff, coeff_zero, Pi.zero_apply]
 
 
 
 open Classical in
-def single (a : ℤ) : ZeroHom E (AdicSeries E) where
+def single (a : ℤ) : ZeroHom K (AdicSeries K) where
   toFun r :=
     { coeff := Pi.single a r
       Zero_AtBot' :=isPWO_to_ZeroAtBot _ ((Set.isPWO_singleton a).mono Pi.support_single_subset)
-      map_bounded':=by
-        use ‖r‖
-        intro x y
-        unfold Pi.single update
-        simp only [eq_rec_constant, Pi.zero_apply, dite_eq_ite]
-        rcases (eq_or_ne x a) with h1|h2
-        simp only [h1, ↓reduceIte]
-        rcases (eq_or_ne y a) with h1|h3
-        simp only [h1, ↓reduceIte, dist_self, norm_nonneg]
-        simp only [h3, ↓reduceIte, dist_zero_right, le_refl]
-        simp only [h2, ↓reduceIte]
-        rcases (eq_or_ne y a) with h1|h3
-        simp only [h1, ↓reduceIte, dist_zero, le_refl]
-        simp only [h3, ↓reduceIte, dist_self, norm_nonneg]
-
 }
   map_zero' := AdicSeries.ext (Pi.single_zero _)
 
-variable {a b : ℤ} {r : E}
+variable {a b : ℤ} {r : K}
 
 @[simp]
-theorem coeff_single_same (a : ℤ) (r : E) : (single a r).coeff a = r := by
-  unfold single
-  simp only [ZeroHom.coe_mk, Pi.single_eq_same]
+theorem coeff_single_same (a : ℤ) (r : K) : (single a r).coeff a = r := by
+  simp [single,ZeroHom.coe_mk, Pi.single_eq_same]
 
 
 @[simp]
@@ -156,22 +125,22 @@ theorem coeff_single_of_ne (h : b ≠ a) : (single a r).coeff b = 0 := by
   unfold single Pi.single update
   simp only [ZeroHom.coe_mk]
   exact (Ne.dite_eq_right_iff fun h_1 a ↦ h h_1).mpr h
+
 open Classical in
 theorem coeff_single : (single a r).coeff b = if b = a then r else 0 := by
   split_ifs with h <;> simp [h]
 
-
-theorem single_eq_zero : single a (0 : E) = 0 :=
+theorem single_eq_zero : single a (0 : K) = 0 :=
   (single a).map_zero
 
-theorem single_injective (a : ℤ) : Function.Injective (single a : E → AdicSeries  E) :=
+theorem single_injective (a : ℤ) : Function.Injective (single a : K → AdicSeries K) :=
   fun r s rs => by rw [← coeff_single_same a r, ← coeff_single_same a s, rs]
 
 theorem single_ne_zero (h : r ≠ 0) : single a r ≠ 0 := fun con =>
   h (single_injective a (con.trans single_eq_zero.symm))
 
 @[simp]
-theorem single_eq_zero_iff {a : ℤ} {r : E} : single a r = 0 ↔ r = 0 :=
+theorem single_eq_zero_iff {a : ℤ} {r : K} : single a r = 0 ↔ r = 0 :=
   map_eq_zero_iff _ <| single_injective a
 
 /-@[simp]
@@ -183,15 +152,15 @@ protected lemma map_single {R: Type*}[NormedCommRing R]
 end Zero
 
 section Add
-variable {E : Type*}[NormedCommRing E]
+variable {K : Type*}[NormedCommRing K]
 
-instance : Add (AdicSeries E) where
+instance : Add (AdicSeries K) where
   add x y :=
     { coeff := x.coeff + y.coeff
       Zero_AtBot' := by simpa only [add_zero] using (Zero_AtBot' x).add (Zero_AtBot' _)
-      map_bounded':=add_bounded_of_bounded_of_bounded  x.3 y.3 }
+ }
 
-instance : AddMonoid (AdicSeries E) where
+instance : AddMonoid (AdicSeries K) where
   zero := 0
   add := (· + ·)
   nsmul := nsmulRec
@@ -206,23 +175,23 @@ instance : AddMonoid (AdicSeries E) where
     apply add_zero
 
 @[simp]
-theorem coeff_add' {x y : AdicSeries E} : (x + y).coeff = x.coeff + y.coeff :=
+theorem coeff_add' {x y : AdicSeries K} : (x + y).coeff = x.coeff + y.coeff :=
   rfl
 
 @[simp]
-theorem coeff_add {x y : AdicSeries E} {a} : (x + y).coeff a = x.coeff a + y.coeff a :=
+theorem coeff_add {x y : AdicSeries K} {a} : (x + y).coeff a = x.coeff a + y.coeff a :=
   rfl
 
 
 @[simp]
-theorem coeff_nsmul {x  : AdicSeries E} {n : ℕ} : (n • x).coeff = n • x.coeff := by
+theorem coeff_nsmul {x  : AdicSeries K} {n : ℕ} : (n • x).coeff = n • x.coeff := by
   induction n with
   | zero => simp
   | succ n ih => simp only [add_nsmul,coeff_add', ih, one_nsmul, one_smul]
 
 /-- `single` as an additive monoid/group homomorphism -/
 @[simps!]
-def single.addMonoidHom (a:ℤ) : E →+ AdicSeries E :=
+def single.addMonoidHom (a:ℤ) : K →+ AdicSeries K :=
   { single a with
     map_add' := fun x y => by
       ext b
@@ -230,122 +199,183 @@ def single.addMonoidHom (a:ℤ) : E →+ AdicSeries E :=
 
 /-- `coeff g` as an additive monoid/group homomorphism -/
 @[simps]
-def coeff.addMonoidHom (g : ℤ) : AdicSeries E →+ E where
+def coeff.addMonoidHom (g : ℤ) : AdicSeries K →+ K where
   toFun f := f.coeff g
   map_zero' := coeff_zero
   map_add' _ _ := coeff_add
 
-instance : AddCommMonoid (AdicSeries E) :=
-  { inferInstanceAs (AddMonoid (AdicSeries E)) with
+instance : AddCommMonoid (AdicSeries K) :=
+  { inferInstanceAs (AddMonoid (AdicSeries K)) with
     add_comm := fun x y => by
       ext
       apply add_comm }
 
 @[simp]
-theorem coeff_sum {α :Type*} {s : Finset α} {x : α → AdicSeries E} (g : ℤ) :
+theorem coeff_sum {α :Type*} {s : Finset α} {x : α → AdicSeries K} (g : ℤ) :
     (∑ i ∈ s, x i).coeff g = ∑ i ∈ s, (x i).coeff g :=
   cons_induction rfl (fun i s his hsum => by rw [sum_cons, sum_cons, coeff_add, hsum]) s
 
-instance : Neg (AdicSeries E) where
-  neg x :=
-    { coeff := fun a => -x.coeff a
-      Zero_AtBot' :=by simpa only [neg_zero] using (Zero_AtBot' x).neg
-      map_bounded':=by
-        let ⟨b, hb⟩ := x.3
-        use b
-        intro s y
-        simp only [dist_neg_neg]
-        exact hb _ _
-        }
+instance : Neg (AdicSeries K) where
+  neg x := {
+  coeff := fun a => -x.coeff a
+  Zero_AtBot' :=by simpa only [neg_zero] using (Zero_AtBot' x).neg }
 
 
-instance : AddGroup (AdicSeries E) :=
-  { inferInstanceAs (AddMonoid (AdicSeries E)) with
+instance : AddGroup (AdicSeries K) :=
+  { inferInstanceAs (AddMonoid (AdicSeries K)) with
     zsmul := zsmulRec
     neg_add_cancel := fun x => by
       ext
       apply neg_add_cancel }
 
 @[simp]
-theorem coeff_neg' {x : AdicSeries E} : (-x).coeff = -x.coeff :=
+theorem coeff_neg' {x : AdicSeries K} : (-x).coeff = -x.coeff :=
   rfl
 
 
-theorem coeff_neg {x : AdicSeries E} {a} : (-x).coeff a = -x.coeff a :=
+theorem coeff_neg {x : AdicSeries K} {a} : (-x).coeff a = -x.coeff a :=
   rfl
 
 
 @[simp]
-theorem coeff_sub' {x y :AdicSeries E} : (x - y).coeff = x.coeff - y.coeff := by
+theorem coeff_sub' {x y :AdicSeries K} : (x - y).coeff = x.coeff - y.coeff := by
   ext
   simp [sub_eq_add_neg]
 
 
 
-theorem coeff_sub {x y : AdicSeries E} {a} : (x - y).coeff a = x.coeff a - y.coeff a := by
+theorem coeff_sub {x y : AdicSeries K} {a} : (x - y).coeff a = x.coeff a - y.coeff a := by
   simp
 
 end Add
 
-instance {E:Type*}[NormedCommRing E] : AddCommGroup (AdicSeries E) :=
-  { inferInstanceAs (AddCommMonoid (AdicSeries E)),
-    inferInstanceAs (AddGroup (AdicSeries E)) with }
+instance {K : Type*}[NormedCommRing K] : AddCommGroup (AdicSeries K) :=
+  { inferInstanceAs (AddCommMonoid (AdicSeries K)),
+    inferInstanceAs (AddGroup (AdicSeries K)) with }
 
 
-section SMulZeroClass
+section Mul
 
-variable{R E :Type*}[Zero R][PseudoMetricSpace R]
-[NormedCommRing E][SMulWithZero R E] [ContinuousConstSMul R E]
-[IsBoundedSMul R E]
-instance : SMul R (AdicSeries E) :=
+variable (p : ℕ) [hp : Fact (Nat.Prime p)] (K : Type*)
+[NontriviallyNormedField K] [Algebra ℚ_[p] K] [NormEqRing ℚ_[p] K]
+[IsUltrametricDist K]
+
+instance : SMul 𝒪[K] (AdicSeries 𝒪[K]) :=
   ⟨fun r x =>
     { coeff := r • x.coeff
       Zero_AtBot' :=by simpa [smul_zero] using (Zero_AtBot' x).const_smul r
-      map_bounded':=by
-       let ⟨b, hb⟩ := x.3
-       use dist r 0 * b
-       intro s y
-       refine (dist_smul_pair r (x.1 s) (x.1 y)).trans ?_
-       gcongr
-       apply hb
-
          }⟩
 
 @[simp]
-theorem coeff_smul {r : R} {x : AdicSeries E} {a} : (r • x).coeff a = r • x.coeff a :=
+theorem coeff_smul {r : 𝒪[K]} {x : AdicSeries 𝒪[K]} {a} : (r • x).coeff a =
+  r • x.coeff a :=
   rfl
 
-instance : SMulZeroClass R (AdicSeries E) :=
-  { inferInstanceAs (SMul R (AdicSeries E)) with
+instance : SMulZeroClass 𝒪[K] (AdicSeries 𝒪[K]) :=
+  { inferInstanceAs (SMul 𝒪[K] (AdicSeries 𝒪[K])) with
     smul_zero := by
       intro
       ext
       simp only [coeff_smul, coeff_zero, smul_zero]}
 
+instance :  SMulWithZero 𝒪[K] (AdicSeries 𝒪[K]) :=
+  { inferInstanceAs (SMulZeroClass 𝒪[K] (AdicSeries 𝒪[K])) with
+    zero_smul := by
+      intro
+      ext
+      simp[coeff_smul, coeff_zero]}
 
-def norm_mk : (AdicSeries E)→ (BoundedContinuousFunction ℤ E):=
-fun a=> {
+instance : MulActionWithZero 𝒪[K] (AdicSeries 𝒪[K]) where
+  __ := inferInstanceAs (SMulWithZero 𝒪[K] (AdicSeries 𝒪[K]))
+  one_smul r:= by ext n ;simp
+  mul_smul r j d:= by
+    ext n
+    simp only [coeff_smul,mul_smul]
+
+instance : Module 𝒪[K] (AdicSeries 𝒪[K]) where
+  __ := inferInstanceAs (MulActionWithZero 𝒪[K] (AdicSeries 𝒪[K]))
+  smul_add _ _ _ :=by ext _;simp only [coeff_smul, coeff_add, smul_add]
+  add_smul _ _ _ :=by ext _; simp only [coeff_smul, coeff_add,add_smul]
+  zero_smul _:=by ext _;simp only [zero_smul, coeff_zero]
+
+
+instance : SMul ℤ_[p] (AdicSeries 𝒪[K]) :=
+  ⟨fun r x =>
+    { coeff := r • x.coeff
+      Zero_AtBot' :=by simpa [smul_zero] using (Zero_AtBot' x).const_smul r
+         }⟩
+
+@[simp]
+theorem coeff_smul' {r : ℤ_[p]} {x : AdicSeries 𝒪[K]} {a} : (r • x).coeff a =
+  r • x.coeff a :=
+  rfl
+
+instance : SMulZeroClass ℤ_[p] (AdicSeries 𝒪[K]) :=
+  { inferInstanceAs (SMul ℤ_[p] (AdicSeries 𝒪[K])) with
+    smul_zero := by
+      intro
+      ext
+      simp only [coeff_smul', coeff_zero, smul_zero]}
+
+instance :  SMulWithZero ℤ_[p] (AdicSeries 𝒪[K]) :=
+  { inferInstanceAs (SMulZeroClass ℤ_[p] (AdicSeries 𝒪[K])) with
+    zero_smul := by
+      intro
+      ext
+      simp[coeff_smul', coeff_zero]}
+
+instance : MulActionWithZero ℤ_[p] (AdicSeries 𝒪[K]) where
+  __ := inferInstanceAs (SMulWithZero ℤ_[p] (AdicSeries 𝒪[K]))
+  one_smul r:= by ext n ;simp
+  mul_smul r j d:= by
+    ext n
+    simp only [coeff_smul',mul_smul]
+
+instance : Module ℤ_[p] (AdicSeries 𝒪[K]) where
+  __ := inferInstanceAs (MulActionWithZero ℤ_[p] (AdicSeries 𝒪[K]))
+  smul_add _ _ _ :=by ext _;simp only [coeff_smul', coeff_add, smul_add]
+  add_smul _ _ _ :=by ext _; simp only [coeff_smul', coeff_add,add_smul]
+  zero_smul _:=by ext _;simp only [zero_smul, coeff_zero]
+
+@[simps]
+def single.linearMap (a :ℤ) : 𝒪[K] →ₗ[ℤ_[p]] (AdicSeries 𝒪[K]) :=
+  { single.addMonoidHom a with
+    map_smul' r s:=by
+      ext b
+      simp only [ZeroHom.toFun_eq_coe, AddMonoidHom.toZeroHom_coe,
+      addMonoidHom_apply_coeff, RingHom.id_apply, coeff_smul']
+      unfold Pi.single update
+      simp only [eq_rec_constant, Pi.zero_apply, dite_eq_ite, smul_ite, smul_zero]
+      }
+
+/-- `coeff g` as a linear map -/
+@[simps]
+def coeff.linearMap (g :ℤ) : AdicSeries 𝒪[K] →ₗ[ℤ_[p]] 𝒪[K] :=
+  { coeff.addMonoidHom g with map_smul' := fun _ _ => by simp only [ZeroHom.toFun_eq_coe,
+    AddMonoidHom.toZeroHom_coe, addMonoidHom_apply, coeff_smul', RingHom.id_apply] }
+
+def norm_mk : AdicSeries 𝒪[K] → BoundedContinuousFunction ℤ 𝒪[K] :=
+fun a => {
   toFun :=a.1
-  map_bounded' :=a.3
+  map_bounded' := ⟨1,fun x y => by simpa only[NormedAddGroup.dist_eq]
+    using PadicField.val_int_le_one K _⟩
 }
 
-instance :Norm (AdicSeries E)  where
-  norm s:= ‖norm_mk s‖
-
-
+instance :Norm (AdicSeries 𝒪[K])  where
+  norm s:= ‖norm_mk _ s‖
 
 @[simp]
-theorem AdicSeries_norm_mk {n:ℤ}{s :(AdicSeries E)}: norm_mk s n  =s.coeff n :=by rfl
+theorem AdicSeries_norm_mk {n:ℤ}{s : AdicSeries 𝒪[K]}: norm_mk _ s n  =s.coeff n := by rfl
 
 @[simp]
-theorem AdicSeries_zero : norm_mk (0:(AdicSeries E))  =0 :=by rfl
+theorem AdicSeries_zero : norm_mk _ (0 : AdicSeries 𝒪[K]) = 0 := by rfl
 
 @[simp]
-theorem AdicSeries_mk_zero {n}: norm_mk (0:(AdicSeries E)) n =0 :=by rfl
+theorem AdicSeries_mk_zero {n}: norm_mk _ (0 : AdicSeries 𝒪[K]) n = 0 := by rfl
 
 @[simp]
-theorem AdicSeries_eq_zero_iff {s}: norm_mk (s)  =(0 :(BoundedContinuousFunction ℤ E))
- ↔ s=0 :=by
+theorem AdicSeries_eq_zero_iff {s}: norm_mk _ s  = (0 : BoundedContinuousFunction ℤ 𝒪[K])
+ ↔ s = 0 :=by
   constructor
   intro h1
   simp only at h1
@@ -359,26 +389,27 @@ theorem AdicSeries_eq_zero_iff {s}: norm_mk (s)  =(0 :(BoundedContinuousFunction
 
 
 @[simp]
-theorem AdicSeries_map_add {s t:(AdicSeries E)} :norm_mk (s+t)  =norm_mk s+ norm_mk t:=by rfl
+theorem AdicSeries_map_add {s t : AdicSeries 𝒪[K]} :norm_mk _ (s + t)  =norm_mk _ s
++ norm_mk _ t:=by rfl
 
 @[simp]
-theorem AdicSeries_map_sub {s t:(AdicSeries E)} :norm_mk (s-t)  =norm_mk s- norm_mk t:=by
- exact Eq.symm (Mathlib.Tactic.Ring.sub_pf rfl rfl)
+theorem AdicSeries_map_sub {s t : AdicSeries 𝒪[K]} :norm_mk _ (s-t)  =norm_mk _ s -
+norm_mk _ t := Eq.symm (Mathlib.Tactic.Ring.sub_pf rfl rfl)
 
 @[simp]
-theorem AdicSeries_norm_eq {s:(AdicSeries E)} : ‖s‖  =‖norm_mk s‖:=by rfl
+theorem AdicSeries_norm_eq {s : AdicSeries 𝒪[K]} : ‖s‖  =‖norm_mk _ s‖:=by rfl
 
 @[simp]
-theorem AdicSeries_norm_zero : ‖(0:(AdicSeries E))‖  =0 :=by
+theorem AdicSeries_norm_zero : ‖(0:AdicSeries 𝒪[K])‖  =0 :=by
   simp only [AdicSeries_norm_eq, AdicSeries_zero, norm_zero]
 
 @[simp]
-theorem AdicSeries_norm_le (n:ℤ)(f:(AdicSeries E)): ‖f.coeff n‖≤ ‖f‖ :=by
+theorem AdicSeries_norm_le (n : ℤ) (f : AdicSeries 𝒪[K]) : ‖f.coeff n‖ ≤ ‖f‖ :=by
   simp only [AdicSeries_norm_eq,←AdicSeries_norm_mk]
   exact BoundedContinuousFunction.norm_coe_le_norm f.norm_mk n
 
 @[simp]
-theorem AdicSeries_norm_eq_zero  {s:(AdicSeries E)} : ‖norm_mk s‖= 0 ↔  s=0 :=by
+theorem AdicSeries_norm_eq_zero  {s : AdicSeries 𝒪[K]} : ‖norm_mk _ s‖ = 0 ↔ s = 0 :=by
  constructor
  intro g
  simpa using (norm_eq_zero.mp g)
@@ -386,109 +417,40 @@ theorem AdicSeries_norm_eq_zero  {s:(AdicSeries E)} : ‖norm_mk s‖= 0 ↔  s=
  rw[g]
  simp only [AdicSeries_zero, norm_zero]
 
-end SMulZeroClass
-
-
-section DistribMulAction
-variable{E :Type*}[NormedCommRing E]
-
-instance instIsCentralScalar {R : Type*} [Zero R] [SMulWithZero R E][PseudoMetricSpace R]
-[SMulWithZero R E] [ContinuousConstSMul R E] [IsBoundedSMul R E] [SMulWithZero Rᵐᵒᵖ E]
-    [ContinuousConstSMul R E] [IsCentralScalar R E] : IsCentralScalar R (AdicSeries E) :=
-  ⟨fun a b =>by ext n ;simp⟩
-
-instance instSMulWithZero {R : Type*} [Zero R] [SMulWithZero R E]
- [PseudoMetricSpace R][IsBoundedSMul R E]   [ContinuousConstSMul R E] : SMulWithZero R (AdicSeries E) :=
-    { toSMulZeroClass := instSMulZeroClass, zero_smul r:= by ext n ;simp }
-
-instance instMulActionWithZero  {R : Type*} [MonoidWithZero R] [MulActionWithZero R E]
-    [PseudoMetricSpace R][IsBoundedSMul R E]    [ContinuousConstSMul R E] : MulActionWithZero R (AdicSeries E) where
-      __ :=instSMulWithZero
-      one_smul r:= by ext n ;simp
-      mul_smul r j d:= by
-        ext n
-        simp only [coeff_smul,mul_smul]
-
-instance instModule  {R : Type*} [Semiring R] [Module R E]
-  [PseudoMetricSpace R][IsBoundedSMul R E]      [ContinuousConstSMul R E] : Module R (AdicSeries E)where
-      __ :=instMulActionWithZero
-      smul_add _ _ _ :=by ext _;simp only [coeff_smul, coeff_add, smul_add]
-      add_smul _ _ _ :=by ext _; simp only [coeff_smul, coeff_add,add_smul]
-      zero_smul _:=by ext _;simp only [zero_smul, coeff_zero]
-
-
-variable {R : Type*} [Semiring R] [Module R E] [ContinuousConstSMul R E] [PseudoMetricSpace R][IsBoundedSMul R E]
-/-- `single` as a linear map -/
-@[simps]
-def single.linearMap (a :ℤ) : E →ₗ[R] (AdicSeries E) :=
-  { single.addMonoidHom a with
-    map_smul' r s:=by
-      ext b
-      simp only [ZeroHom.toFun_eq_coe, AddMonoidHom.toZeroHom_coe,
-      addMonoidHom_apply_coeff, RingHom.id_apply, coeff_smul]
-      unfold Pi.single update
-      simp only [eq_rec_constant, Pi.zero_apply, dite_eq_ite, smul_ite, smul_zero]
-      }
-
-/-- `coeff g` as a linear map -/
-@[simps]
-def coeff.linearMap (g :ℤ) : (AdicSeries E)→ₗ[R]  E :=
-  { coeff.addMonoidHom g with map_smul' := fun _ _ => by simp only [ZeroHom.toFun_eq_coe,
-    AddMonoidHom.toZeroHom_coe, addMonoidHom_apply, coeff_smul, RingHom.id_apply] }
-
-
-end DistribMulAction
-
-section Mul
-
-
-variable {E:Type*}[NormedCommRing E]
-
-
-
-instance : One (AdicSeries E) :=
+instance : One (AdicSeries 𝒪[K]) :=
   ⟨single 0 1⟩
 
 open Classical in
 @[simp]
-theorem coeff_one  {a} :
-    (1 : AdicSeries E).coeff a = if a = 0 then 1 else 0 :=
+theorem coeff_one  {a} : (1 : AdicSeries 𝒪[K]).coeff a = if a = 0 then 1 else 0 :=
   coeff_single
 
 @[simp]
-theorem single_zero_one  : single 0 (1:E) = 1 :=
+theorem single_zero_one  : single 0 (1:𝒪[K]) = 1 :=
   rfl
 
-variable [IsUltrametricDist E]
-
-lemma IsUltrametricDist.Nonarchimedean {α : Type*} {F : α → E} {t : ℝ } {s : Finset α} :
+/-move it-/
+lemma IsUltrametricDist.Nonarchimedean {α : Type*} {F : α → K} {t : ℝ} {s : Finset α} :
     s.Nonempty → (∀ i ∈ s, ‖F i‖  < t) →  ‖(∑ i ∈ s, F i)‖  < t := by
   classical
-    refine s.induction_on (by rintro ⟨-, ⟨⟩⟩) ?_
-    rintro a S haS IH - ht
-    by_cases hs : S.Nonempty
-    · rw [Finset.sum_insert haS]
-      exact
-        lt_of_le_of_lt (IsUltrametricDist.norm_add_le_max _ _ )
-          (max_lt (ht a (Finset.mem_insert_self a S))
-            (IH hs fun b hb ↦ ht b (Finset.mem_insert_of_mem hb)))
-    · simp_all
+  refine s.induction_on (by rintro ⟨-, ⟨⟩⟩) ?_
+  rintro a S haS IH - ht
+  by_cases hs : S.Nonempty
+  · rw [Finset.sum_insert haS]
+    exact lt_of_le_of_lt (IsUltrametricDist.norm_add_le_max _ _ )
+      (max_lt (ht a (Finset.mem_insert_self a S))
+      (IH hs fun b hb ↦ ht b (Finset.mem_insert_of_mem hb)))
+  · simp_all
 
-
-
-
-variable [NormMulClass E]
-
-
-instance : Mul (AdicSeries E) where
+instance : Mul (AdicSeries 𝒪[K]) where
   mul x y:={
-    coeff n:= ∑' a :(Set.addAntidiagonal ⊤ ⊤ n) ,x.coeff a.1.1* y.coeff a.1.2
+    coeff n:= ∑' a : (Set.addAntidiagonal ⊤ ⊤ n) , x.coeff a.1.1 * y.coeff a.1.2
     Zero_AtBot' :=by
-      rcases (Or.symm (lt_or_eq_of_le ( norm_nonneg (norm_mk x)))) with l1|l2
+      rcases (Or.symm (lt_or_eq_of_le (norm_nonneg (norm_mk _ x)))) with l1|l2
       have l1:=id (Eq.symm l1)
       rw[AdicSeries_norm_eq_zero] at l1
       simp only [Set.top_eq_univ, l1, coeff_zero, zero_mul, tsum_zero, tendsto_const_nhds_iff]
-      rcases (Or.symm (lt_or_eq_of_le ( norm_nonneg (norm_mk y)))) with l1|l3
+      rcases (Or.symm (lt_or_eq_of_le (norm_nonneg (norm_mk _ y)))) with l1|l3
       have l1:=id (Eq.symm l1)
       rw[AdicSeries_norm_eq_zero] at l1
       simp only [Set.top_eq_univ, l1, coeff_zero, mul_zero, tsum_zero, tendsto_const_nhds_iff]
@@ -496,52 +458,34 @@ instance : Mul (AdicSeries E) where
       have b:=y.2
       rw[NormedAddCommGroup.tendsto_atBot] at a b ⊢
       intro s hs
-      choose  N hn using (a ((s/2)/(‖norm_mk y‖)) (div_pos (half_pos hs) (l3)))
-      choose  M hm using (b ((s/2)/(‖norm_mk x‖)) (div_pos (half_pos hs) (l2)))
-      use (N+M)
+      choose N hn using (a (s/2) (half_pos hs))
+      choose M hm using (b (s/2) (half_pos hs))
+      use (N + M)
       intro l hl
       simp only [sub_zero]
-      refine lt_of_le_of_lt (IsUltrametricDist.norm_tsum_le_of_forall_le_of_nonneg (M:=E) (le_of_lt
-       (half_pos hs)) ?_) (div_two_lt_of_pos hs)
-      intro s
+      refine lt_of_le_of_lt (IsUltrametricDist.norm_tsum_le_of_forall_le_of_nonneg (le_of_lt
+       (half_pos hs)) fun s => ?_) (div_two_lt_of_pos hs)
       rcases s with ⟨⟨s1,s2⟩,ts2,ts3,ts4⟩
       simp only [norm_mul]
-      simp only[←ts4] at hl
+      simp only[← ts4] at hl
       rcases (le_or_le_of_add_le_add hl) with t1|t2
-      rw[Eq.symm (IsUnit.div_mul_cancel (Ne.isUnit (Ne.symm (ne_of_lt l3))) (s / 2))]
-      refine mul_le_mul_of_nonneg (α :=ℝ) (le_of_lt (by simpa using (hn s1 t1))) (by simpa
-      using (AdicSeries_norm_le (E:=E) s2 y)) (norm_nonneg (x.coeff s1)) (norm_nonneg _)
-      rw[Eq.symm (mul_div_cancel₀ (s / 2) (Ne.symm (ne_of_lt l2)) )]
-      refine mul_le_mul_of_nonneg (α :=ℝ)  (by simpa using (AdicSeries_norm_le (E:=E) s1 x))
-       (le_of_lt (by simpa using (hm s2 t2))) (norm_nonneg _) (div_nonneg (le_of_lt (half_pos hs)) (norm_nonneg _))
-
-    map_bounded' :=by
-      have (n:ℤ):‖ ∑' a :(Set.addAntidiagonal ⊤ ⊤ n) ,x.coeff a.1.1* y.coeff a.1.2‖ ≤ ‖norm_mk x‖*‖norm_mk y‖:=by
-        refine IsUltrametricDist.norm_tsum_le_of_forall_le_of_nonneg (M:=E)
-         (Left.mul_nonneg (norm_nonneg _) (norm_nonneg _)) ?_
-        intro s
-        simp only [Set.top_eq_univ, norm_mul]
-        refine mul_le_mul_of_nonneg (α :=ℝ) (by simpa using (AdicSeries_norm_le (E:=E) _ _)) (by simpa
-           using (AdicSeries_norm_le (E:=E) _ _)) (norm_nonneg _) (norm_nonneg _)
-      use ‖norm_mk x‖*‖norm_mk y‖
-      intro s1 s2
-      rw[NormedAddGroup.dist_eq,sub_eq_add_neg]
-      refine le_trans' ?_ (IsUltrametricDist.norm_add_le_max _ _ )
-      simp only [ norm_neg, sup_le_iff]
-      exact ⟨this _,this _⟩
-
-
+      rw[← mul_one (s / 2)]
+      refine mul_le_mul_of_nonneg (α := ℝ) (le_of_lt (by simpa using (hn s1 t1))) (PadicField.val_int_le_one K (y.coeff s2))
+        (norm_nonneg (x.coeff s1)) (zero_le_one' ℝ)
+      rw[← one_mul (s / 2)]
+      refine mul_le_mul_of_nonneg (α := ℝ) (PadicField.val_int_le_one K _) (le_of_lt (by simpa using (hm s2 t2)))
+        (norm_nonneg _) (div_nonneg (le_of_lt hs) zero_le_two)
  }
 
 @[simp]
-theorem coeff_mul {x y : (AdicSeries E)} {a} :
+theorem coeff_mul {x y : (AdicSeries 𝒪[K])} {a} :
     (x * y).coeff a =
-    ∑' a :(Set.addAntidiagonal ⊤ ⊤ a) ,x.coeff a.1.1* y.coeff a.1.2:=
+    ∑' a :(Set.addAntidiagonal ⊤ ⊤ a) , x.coeff a.1.1* y.coeff a.1.2:=
   rfl
 
 @[simp]
-theorem coeff_mul_comm {x y : (AdicSeries E)} {a} :
-    (x * y).coeff a = (y*x).coeff a:=by
+theorem coeff_mul_comm {x y : (AdicSeries 𝒪[K])} {a} :
+    (x * y).coeff a = (y * x).coeff a:=by
     simp only[coeff_mul]
     refine Equiv.tsum_eq_tsum_of_support ?_ fun s ↦ ?_
     refine Set.BijOn.equiv (fun n =>(⟨⟨n.1.2,n.1.1⟩,⟨trivial,⟨trivial, by simpa [add_comm] using n.2.2⟩⟩⟩
@@ -567,8 +511,8 @@ theorem coeff_mul_comm {x y : (AdicSeries E)} {a} :
     simp only [Set.top_eq_univ, Equiv.ofBijective_apply, Set.MapsTo.val_restrict_apply]
     ring
 
-theorem coeff_single_mul_add {r : E} {a  b }
-    {x: (AdicSeries E)} : (single b r * x).coeff (a + b) = r * x.coeff a := by
+theorem coeff_single_mul_add {r : 𝒪[K]} {a b} {x: (AdicSeries 𝒪[K])}
+: (single b r * x).coeff (a + b) = r * x.coeff a := by
   simp only[coeff_mul]
   unfold single Pi.single update
   simp only [ eq_rec_constant, Pi.zero_apply, dite_eq_ite, ZeroHom.coe_mk,
@@ -583,52 +527,55 @@ theorem coeff_single_mul_add {r : E} {a  b }
   simpa[sum_singleton, ↓reduceIte] using (tsum_eq_sum' ( this))
 
 @[simp]
-theorem coeff_mul_single_add {r : E} {a  b }
-    {x: (AdicSeries E)} : (x * single b r).coeff (a + b) = x.coeff a * r := by
-     rw[mul_comm,coeff_mul_comm, coeff_single_mul_add]
+theorem coeff_mul_single_add {r : 𝒪[K]} {a b} {x: AdicSeries 𝒪[K]}
+: (x * single b r).coeff (a + b) = x.coeff a * r := by
+   rw[mul_comm,coeff_mul_comm, coeff_single_mul_add]
 
 @[simp]
-theorem coeff_mul_single_zero {r : E} {a }
-    {x: (AdicSeries E)} :
-    (x * single 0 r).coeff a = x.coeff a * r := by rw [← add_zero a, coeff_mul_single_add, add_zero]
+theorem coeff_mul_single_zero {r : 𝒪[K]} {a} {x: AdicSeries 𝒪[K]} :
+(x * single 0 r).coeff a = x.coeff a * r := by rw [← add_zero a, coeff_mul_single_add, add_zero]
 
 @[simp]
-theorem coeff_single_zero_mul {r : E} {a } {x: (AdicSeries E)}  :
+theorem coeff_single_zero_mul {r : 𝒪[K]} {a} {x: AdicSeries 𝒪[K]} :
     ((single 0 r) * x).coeff a = r * x.coeff a := by
   rw [← add_zero a, coeff_single_mul_add, add_zero]
 
 @[simp]
-theorem single_zero_mul_eq_smul {r : E}  {x: (AdicSeries E)} :
+theorem single_zero_mul_eq_smul {r} {x: AdicSeries 𝒪[K]} :
     single 0 r * x = r • x := by
-  ext
-  exact coeff_single_zero_mul
+  ext y
+  rw[coeff_single_zero_mul]
+  rfl
 
 
 
 @[simp]
-theorem single_mul {r s: E}  {a b} :
-    single a r * single b s = single (a+b) (r*s) := by
+theorem single_mul {r s : 𝒪[K]} {a b} :
+    single a r * single b s = single (a + b) (r * s) := by
   ext n
   simp only [coeff_mul]
-  rcases ( eq_or_ne n (a + b)) with l1|l2
+  rcases (eq_or_ne n (a + b)) with l1|l2
   simp only[l1,coeff_single_same]
   rw[l1]
-  calc
-   _= ∑ a_1 ∈ ({ ( ⟨⟨a,b⟩,⟨by simp,⟨by simp,rfl⟩⟩⟩ : (Set.addAntidiagonal ⊤ ⊤ (a+b)))}:Finset _),
+  simp
+  sorry
+/-  calc
+   _= ∑ a_1 ∈ ({(⟨⟨a,b⟩,⟨by simp,⟨by simp,rfl⟩⟩⟩ : (Set.addAntidiagonal ⊤ ⊤ (a + b)))} : Finset _) ,
      ((single a) r).coeff (a_1).1.1 * ((single b) s).coeff (a_1).1.2 :=by
-     refine tsum_eq_sum' (α:=E) ?_
+     refine tsum_eq_sum' (α := 𝒪[K]) ?_
      intro n sn
      simp only [Set.top_eq_univ, coe_singleton, Set.mem_singleton_iff]
      simp only [Set.top_eq_univ, support_mul, Set.mem_inter_iff, mem_support, ne_eq] at sn
      refine Set.AddAntidiagonal.eq_of_snd_eq_snd ?_
      simp only [Set.top_eq_univ]
      by_contra sb
-     exact sn.2 (coeff_single_of_ne sb)
+     exact sn.2 (coeff_single_of_ne sb)-.
    _=_ :=by simp only [Set.top_eq_univ, sum_singleton, coeff_single_same]
-  simp only [coeff_single_of_ne l2]
+  simp only [coeff_single_of_ne l2]-/
+  simp
   calc
    (∑' a_1 :(Set.addAntidiagonal ⊤ ⊤ n) , ((single a) r).coeff (a_1).1.1 * ((single b) s).coeff (a_1).1.2)
-     = ∑' a :(Set.addAntidiagonal ⊤ ⊤ n) ,0 :=by
+     = ∑' a :(Set.addAntidiagonal ⊤ ⊤ n) , 0 :=by
       refine tsum_congr ?_
       intro c
       simp only [Set.top_eq_univ, mul_eq_zero]
@@ -641,19 +588,14 @@ theorem single_mul {r s: E}  {a b} :
       rcases this with j1|j2
       simp only [(coeff_single_of_ne (r:=r) j1),true_or]
       simp only [(coeff_single_of_ne (r:=s) j2),or_true]
-   _=0 :=by simp only [Set.top_eq_univ, tsum_zero]
+   _= 0 :=by simp only [Set.top_eq_univ, tsum_zero]
+  exact Eq.symm (coeff_single_of_ne l2)
 
+variable [CompleteSpace K]
 
-
-omit [NormMulClass E]
-variable [CompleteSpace E]
-
-
-
-lemma Summable_of_addAntidiagonal (n : ℤ) {f g : ℤ → E}
-    (hf : Tendsto f atBot (nhds 0)) (hg : Tendsto g atBot (nhds 0))
-    (hf_2: ∃ C, ∀ x y, dist (f x) (f y) ≤ C)(hg_2: ∃ C, ∀ x y, dist (g x) (g y) ≤ C):
-    Summable (fun a : (Set.univ.addAntidiagonal Set.univ n) ↦ f a.val.1 * g a.val.2) := by
+lemma Summable_of_addAntidiagonal (n : ℤ) {f g : ℤ → 𝒪[K]}
+(hf : Tendsto f atBot (nhds 0)) (hg : Tendsto g atBot (nhds 0))
+: Summable (fun a : (Set.univ.addAntidiagonal Set.univ n) ↦ f a.val.1 * g a.val.2) := by
   let e : ℤ ≃ (Set.univ.addAntidiagonal Set.univ n) :=
   { toFun := fun x₀ ↦ (⟨(x₀, n - x₀),by simp only [Set.mem_addAntidiagonal, Set.mem_univ, add_sub_cancel, and_self] ⟩ :(Set.univ.addAntidiagonal Set.univ n) ),
     invFun := fun pair_in_S ↦ pair_in_S.val.1,
@@ -676,8 +618,8 @@ lemma Summable_of_addAntidiagonal (n : ℤ) {f g : ℤ → E}
   intro ε hs
   rw[NormedAddCommGroup.tendsto_atBot] at hf hg
   rcases (Or.symm (lt_or_eq_of_le ( norm_nonneg (⟨⟨g,continuous_of_discreteTopology⟩,hg_2⟩
-   :(BoundedContinuousFunction ℤ E))))) with l1|l3
-  have: g=0 :=by
+   :(BoundedContinuousFunction ℤ 𝒪[K]))))) with l1|l3
+  have: g = 0 :=by
     ext n
     simp only [← help_p (b := continuous_of_discreteTopology) (c := hg_2) g n, norm_eq_zero.mp (id (Eq.symm l1)),
       BoundedContinuousFunction.coe_zero, Pi.zero_apply]

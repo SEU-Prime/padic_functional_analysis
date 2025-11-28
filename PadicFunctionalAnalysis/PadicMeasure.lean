@@ -4,12 +4,12 @@ import Mathlib.Analysis.Normed.Group.Ultra
 
 open Filter Finset
 
-variable (p : ℕ) [hp : Fact p.Prime]{ E :Type*}
+variable (p : ℕ) [hp : Fact p.Prime]{E : Type*}
 [NormedCommRing E]
 
 namespace PadicInt
 
-lemma Continuous_At (g : C(ℤ_[p],E)) :Continuous
+lemma Continuous_At (g : C(ℤ_[p], E)) :Continuous
 fun b => g.comp ⟨fun(x : ℤ_[p])=> x + b , (continuous_add_right b)⟩  :=by
   refine (continuous_iff_continuousAt.mpr fun x => ContinuousAt.tendsto
   (NormedAddCommGroup.tendsto_nhds_nhds.mpr fun s hs => ?_) )
@@ -18,7 +18,7 @@ fun b => g.comp ⟨fun(x : ℤ_[p])=> x + b , (continuous_add_right b)⟩  :=by
   simp only [ContinuousMap.sub_apply, ContinuousMap.comp_apply, ContinuousMap.coe_mk,← NormedAddGroup.dist_eq]
   refine hsw (by simpa [NormedAddGroup.dist_eq, add_sub_add_left_eq_sub] using fs)
 
-noncomputable def Convolution : D(ℤ_[p],E) → D(ℤ_[p],E) → D(ℤ_[p],E)
+noncomputable def Convolution : D(ℤ_[p], E) → D(ℤ_[p], E) → D(ℤ_[p], E)
 | μ_1 ,μ_2 => {
   toFun g:=μ_2 ⟨fun b => μ_1 (g.comp ⟨fun(x : ℤ_[p])=> x + b ,
     (continuous_add_right b)⟩ ), Continuous.comp' μ_1.2 (Continuous_At _ _)⟩
@@ -44,12 +44,12 @@ noncomputable def Convolution : D(ℤ_[p],E) → D(ℤ_[p],E) → D(ℤ_[p],E)
 
 
 @[simp]
-theorem Convolution_left_distrib  (μ_1 μ_2 μ_3 :  D(ℤ_[p],E)):
+theorem Convolution_left_distrib  (μ_1 μ_2 μ_3 :  D(ℤ_[p], E)):
  Convolution p μ_1 (μ_2 +μ_3) = Convolution p μ_1 μ_2
 + Convolution p μ_1 μ_3 :=rfl
 
 @[simp]
-theorem Convolution_assoc  (μ_1 μ_2 μ_3 :  D(ℤ_[p],E))
+theorem Convolution_assoc  (μ_1 μ_2 μ_3 :  D(ℤ_[p], E))
 : Convolution p (Convolution p μ_1 μ_2)  μ_3= Convolution p μ_1 (Convolution p μ_2 μ_3 ) := by
   refine ContinuousLinearMap.ext fun f => ?_
   simp only [Convolution, ContinuousLinearMap.coe_mk', LinearMap.coe_mk, AddHom.coe_mk,
@@ -62,27 +62,27 @@ theorem Convolution_assoc  (μ_1 μ_2 μ_3 :  D(ℤ_[p],E))
   simp only [ContinuousMap.comp_apply, ContinuousMap.coe_mk]
   ring_nf
 
-noncomputable def Measure_One :    D(ℤ_[p],E) where
+noncomputable def Measure_One : D(ℤ_[p], E) where
     toFun x:= x 0
     map_add' a b:=by rfl
     map_smul' a b:=by rfl
     cont :=by
       exact continuous_eval_const 0
 
-noncomputable instance : Mul (D(ℤ_[p],E)) where
+noncomputable instance : Mul D(ℤ_[p], E) where
   mul x y := Convolution p x y
 
 @[simp]
-theorem Measure_mul {x y : D(ℤ_[p],E)}: x * y = Convolution p x y := rfl
+theorem Measure_mul {x y : D(ℤ_[p], E)}: x * y = Convolution p x y := rfl
 
-noncomputable instance :  One D(ℤ_[p],E)  where
+noncomputable instance :  One D(ℤ_[p], E)  where
   one := Measure_One p
 
 @[simp]
-theorem Measure_one : (1: D(ℤ_[p],E))=Measure_One p := rfl
+theorem Measure_one : (1: D(ℤ_[p], E))=Measure_One p := rfl
 
 @[simp]
-theorem Convolution_one_mul(μ_1 : D(ℤ_[p],E)) :  Convolution p 1 μ_1 =
+theorem Convolution_one_mul(μ_1 : D(ℤ_[p], E)) :  Convolution p 1 μ_1 =
  μ_1 := by
   simp only [Convolution, Measure_one]
   refine ContinuousLinearMap.ext fun f => ?_
@@ -91,7 +91,7 @@ theorem Convolution_one_mul(μ_1 : D(ℤ_[p],E)) :  Convolution p 1 μ_1 =
   simp only [ContinuousMap.comp_apply, ContinuousMap.coe_mk, zero_add]
 
 @[simp]
-theorem Convolution_mul_one(μ_1 :  D(ℤ_[p],E)) :  Convolution p μ_1 1=
+theorem Convolution_mul_one(μ_1 : D(ℤ_[p], E)) :  Convolution p μ_1 1=
  μ_1 := by
   simp only [Convolution, Measure_one]
   refine ContinuousLinearMap.ext fun f => ?_
@@ -101,39 +101,39 @@ theorem Convolution_mul_one(μ_1 :  D(ℤ_[p],E)) :  Convolution p μ_1 1=
   simp only [ContinuousMap.comp_apply, ContinuousMap.coe_mk]
 
 @[simp]
-theorem Convolution_mul_zero(μ_1 :  D(ℤ_[p],E)) :  Convolution p μ_1 0  =0
+theorem Convolution_mul_zero(μ_1 : D(ℤ_[p], E)) :  Convolution p μ_1 0  =0
  :=by simpa [Convolution, ContinuousLinearMap.zero_apply] using ( ContinuousLinearMap.ext fun f
  => (by simp only [ContinuousLinearMap.coe_mk', LinearMap.coe_mk, AddHom.coe_mk, ContinuousLinearMap.zero_apply]))
 
-noncomputable instance : NatCast  D(ℤ_[p],E)  where
+noncomputable instance : NatCast D(ℤ_[p], E)  where
   natCast n := n • 1
 
 @[simp]
-theorem Convolution_NatCast {n:ℕ}: (n: D(ℤ_[p],E))=n• 1 :=by rfl
+theorem Convolution_NatCast {n : ℕ} : (n: D(ℤ_[p], E)) = n • 1 :=by rfl
 
-noncomputable instance : IntCast D(ℤ_[p],E)  where
+noncomputable instance : IntCast D(ℤ_[p], E)  where
   intCast n := n • 1
 
 @[simp]
-theorem Convolution_IntCast {n:ℤ}: (n: D(ℤ_[p],E))=n• 1 :=by rfl
+theorem Convolution_IntCast {n : ℤ}: (n: D(ℤ_[p], E)) = n • 1 :=by rfl
 
-lemma Mul_neg (f :C(ℤ_[p],ℤ_[p]) )(n :ℕ): (- (n + 1 : ℕ) : ℤ)• Measure_One p f =
-- ((n + 1 : ℕ) • (Measure_One p f)):= neg_smul ((n +1 :ℕ) :ℤ) (Measure_One p f)
+lemma Mul_neg (f : C(ℤ_[p], ℤ_[p])) (n : ℕ) : (- (n + 1 : ℕ) : ℤ) • Measure_One p f =
+- ((n + 1 : ℕ) • (Measure_One p f)) := neg_smul ((n +1 :ℕ) :ℤ) (Measure_One p f)
 
 @[simp]
-theorem Convolution_natCast_zero : (0:ℕ ) =(0 : D(ℤ_[p],E))
+theorem Convolution_natCast_zero : (0 : ℕ ) =(0 : D(ℤ_[p], E))
  :=Eq.symm (ContinuousLinearMap.ext fun x => by simp only
 [ContinuousLinearMap.zero_apply, Convolution_NatCast, Measure_one, zero_nsmul])
 
 
 @[simp]
-theorem Convolution_natCast_succ {n:ℕ} : (((n + 1) : ℕ) : D(ℤ_[p],E)) =(n : D(ℤ_[p],E)) + 1
+theorem Convolution_natCast_succ {n : ℕ} : (((n + 1) : ℕ) : D(ℤ_[p], E)) =(n : D(ℤ_[p], E)) + 1
 := by simpa[Convolution_NatCast, Measure_one] using succ_nsmul (Measure_One p) n
 
-variable[IsUltrametricDist E][Nontrivial E]
+variable [IsUltrametricDist E] [Nontrivial E]
 
-lemma  Double_Riemman_Sum (μ_1 μ_2:  D(ℤ_[p],E))(f :  C(ℤ_[p],E)) (ε :ℝ) (hε : ε > 0) : ∃ N:ℕ ,∀ n≥ N,
-‖∑ x :Fin (p^n), ∑ y:Fin (p^n) , f (x + y) * (Restriction p (PadicBasis p n y)  μ_1) 1
+lemma  Double_Riemman_Sum (μ_1 μ_2:  D(ℤ_[p], E))(f :  C(ℤ_[p], E)) (ε :ℝ) (hε : ε > 0) : ∃ N:ℕ ,∀ n≥ N,
+‖∑ x :Fin (p^n), ∑ y : Fin (p^n) , f (x + y) * (Restriction p (PadicBasis p n y)  μ_1) 1
  * (Restriction p (PadicBasis p n x)  μ_2) 1 - Convolution p μ_1 μ_2 f‖ < ε :=by
   obtain ⟨h2,sh2,use2⟩:=(NormedAddCommGroup.tendsto_nhds_nhds.mp
    (Continuous.tendsto' μ_2.2 0 0 (ContinuousLinearMap.map_zero μ_2))) ε hε
@@ -184,7 +184,7 @@ lemma  Double_Riemman_Sum (μ_1 μ_2:  D(ℤ_[p],E))(f :  C(ℤ_[p],E)) (ε :ℝ
   simpa[i2] using sh1
 
 @[simp]
-theorem Convolution_Comm ( μ_1 μ_2 :  D(ℤ_[p],E)):  Convolution p μ_1 μ_2 = Convolution p μ_2 μ_1 := by
+theorem Convolution_Comm ( μ_1 μ_2 : D(ℤ_[p], E)):  Convolution p μ_1 μ_2 = Convolution p μ_2 μ_1 := by
   refine ContinuousLinearMap.ext fun f => ?_
   choose N1 HN1 using (Double_Riemman_Sum p (μ_1) (μ_2) f)
   choose N2 HN2 using (Double_Riemman_Sum p (μ_2) (μ_1) f)
@@ -207,16 +207,16 @@ theorem Convolution_Comm ( μ_1 μ_2 :  D(ℤ_[p],E)):  Convolution p μ_1 μ_2 
   refine Finset.sum_congr rfl fun x hx => (Finset.sum_congr rfl fun y hy => by ring_nf)
 
 @[simp]
-theorem Convolution_zero_mul(μ_1 :  D(ℤ_[p],E)) :  Convolution p 0 μ_1 =0
+theorem Convolution_zero_mul(μ_1 :  D(ℤ_[p], E)) :  Convolution p 0 μ_1 =0
  :=by
   simp only [Convolution_Comm, Convolution_mul_zero]
 
 @[simp]
-theorem Convolution_right_distrib  (μ_1 μ_2 μ_3 :  D(ℤ_[p],E))
+theorem Convolution_right_distrib  (μ_1 μ_2 μ_3 :  D(ℤ_[p], E))
 :  Convolution p (μ_2 + μ_3) μ_1 = Convolution p μ_2 μ_1 + Convolution p μ_3 μ_1 :=by
   rw[Convolution_Comm ,Convolution_left_distrib,Convolution_Comm ,Convolution_Comm p μ_1 μ_3]
 
-noncomputable instance PadicMeasureRing : CommRing   D(ℤ_[p],E) where
+noncomputable instance PadicMeasureRing : CommRing D(ℤ_[p], E) where
   __  := ContinuousLinearMap.addCommGroup
   mul :=(· * ·)
   left_distrib a b c:=by simp only [Measure_mul, Convolution_left_distrib]
@@ -237,7 +237,7 @@ noncomputable instance PadicMeasureRing : CommRing   D(ℤ_[p],E) where
 
 variable [Algebra ℤ_[p] E] [ContinuousConstSMul ℤ_[p] E][CompleteSpace E]
 
-noncomputable instance : Algebra ℤ_[p]  D(ℤ_[p],E) :=by
+noncomputable instance : Algebra ℤ_[p] D(ℤ_[p], E) :=by
   refine Algebra.ofModule' (fun x s => (ContinuousLinearMap.ext fun f => ?_)) (fun x s => (ContinuousLinearMap.ext fun f => ?_))
   simp only [Measure_one, Measure_One, Measure_mul, Convolution, ContinuousLinearMap.coe_smul',
   ContinuousLinearMap.coe_mk', LinearMap.coe_mk, AddHom.coe_mk, Pi.smul_apply,
@@ -248,7 +248,7 @@ noncomputable instance : Algebra ℤ_[p]  D(ℤ_[p],E) :=by
     ContinuousMap.coe_mk, add_zero]
   rfl
 
-noncomputable instance : Algebra E  D(ℤ_[p],E) :=by
+noncomputable instance : Algebra E D(ℤ_[p], E) :=by
   refine Algebra.ofModule' (fun x s => (ContinuousLinearMap.ext fun f => ?_)) (fun x s => (ContinuousLinearMap.ext fun f => ?_))
   simp only [Measure_one, Measure_One, Measure_mul, Convolution, ContinuousLinearMap.coe_smul',
   ContinuousLinearMap.coe_mk', LinearMap.coe_mk, AddHom.coe_mk, Pi.smul_apply,
@@ -260,6 +260,6 @@ noncomputable instance : Algebra E  D(ℤ_[p],E) :=by
   rfl
 
 omit [Algebra ℤ_[p] E] [ContinuousConstSMul ℤ_[p] E] [CompleteSpace E]
-lemma Algebra_map (s:E): algebraMap  E  D(ℤ_[p],E) s = s • 1 := rfl
+lemma Algebra_map (s:E): algebraMap E D(ℤ_[p], E) s = s • 1 := rfl
 
 end PadicInt

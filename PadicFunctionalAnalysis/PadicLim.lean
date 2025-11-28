@@ -8,23 +8,23 @@ import PadicFunctionalAnalysis.AdicSeries
 open Filter Finset
 variable (p : ℕ) [hp : Fact p.Prime]
 
-variable{R : Type*} {E : Type*} [Semiring R][TopologicalSpace R]
-[TopologicalSpace E][CommRing E][IsTopologicalSemiring E][Module R E]
+variable {R : Type*} {E : Type*} [Semiring R] [TopologicalSpace R]
+[TopologicalSpace E] [CommRing E] [IsTopologicalSemiring E] [Module R E]
 
-notation "D(" R "," E ")" => ContinuousLinearMap (RingHom.id E) C(R,E) E
+notation "D(" R "," E ")" => ContinuousLinearMap (RingHom.id E) C(R, E) E
 
 namespace PadicInt
 
-lemma Basis_Equiv (n:ℕ)(a :ℕ):(Set.preimage (PadicInt.toZModPow n) {(a :ZMod (p ^ n))}) = { b : ℤ_[p] | ‖b-a‖ ≤
- (p : ℝ)^(-n : ℤ)} := Set.ext fun x => ⟨fun hx => ((norm_le_pow_iff_mem_span_pow (x - (a:ℤ_[p])) n).mpr
-  (by simpa [ ← ker_toZModPow, RingHom.mem_ker, map_sub, map_natCast]
+lemma Basis_Equiv (n : ℕ) (a : ℕ) : (Set.preimage (PadicInt.toZModPow n) {(a :ZMod (p ^ n))}) = { b : ℤ_[p] | ‖b - a‖ ≤
+ (p : ℝ)^( -n : ℤ)} := Set.ext fun x => ⟨fun hx => ((norm_le_pow_iff_mem_span_pow (x - (a:ℤ_[p])) n).mpr
+  (by simpa [← ker_toZModPow, RingHom.mem_ker, map_sub, map_natCast]
   using (sub_eq_zero_of_eq (by simpa [ Set.mem_preimage,
   Set.mem_singleton_iff] using  hx)))) ,fun hx => by
   simp only [ Set.mem_setOf_eq,norm_le_pow_iff_mem_span_pow, ← ker_toZModPow
   , RingHom.mem_ker,map_sub, map_natCast] at hx ;
   simpa using (congrFun (congrArg HAdd.hAdd (hx)) (a:ZMod (p ^ n)))⟩
 
-abbrev PadicBasis (n:ℕ)(a : ℕ) : (TopologicalSpace.Clopens ℤ_[p]) :=
+abbrev PadicBasis (n : ℕ)(a : ℕ) : (TopologicalSpace.Clopens ℤ_[p]) :=
 ⟨Set.preimage (PadicInt.toZModPow n) {(a :ZMod (p ^ n))}, ⟨by simpa only[Basis_Equiv] using (isClosed_le (Continuous.norm
 (continuous_sub_right (a:ℤ_[p]))) (continuous_const)) , by simpa only[Basis_Equiv,norm_le_pow_iff_norm_lt_pow_add_one] using
  (isOpen_lt (Continuous.norm  (continuous_sub_right (a:ℤ_[p])))
@@ -32,28 +32,28 @@ abbrev PadicBasis (n:ℕ)(a : ℕ) : (TopologicalSpace.Clopens ℤ_[p]) :=
 
 variable{E : Type*}[NormedCommRing E]
 
-noncomputable abbrev Padic_cover (n :ℕ )(a :ℕ): C(ℤ_[p],E) := ⟨Set.indicator
+noncomputable abbrev Padic_cover (n : ℕ)(a : ℕ): C(ℤ_[p],E) := ⟨Set.indicator
 (PadicBasis p n a) 1, IsClopen.continuous_indicator (PadicBasis p n a).2 continuous_one⟩
 
 noncomputable def Mul_measure_by_continuous_function :
- C(ℤ_[p],E) → D(ℤ_[p],E) → D(ℤ_[p],E)
+ C(ℤ_[p], E) → D(ℤ_[p], E) → D(ℤ_[p], E)
 | f, μ =>⟨⟨⟨fun g => μ (g • f),fun s u => by simp only [smul_eq_mul,
   RightDistribClass.right_distrib,ContinuousLinearMap.map_add]⟩,
   by simp only [smul_eq_mul, Algebra.smul_mul_assoc, map_smul, RingHom.id_apply, implies_true]
    ⟩,by simpa using Continuous.comp' μ.2 (continuous_mul_right f)⟩
 
 noncomputable instance Restriction (U:TopologicalSpace.Clopens ℤ_[p]
-)(a: D(ℤ_[p],E)):  D(ℤ_[p],E) := Mul_measure_by_continuous_function p (⟨Set.indicator U 1,
+)(a: D(ℤ_[p], E)):  D(ℤ_[p], E) := Mul_measure_by_continuous_function p (⟨Set.indicator U 1,
   IsClopen.continuous_indicator U.2 continuous_one⟩) a
 
-lemma Sum_equiv (n : ℕ)(μ : D(ℤ_[p],E))(f : C(ℤ_[p],E)) : ∑ ( i : Fin (p^n)) , f i * (Restriction p (PadicBasis p n i) μ) 1
+lemma Sum_equiv (n : ℕ)(μ : D(ℤ_[p], E))(f : C(ℤ_[p], E)) : ∑ ( i : Fin (p^n)) , f i * (Restriction p (PadicBasis p n i) μ) 1
  - ∑ (i: Fin (p^n)), μ (Padic_cover p n i (E:=E) • f) = ∑ ( i : Fin (p^n)) , μ ( f i • Padic_cover p n i -
  Padic_cover p n i (E:=E) • f) :=by simpa [smul_eq_mul, map_sub, map_smul, sum_sub_distrib, sub_left_inj]
   using (Finset.sum_congr rfl fun x hx => (by simp only [Restriction, Mul_measure_by_continuous_function,
   TopologicalSpace.Clopens.coe_mk,smul_eq_mul, ContinuousLinearMap.coe_mk', LinearMap.coe_mk, AddHom.coe_mk,
   one_mul, Padic_cover]))
 
-lemma Fin_Mod_equiv (n:ℕ){a b :Fin n}(hab : ( a : ZMod n) = b): a = b :=by
+lemma Fin_Mod_equiv (n:ℕ){a b :Fin n}(hab : (a : ZMod n) = b): a = b :=by
   rcases (Fin.le_or_lt b a) with l1|l2
   · obtain ⟨c,sc⟩ :=exists_eq_mul_left_of_dvd ((Nat.modEq_iff_dvd' l1).mp
      ((ZMod.natCast_eq_natCast_iff (↑b) (↑a) n).mp (id (Eq.symm hab))))
@@ -76,7 +76,7 @@ lemma Fin_Mod_equiv (n:ℕ){a b :Fin n}(hab : ( a : ZMod n) = b): a = b :=by
 
 variable[Nontrivial E]
 
-lemma Fun_decompose (n : ℕ)(f : C(ℤ_[p],E) ) : f =  ∑ i : Fin (p ^ n) , Padic_cover p (E:=E) n i • f :=by
+lemma Fun_decompose (n : ℕ)(f : C(ℤ_[p], E)) : f =  ∑ i : Fin (p ^ n) , Padic_cover p (E:=E) n i • f :=by
   refine ContinuousMap.ext fun x => ?_
   have l1 (i:Fin (p^n)) : (PadicBasis p n i).1.indicator (1:ℤ_[p] → E) x = if i =⟨(x.appr n),appr_lt x n⟩ then 1
       else 0 :=by
@@ -94,14 +94,14 @@ lemma Fun_decompose (n : ℕ)(f : C(ℤ_[p],E) ) : f =  ∑ i : Fin (p ^ n) , Pa
     using Finset.sum_congr rfl fun s hs  =>( by simp only [l1, ite_mul, one_mul, zero_mul, mul_ite, mul_one, mul_zero])
   simpa using id (Eq.symm flk)
 
-lemma Mea_decompose (n:ℕ )(μ : D(ℤ_[p],E))(f:C(ℤ_[p],E) ) :
- μ f =  ∑ (i: Fin (p^n) ) , μ ((Padic_cover (p:=p) (E:=E) n i )•  f):=by
+lemma Mea_decompose (n:ℕ )(μ : D(ℤ_[p],E))(f : C(ℤ_[p], E)) :
+ μ f =  ∑ (i: Fin (p^n)) , μ ((Padic_cover (p:=p) (E:=E) n i )•  f):=by
   simpa only[← map_sum] using  DFunLike.congr rfl (Fun_decompose p n f)
 
 variable [IsUltrametricDist E]
 
-lemma Riemann_Sum (μ : D(ℤ_[p],E))(f:C(ℤ_[p],E)) :
-Tendsto (fun n :ℕ  ↦ ∑ (i: Fin (p^n)) ,f i * (Restriction p (PadicBasis p n i) μ 1))
+lemma Riemann_Sum (μ : D(ℤ_[p], E))(f:C(ℤ_[p], E)) :
+Tendsto (fun n : ℕ ↦ ∑ (i: Fin (p^n)) ,f i * (Restriction p (PadicBasis p n i) μ 1))
 (atTop) (nhds (μ f)) :=by
   refine NormedAddCommGroup.tendsto_atTop.mpr fun ε hε => ?_
   obtain ⟨h1, sh, use⟩ :=(NormedAddCommGroup.tendsto_nhds_nhds.mp (Continuous.tendsto' μ.2 0 0 (ContinuousLinearMap.map_zero μ))) ε hε

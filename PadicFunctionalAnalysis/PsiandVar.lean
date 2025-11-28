@@ -11,8 +11,8 @@ variable(p : ℕ)[hp : Fact p.Prime]{E :Type*}[NormedCommRing E]
 
 namespace PadicInt
 
-noncomputable def G_action(c:ℤ_[p]):(D(ℤ_[p],E)) →ₐ[E]
-(D(ℤ_[p],E)) where
+noncomputable def G_action(c:ℤ_[p]):(D(ℤ_[p], E)) →ₐ[E]
+(D(ℤ_[p], E)) where
   toFun μ:=⟨⟨⟨fun (f : C(ℤ_[p],E)) => μ (f.comp (c • ContinuousMap.id ℤ_[p])),
   fun _ _ => by simp only [ContinuousMap.add_comp, map_add]⟩,
   fun _ _ =>id (Eq.symm ((ContinuousLinearMap.map_smul_of_tower μ _  _).symm))⟩, by simpa using
@@ -38,7 +38,7 @@ noncomputable def G_action(c:ℤ_[p]):(D(ℤ_[p],E)) →ₐ[E]
     AddHom.coe_mk, Pi.smul_apply, smul_eq_mul, ContinuousMap.comp_apply, ContinuousMap.coe_smul,
     ContinuousMap.coe_id, id_eq, mul_zero])
 
-noncomputable def Add_action (b : ℤ_[p]): D(ℤ_[p] , E) →ₗ[E] D(ℤ_[p] , E) where
+noncomputable def Add_action (b : ℤ_[p]): D(ℤ_[p], E) →ₗ[E] D(ℤ_[p], E) where
   toFun μ:= ⟨⟨⟨fun (f : C(ℤ_[p],E)) => μ (f.comp ⟨fun (x : ℤ_[p]) => x + b , by exact continuous_add_right b ⟩),
   fun _ _ => by simp⟩, fun _ _ =>id (Eq.symm ((ContinuousLinearMap.map_smul_of_tower μ _  _).symm))⟩, by simpa using
   (Continuous.comp μ.2 (ContinuousMap.continuous_precomp { toFun := fun x ↦ x + b, continuous_toFun := continuous_add_right b }))⟩
@@ -48,7 +48,8 @@ noncomputable def Add_action (b : ℤ_[p]): D(ℤ_[p] , E) →ₗ[E] D(ℤ_[p] ,
 noncomputable def varphi : D(ℤ_[p],E) →ₐ[E] D(ℤ_[p], E) := (G_action p p)
 --Restriction p (PadicBasis p n i)
 variable [Nontrivial E]
-lemma measure_sum (μ : D(ℤ_[p],E)) : ∑ (c :Fin p), (Restriction p (PadicBasis p 1 ↑c) μ)  = μ :=by
+lemma measure_sum (μ : D(ℤ_[p],E)) : ∑ (c :Fin p), (Restriction p
+(PadicBasis p 1 ↑c) μ) = μ :=by
   refine ContinuousLinearMap.ext fun f => ?_
   simp[Restriction, Mul_measure_by_continuous_function, ← map_sum]
   refine DFunLike.congr rfl (ContinuousMap.ext fun x => ?_)
