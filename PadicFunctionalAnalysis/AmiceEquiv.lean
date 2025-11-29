@@ -209,7 +209,7 @@ lemma G_action_equiv (a : ℤ_[p]) :   G_action p a ∘ (PadicInt.Amice_iso_2 (p
 lemma A_action_equiv  (a : ℤ_[p]) (μ):    (AdicSeries.binomialSeries p E a) • ((PadicInt.Amice_iso_2 (p:=p) (E:=E)) μ) =
  (PadicInt.Amice_iso_2 (p:=p) (E:=E))  ((PadicInt.Add_action p (E := E) a) μ)  :=by sorry
 
- 
+
 variable [CharZero E][CompleteSpace E]
 lemma psi_exsit (f : BoundedPowerSeries E): ∃! x: Fin p → BoundedPowerSeries E ,
 f = ∑ i :Fin p , AdicSeries.binomialSeries p E i.1 • varphi p (x i) :=by

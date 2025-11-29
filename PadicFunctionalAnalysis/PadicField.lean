@@ -40,6 +40,9 @@ instance IsUltrametricDist_val : ValuativeRel K where
     exact this h2
   not_rel_one_zero := by simp
 
+
+lemma val_int_mk {k} (rk : k ∈ 𝒪[K]): k =(⟨k,rk⟩ : 𝒪[K]).1 :=by rfl
+
 lemma val_int_le_one (x : 𝒪[K]) : ‖x‖ ≤ 1 := by
   simpa [ValuativeRel.Rel] using (Valuation.rel_one_iff (valuation K)).mpr ((Valuation.mem_integer_iff _ _).mp x.2)
 
