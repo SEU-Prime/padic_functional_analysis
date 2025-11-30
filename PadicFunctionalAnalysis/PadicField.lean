@@ -18,6 +18,11 @@ open scoped WithZero
 variable (p : ℕ) [hp : Fact (Nat.Prime p)] (K : Type*)
 [NontriviallyNormedField K] [Algebra ℚ_[p] K] [NormEqRing ℚ_[p] K]
 
+lemma norm_eq (x : ℚ_[p])(y : K) : ‖x • y‖ = ‖x‖ * ‖y‖ :=by
+  simp[Algebra.smul_def]
+  refine Or.symm (Or.inr (?_))
+  exact Eq.symm (NormEqRing.Norm_equiv x)
+
 
 variable [IsUltrametricDist K]
 
@@ -132,6 +137,16 @@ theorem Algebra_map_def (x : ℤ_[p]) : (algebraMap ℤ_[p] 𝒪[K]) x = algebra
 instance : NormEqRing ℤ_[p] 𝒪[K] where
   Norm_equiv x := by
     simp only [AddSubgroupClass.coe_norm, PadicInt.norm_def ,Algebra_map_def, ← NormEqRing.Norm_equiv]
+
+lemma norm_eq_int  (x : ℤ_[p])(y : 𝒪[K]) : ‖x • y‖ = ‖x‖ * ‖y‖ :=by
+  simp only [Algebra.smul_def, norm_mul, mul_eq_mul_right_iff,
+    norm_eq_zero]
+  refine Or.symm (Or.inr (?_))
+  exact Eq.symm (NormEqRing.Norm_equiv _)
+
+instance : IsBoundedSMul ℤ_[p] 𝒪[K] where
+  dist_smul_pair' l1 l2 l3 := sorry
+  dist_pair_smul' := sorry
 
 theorem p_nonunit : (p : 𝒪[K]) ∈ nonunits 𝒪[K] := by
   have l1 : (p : ℝ)⁻¹ < 1 := inv_lt_one_of_one_lt₀ <| mod_cast hp.out.one_lt

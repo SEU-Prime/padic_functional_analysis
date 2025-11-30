@@ -146,14 +146,14 @@ lemma  Double_Riemman_Sum (μ_1 μ_2:  D(ℤ_[p], E))(f :  C(ℤ_[p], E)) (ε :�
   refine ⟨ms,fun n hn => ?_⟩
   simp only [Convolution, ContinuousLinearMap.coe_mk', LinearMap.coe_mk, AddHom.coe_mk]
   rw[Mea_decompose p n μ_2 _, ← Finset.sum_sub_distrib]
-  refine AdicSeries.IsUltrametricDist.Nonarchimedean univ_nonempty fun i si => ?_
+  refine IsUltrametricDist.Nonarchimedean univ_nonempty fun i si => ?_
   rw[show (⟨fun b => μ_1 (f.comp ⟨fun(x : ℤ_[p])=> x + b , (continuous_add_right b)⟩ ), Continuous.comp' μ_1.2 (Continuous_At _ _)⟩ :C(ℤ_[p] , E))
   =∑ i :Fin (p^n), ⟨fun b => μ_1 (Padic_cover p n i • (f.comp ⟨fun(x : ℤ_[p])=> x + b ,
   (continuous_add_right b)⟩) ), Continuous.comp' μ_1.2 (Continuous.comp' (continuous_const_smul (Padic_cover p n i (E:=E)))
   (Continuous_At _ _))⟩ by refine (ContinuousMap.ext fun t => by
   simp only [ContinuousMap.coe_mk, smul_eq_mul, ContinuousMap.coe_sum, sum_apply,
   Mea_decompose p n μ_1 ( f.comp ⟨fun(x : ℤ_[p])=> x + _ ,(continuous_add_right _)⟩)]) , smul_sum, map_sum, ← Finset.sum_sub_distrib]
-  refine AdicSeries.IsUltrametricDist.Nonarchimedean univ_nonempty fun j sj => ?_
+  refine IsUltrametricDist.Nonarchimedean univ_nonempty fun j sj => ?_
   simp only [Restriction, Mul_measure_by_continuous_function, TopologicalSpace.Clopens.coe_mk,
     smul_eq_mul, ContinuousLinearMap.coe_mk', LinearMap.coe_mk, AddHom.coe_mk, one_mul,
    ]

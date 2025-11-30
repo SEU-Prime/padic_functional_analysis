@@ -11,196 +11,24 @@ import Mathlib.RingTheory.PowerSeries.Binomial
 import PadicFunctionalAnalysis.AmiceTrans
 
 
-open Finset Function Filter Metric KaehlerDifferential
+
+open Finset IsUltrametricDist NNReal Filter PowerSeries ValuativeRel Valued.integer
+
 open scoped fwdDiff ZeroAtInfty Topology  LaurentSeries PowerSeries
 noncomputable section
 
 set_option maxHeartbeats 0
+set_option synthInstance.maxHeartbeats 0
 
 
-/-section AdicComplete
-lemma Adicseries_equiv(m:ℕ)(s :ℤ)(f g :(AdicSeries ℤ_[p]))
-   (hs:f ≡ g [SMOD  ((Ideal.span {(p:(AdicSeries ℤ_[p]))}) ^ m • ⊤ : Submodule (AdicSeries ℤ_[p]) (AdicSeries ℤ_[p]))]):
-f.coeff s - g.coeff s ∈ Ideal.span {↑p} ^ m:=by
-    simp only [SModEq.sub_mem,zero_sub, neg_mem_iff,
-     maximalIdeal_eq_span_p,Ideal.span_singleton_pow]
-    simp only [SModEq.sub_mem,zero_sub, neg_mem_iff ,
-     maximalIdeal_eq_span_p,Ideal.span_singleton_pow,Submodule.ideal_span_singleton_smul]
-      at hs
-    rw[← Submodule.singleton_set_smul,Submodule.mem_singleton_set_smul ] at hs
-    choose u se1 se2 using hs
-    rw[←(AdicSeries.coeff_sub (x:=f) (y:=g)),Ideal.mem_span_singleton']
-    rw[se2]
-    have:(p^ m:(AdicSeries ℤ_[p]))  • u =
-      (p)^m•  u:=by
-       simp only [smul_eq_mul, nsmul_eq_mul, Nat.cast_pow]
-    rw[this]
-    use u.coeff s
-    simp only [nsmul_eq_mul]
-    have: ((p^m:ℕ):(AdicSeries ℤ_[p]))=AdicSeries.single 0 ((p^m:ℕ): ℤ_[p]) :=by
-      simp only [Nat.cast_pow, AdicSeries.Algbra_map_equiv, map_pow, map_natCast]
-    rw[this,AdicSeries.coeff_single_zero_mul,Nat.cast_pow]
-    ring
+variable(p : ℕ) [hp : Fact (Nat.Prime p)] (K : Type*) [NontriviallyNormedField K] [Algebra ℚ_[p] K] [NormEqRing ℚ_[p] K]
+[IsUltrametricDist K]
 
-lemma Adicseries_equiv'(m:ℕ)(f g :(AdicSeries ℤ_[p]))
-   (res :∀ s:ℤ ,f.coeff s - g.coeff s∈ Ideal.span {↑p} ^ m):
-f ≡ g [SMOD  ((Ideal.span {(p:(AdicSeries ℤ_[p]))}) ^ m • ⊤ : Submodule (AdicSeries ℤ_[p]) (AdicSeries ℤ_[p]))]:=by
-    simp only [SModEq.sub_mem,zero_sub, neg_mem_iff,
-     maximalIdeal_eq_span_p,Ideal.span_singleton_pow]
-    simp only [SModEq.sub_mem,zero_sub, neg_mem_iff ,
-     maximalIdeal_eq_span_p,Ideal.span_singleton_pow,Submodule.ideal_span_singleton_smul]
-      at res
-    have(s:ℤ):∃ r ,  f.coeff s - g.coeff s= (p:ℤ_[p])^m • r :=by
-       have:=res s
-       rw[←Ideal.mul_top  (Ideal.span {(p:ℤ_[p]) ^ m}),← smul_eq_mul ,
-       Submodule.ideal_span_singleton_smul,← Submodule.singleton_set_smul,
-       Submodule.mem_singleton_set_smul ] at this
-       choose r er1 er2 using this
-       use r
-    choose ds1 ds2 using this
-    rw[Submodule.ideal_span_singleton_smul,← Submodule.singleton_set_smul,
-       Submodule.mem_singleton_set_smul ]
-    use (⟨ds1,?_⟩ :(AdicSeries ℤ_[p]))
-    constructor
-    · simp only [Submodule.mem_top]
-    · ext n
-      have: (p^m:(AdicSeries ℤ_[p]))=AdicSeries.single 0 ((p^m:ℕ): ℤ_[p]) :=by
-        simp only [AdicSeries.Algbra_map_equiv, map_pow, map_natCast,← Nat.cast_pow]
-      simp only [AdicSeries.coeff_sub', Pi.sub_apply, smul_eq_mul]
-      rw[this,AdicSeries.coeff_single_zero_mul,Nat.cast_pow,ds2 n,smul_eq_mul]
-      rw[NormedAddCommGroup.tendsto_atBot]
-      intro s hs
-      choose w1 hw1 using (by simpa[NormedAddCommGroup.tendsto_atBot] using f.2)
-      choose w2 hw2 using (by simpa[NormedAddCommGroup.tendsto_atBot] using g.2)
-      have d1: (s/p^m)>0 :=by
-       simp only [gt_iff_lt]
-       refine div_pos hs (pow_pos ?_ m)
-       simp only [Nat.cast_pos]
-       exact Nat.pos_of_neZero p
-      use min (w1 _ d1) (w2 _ d1)
-      intro q sp
-      simp only [sub_zero]
-      by_contra hg
-      simp only [not_lt] at hg
-      have o1:‖f.coeff q-g.coeff q‖ ≥ (s/p^m) :=by
-        simp only [ds2,smul_eq_mul, norm_mul, norm_pow, norm_p, inv_pow, ge_iff_le]
-        refine (le_inv_mul_iff₀' ( (div_pos_iff_of_pos_left hs).mp d1)).mpr (by
-         simpa[mul_div_cancel₀ s  (Ne.symm (NeZero.ne' (_)))] using hg)
-      have o2:¬ ‖f.coeff q-g.coeff q‖ ≥ (s/p^m) :=by
-       simp only [ge_iff_le, not_le,Lean.Grind.CommRing.sub_eq_add_neg]
-       refine lt_of_le_of_lt (nonarchimedean _ _) ?_
-       simp only [norm_neg, sup_lt_iff]
-       constructor
-       · refine hw1 (s/p^m) d1 q (Preorder.le_trans _ _ _ sp (Int.min_le_left _ _))
-       · refine hw2 (s/p^m) d1 q (Preorder.le_trans _ _ _ sp (Int.min_le_right _ _))
-      exact o2 o1
-
-
-
-
-
-
-lemma CauchyL (b:ℝ)(a:CauSeq ℤ_[p] norm)(hs:∃ m ,∀ n≥ m , ‖a.val n‖≤ b):‖a.lim‖≤b:=by
-   by_contra sr
-   simp at sr
-   obtain ⟨m,hm⟩:=hs
-   obtain ⟨i,sh⟩:=CauSeq.equiv_def₃ (CauSeq.equiv_lim a) (sub_pos.mpr sr)
-   have:=sh  (max m i) ( Nat.le_max_right m i) (max m i) (Nat.le_refl (max m i))
-   simp at this
-   have:¬ ‖(a.val (max m i))-a.lim‖ < ‖a.lim‖ - b :=by
-       simp
-       have: ‖a.lim‖≤ ‖(a.val (max m i))-a.lim‖+‖(a.val (max m i))‖:=by
-        rw[Eq.symm (norm_neg a.lim),Eq.symm (norm_neg (a.val (max m i)))]
-        have:-a.lim=(a.val (max m i))-a.lim +(- (a.val (max m i))) :=by ring_nf
-        rw[this]
-        exact norm_add_le (a.val (max m i) - a.lim) (-a.val (max m i))
-       exact le_add_of_le_add_left this (hm (max m i)  ( Nat.le_max_left m i))
-   (expose_names; exact this this_1)
-
-
-instance : IsAdicComplete (Ideal.span {(p:(AdicSeries ℤ_[p]))}) (AdicSeries ℤ_[p]) where
-  prec' x hx := by
-    have{m n s}(hn :m≤ n):‖(x m).coeff s - (x n).coeff s‖ ≤ ↑p ^ (-m:ℤ) :=by
-       simp only [ ←Ideal.span_singleton_pow, norm_le_pow_iff_mem_span_pow]
-       exact Adicseries_equiv (p:=p) m s _ _ (hx hn)
-    let x' (s:ℤ): CauSeq ℤ_[p] norm := ⟨fun n => (x n).coeff s, ?_⟩; swap
-    · intro ε hε
-      obtain ⟨m, hm⟩ := exists_pow_neg_lt p hε
-      refine ⟨m, fun n hn => lt_of_le_of_lt ?_ hm⟩
-      rw [← neg_sub, norm_neg]
-      simp only
-      simp only[← Ideal.span_singleton_pow, norm_le_pow_iff_mem_span_pow]
-      exact Adicseries_equiv _ _ _ _ (hx hn)
-    have l1 {n t}: ‖(x n).coeff t - (x' t).lim‖ ≤ ↑p ^ (-n:ℤ) :=by
-      have: (x n).coeff t- (x' t).lim=CauSeq.lim (CauSeq.const norm ((x n).coeff t)
-        -(x' t)) :=by
-        nth_rw  2 [← Mathlib.Tactic.RingNF.add_neg]
-        rw[← CauSeq.lim_add,CauSeq.lim_neg,CauSeq.lim_const ]
-        ring
-      rw[this]
-      refine CauchyL _ _ ?_
-      use n
-      intro n_1 s1
-      unfold x'
-      simp only [CauSeq.sub_apply, CauSeq.const_apply, ← Ideal.span_singleton_pow, norm_le_pow_iff_mem_span_pow]
-      exact Adicseries_equiv _ _ _ _ (hx s1)
-    use ⟨fun s =>  (x' s).lim,?_⟩
-    intro n
-    refine Adicseries_equiv' _ _ _ ?_
-    intro t
-    simp only[Ideal.span_singleton_pow, ← norm_le_pow_iff_mem_span_pow]
-    exact l1
-    rw[NormedAddCommGroup.tendsto_atBot]
-    intro s hs
-    simp only [sub_zero]
-    by_contra hse
-    simp only [ge_iff_le, not_exists, not_forall, Classical.not_imp, not_lt] at hse
-    choose z b qw  using hse
-    obtain ⟨m, hm⟩ := exists_pow_neg_lt p hs
-    have: s-(p:ℝ)^(-m:ℤ ) >0 :=by exact sub_pos.mpr hm
-    choose hle hle2 using (by simpa[NormedAddCommGroup.tendsto_atBot] using (x m).2)
-    have:¬ ‖(x' (z (hle _ (sub_pos.mpr hm)))).lim‖ ≥ s :=by
-     simp only [ge_iff_le, not_le]
-     have c1:=hle2 _ (sub_pos.mpr hm) (z (hle _ (sub_pos.mpr hm))) (b _)
-     have c2:=l1 (n:=m) (t:=z (hle _ (sub_pos.mpr hm)))
-     have:(x' (z (hle _ (sub_pos.mpr hm)))).lim= (x m).coeff (z (hle _ (sub_pos.mpr hm))) +
-       -((x m).coeff (z (hle _ (sub_pos.mpr hm)))-(x' (z (hle _ (sub_pos.mpr hm)))).lim)
-       :=by ring
-     rw[this]
-     refine lt_of_le_of_lt (norm_add_le _ _) ?_
-     simp only [norm_neg]
-     exact(by simpa only [zpow_neg, zpow_natCast, sub_add_cancel] using add_lt_add_of_lt_of_le c1 c2)
-    exact this (qw _)
-
-
-  haus' x sx:=by
-    ext n
-    simp only [AdicSeries.coeff_zero]
-    have (m:ℕ):=Adicseries_equiv m n _ _ (sx m)
-    simp only [AdicSeries.coeff_zero, sub_zero, Ideal.span_singleton_pow,
-      ←norm_le_pow_iff_mem_span_pow] at this
-    refine norm_eq_zero.mp ?_
-    by_contra sa
-    rcases (Or.symm (LE.le.gt_or_eq (norm_nonneg (x.coeff n)))) with l1|l2
-    exact sa l1
-    obtain ⟨m, hm⟩ := exists_pow_neg_lt p l2
-    have:¬ ↑p ^ (-m:ℤ) < ‖x.coeff n‖ :=by
-      simp only [not_lt]
-      exact this _
-    exact this hm
-
-
-
-end AdicComplete
-end PadicInt
--/
 
 namespace AdicSeries
-section hasseDeriv
-variable{p:ℕ }[hp : Fact p.Prime]{E : Type*} [NormedCommRing E] [Module ℤ_[p] E][SMulCommClass ℤ_[p] E E]
-[IsBoundedSMul ℤ_[p] E]
 
-lemma TendstoZero (f: (AdicSeries E)): Tendsto  (fun (n :ℕ) ↦ f.coeff (-(n + 1) :ℤ))  (atTop) (nhds 0):=by
+
+lemma TendstoZero (f: (AdicSeries 𝒪[K])): Tendsto  (fun (n :ℕ) ↦ f.coeff (-(n + 1) :ℤ))  (atTop) (nhds 0):=by
   rw[NormedAddCommGroup.tendsto_atTop]
   choose usi sue using (by simpa[NormedAddCommGroup.tendsto_atBot] using f.2)
   intro j sj
@@ -216,9 +44,7 @@ lemma TendstoZero (f: (AdicSeries E)): Tendsto  (fun (n :ℕ) ↦ f.coeff (-(n +
 
 
 /-- The Hasse derivative of Laurent series, as a linear map. -/
-def hasseDeriv(p:ℕ )[hp : Fact p.Prime]{E : Type*} [NormedCommRing E] [Module ℤ_[p] E][NormMulClass E]
-[IsBoundedSMul ℤ_[p] E][SMulCommClass ℤ_[p] E E][IsScalarTower ℤ ℤ_[p] E][NormOneClass E]
- (k : ℕ):  (AdicSeries E) →ₗ[E] (AdicSeries E) where
+def hasseDeriv (k : ℕ):  (AdicSeries 𝒪[K]) →ₗ[𝒪[K]] (AdicSeries 𝒪[K]) where
   toFun f := {
     coeff n := (Ring.choose (n + k) k) • f.coeff (n + k)
     Zero_AtBot' :=by
@@ -228,59 +54,31 @@ def hasseDeriv(p:ℕ )[hp : Fact p.Prime]{E : Type*} [NormedCommRing E] [Module 
       use ((sh s hs)-k)
       intro w sw
       simp only [zsmul_eq_mul, sub_zero, norm_mul]
-      have: ‖((Ring.choose (w + k) k :ℤ ) :E)‖≤ 1  :=by
-        have :((Ring.choose (w + k) k :ℤ ) :E) =((Ring.choose (w + k) k :ℤ ):ℤ_[p])•1:=by
-          rw[←zsmul_one,←zsmul_one,smul_assoc]
-          simp only [zsmul_eq_mul, mul_one, one_smul]
-        rw[this]
-        have:‖((Ring.choose (w + k) k :ℤ ):ℤ_[p])•(1:E)‖≤ ‖((Ring.choose (w + k) k :ℤ ):ℤ_[p])‖  :=by
-
-          simpa [smul_zero ,NormedAddGroup.dist_eq,sub_zero,norm_one,mul_one]
-           using (dist_smul_pair ((Ring.choose (w + k) k :ℤ ):ℤ_[p]) (1:E) 0)
-        refine le_trans'  (PadicInt.norm_le_one (p:=p) _) this
-
-      refine  (by simpa[one_mul] using (mul_lt_mul_of_le_of_lt_of_nonneg_of_pos (this)
+      have: ‖((Ring.choose (w + k) k : ℤ ) : 𝒪[K])‖≤ 1  :=by
+        sorry
+      refine (by simpa [one_mul] using (mul_lt_mul_of_le_of_lt_of_nonneg_of_pos (this)
         (hs1 s hs _ (Int.add_le_of_le_sub_right sw)) (norm_nonneg _) (Real.zero_lt_one)))
-    map_bounded' :=by
-      use ‖f‖+‖f‖
-      intro x y
-      simp only  [NormedAddGroup.dist_eq,sub_eq_add_neg]
-      refine le_trans' ?_ (norm_add_le _ _ )
-      have(x:ℤ): ‖Ring.choose (x + k) k • f.coeff (x + k)‖ ≤ ‖f‖ :=by
-        have :((Ring.choose (x + k) k :ℤ )• f.coeff (x + k)) =((Ring.choose (x + k) k :ℤ ):ℤ_[p])• f.coeff (x + k):=by
-          rw[←zsmul_one,smul_assoc]
-          simp only [zsmul_eq_mul, one_smul]
-        rw[this]
-        have:= (dist_smul_pair ((Ring.choose (x + k) k :ℤ ):ℤ_[p]) (f.coeff (x + k)) 0)
-        simp only [smul_zero, NormedAddGroup.dist_eq, sub_zero] at this
-        refine le_trans'  ?_ this
-        rw[←one_mul ‖f‖]
-        refine mul_le_mul_of_nonneg (PadicInt.norm_le_one (p:=p) _) (AdicSeries_norm_le _ _)
-         (norm_nonneg _) (nonneg_of_mem_sphere rfl)
-      simpa only [norm_neg,zsmul_eq_mul, norm_mul, AdicSeries_norm_eq, ge_iff_le]
-       using (add_le_add (this x) (this y))
 
   }
   map_add' f g := by ext n ; simp only [AdicSeries.coeff_add, smul_add, zsmul_eq_mul]
   map_smul' r f :=by
     ext n
     simp only [AdicSeries.coeff_smul, zsmul_eq_mul, RingHom.id_apply]
+    refine Subtype.ext_iff.mp ?_
     refine mul_smul_comm _ _ _
 
-variable[NormOneClass E][NormMulClass E]
-
 @[simp]
-theorem hasseDeriv_coeff (k : ℕ) (f : AdicSeries E) (n : ℤ) :
-    (hasseDeriv p k f).coeff n = Ring.choose (n + k) k • f.coeff (n + k) :=
+theorem hasseDeriv_coeff (k : ℕ) (f : AdicSeries 𝒪[K]) (n : ℤ) :
+    (hasseDeriv K k f).coeff n = Ring.choose (n + k) k • f.coeff (n + k) :=
   rfl
 
 @[simp]
-theorem hasseDeriv_zero : hasseDeriv p 0 = LinearMap.id (M := AdicSeries E) := by
+theorem hasseDeriv_zero : hasseDeriv K 0 = LinearMap.id (M := AdicSeries 𝒪[K]) := by
   ext f n
   simp
 
-theorem hasseDeriv_single_add (k : ℕ) (n : ℤ) (x : E) :
-    hasseDeriv p k (single (n + k) x) = single n ((Ring.choose (n + k) k) • x) := by
+theorem hasseDeriv_single_add (k : ℕ) (n : ℤ) (x : 𝒪[K]) :
+    hasseDeriv K k (single (n + k) x) = single n ((Ring.choose (n + k) k) • x) := by
   ext m
   dsimp only [hasseDeriv_coeff]
   by_cases h : m = n
@@ -288,36 +86,36 @@ theorem hasseDeriv_single_add (k : ℕ) (n : ℤ) (x : E) :
   · simp [h, show m + k ≠ n + k by omega]
 
 @[simp]
-theorem hasseDeriv_single (k : ℕ) (n : ℤ) (x : E) :
-    hasseDeriv p k (single n x) = single (n - k) ((Ring.choose n k) • x) := by
+theorem hasseDeriv_single (k : ℕ) (n : ℤ) (x : 𝒪[K]) :
+    hasseDeriv K k (single n x) = single (n - k) ((Ring.choose n k) • x) := by
   rw [← Int.sub_add_cancel n k, hasseDeriv_single_add, Int.sub_add_cancel n k]
 
-theorem hasseDeriv_comp_coeff (k l : ℕ) (f : AdicSeries E) (n : ℤ) :
-    (hasseDeriv p k (hasseDeriv p l f)).coeff n =
-      ((Nat.choose (k + l) k) • hasseDeriv p (k + l) f).coeff n := by
+theorem hasseDeriv_comp_coeff (k l : ℕ) (f : AdicSeries 𝒪[K]) (n : ℤ) :
+    (hasseDeriv K k (hasseDeriv K l f)).coeff n =
+      ((Nat.choose (k + l) k) • hasseDeriv K (k + l) f).coeff n := by
   rw [coeff_nsmul]
   simp only [hasseDeriv_coeff, Pi.smul_apply, Nat.cast_add]
   rw [smul_smul, mul_comm, ← Ring.choose_add_smul_choose (n + k), add_assoc, Nat.choose_symm_add,
     smul_assoc]
 
 @[simp]
-theorem hasseDeriv_comp (k l : ℕ) (f : AdicSeries E) :
-    hasseDeriv p k (hasseDeriv p l f) = (k + l).choose k • hasseDeriv p (k + l) f := by
+theorem hasseDeriv_comp (k l : ℕ) (f : AdicSeries 𝒪[K]) :
+    hasseDeriv K k (hasseDeriv K l f) = (k + l).choose k • hasseDeriv K (k + l) f := by
   ext n
+  refine Subtype.ext_iff.mp ?_
   simp [hasseDeriv_comp_coeff k l f n]
+  sorry
+
 
 /-- The derivative of a Laurent series. -/
-def derivative (p:ℕ )[hp : Fact p.Prime]{E : Type*} [NormedCommRing E] [Module ℤ_[p] E][NormMulClass E]
-[IsBoundedSMul ℤ_[p] E][SMulCommClass ℤ_[p] E E][  NormOneClass E]:
-    AdicSeries E →ₗ[E] AdicSeries E :=
-  hasseDeriv p 1
+def derivative : AdicSeries 𝒪[K] →ₗ[𝒪[K]] AdicSeries 𝒪[K] := hasseDeriv K 1
 
 @[simp]
-theorem derivative_apply (f : AdicSeries E) : derivative p f = hasseDeriv p 1 f := by
-  exact rfl
+theorem derivative_apply (f : AdicSeries 𝒪[K]) : derivative K f =
+ hasseDeriv K 1 f := rfl
 
-theorem derivative_iterate (k : ℕ) (f : AdicSeries E) :
-    (derivative p)^[k] f = k.factorial • (hasseDeriv p k f) := by
+theorem derivative_iterate (k : ℕ) (f : AdicSeries 𝒪[K]) :
+    (derivative K)^[k] f = k.factorial • (hasseDeriv K k f) := by
   ext n
   induction k generalizing f with
   | zero => simp
@@ -326,49 +124,25 @@ theorem derivative_iterate (k : ℕ) (f : AdicSeries E) :
       Nat.choose_symm_add, Nat.choose_one_right, Nat.factorial, mul_nsmul]
 
 
-
-theorem derivative_iterate_coeff (k : ℕ) (f : AdicSeries E) (n : ℤ) :
-    ((derivative p)^[k] f).coeff n = (descPochhammer ℤ k).smeval (n + k) • f.coeff (n + k) := by
+theorem derivative_iterate_coeff (k : ℕ) (f : AdicSeries 𝒪[K]) (n : ℤ) :
+    ((derivative K)^[k] f).coeff n = (descPochhammer ℤ k).smeval (n + k) • f.coeff (n + k) := by
   rw [derivative_iterate, coeff_nsmul, Pi.smul_apply, hasseDeriv_coeff,
     Ring.descPochhammer_eq_factorial_smul_choose, smul_assoc]
 
-end  hasseDeriv
 
-
-
-section derivative
-variable{p:ℕ }[hp : Fact p.Prime]{E : Type*}[NormedCommRing E][NormMulClass E][Algebra ℤ_[p] E][IsBoundedSMul ℤ_[p] E]  [NormOneClass E]
-
-
-theorem derivative_map_single_eq_one :derivative p (single 1 (1:E))=1:=by
+theorem derivative_map_single_eq_one :derivative K (single 1 1)=1:=by
   ext n
   simp only [derivative_apply, hasseDeriv_single, Nat.cast_one, sub_self, Ring.choose_one_right',
     pow_one, one_smul, single_zero_one, coeff_one]
 
 
-@[simp]
-theorem Z_less_than_one (p:ℕ )[hp : Fact p.Prime]{E : Type*}[NormedCommRing E]
-[NormMulClass E][Algebra ℤ_[p] E][IsBoundedSMul ℤ_[p] E][IsScalarTower ℤ ℤ_[p] E]
-[NormOneClass E](x:ℤ): ‖(x:E)‖≤ 1 :=by
-
-   have: (x:E)=(x:ℤ_[p])•1 :=by
-     simp only[←(zsmul_one x),IsScalarTower.smul_assoc]
-     simp only [zsmul_eq_mul, mul_one, one_smul]
-   rw[this]
-   have:=(dist_smul_pair (x:ℤ_[p]) (1:E) 0)
-   simp [smul_zero, dist_zero_right, norm_one, mul_one] at this
-   refine (this).trans ?_
-   exact PadicInt.norm_le_one ↑x
-
-
-variable[IsUltrametricDist E][CompleteSpace E][IsScalarTower ℤ ℤ_[p] E]
-
-theorem derivative_mul {f g : AdicSeries E} :
-    derivative p (f * g) = f • (derivative p g) + g • (derivative p f)  :=by
-    simp only [smul_eq_mul,mul_comm f _]
-    have l1:∀ (g : AdicSeries E), Tendsto (fun n ↦ n*( g.coeff n)) atBot (nhds 0) :=by
+variable [CompleteSpace K]
+theorem derivative_mul {f g : AdicSeries 𝒪[K]} :
+    derivative K (f * g) = f • (derivative K g) + g • (derivative K f)  :=by
+    simp only [smul_eq_mul,mul_comm f (derivative K g)]
+    have l1:∀ (g : AdicSeries 𝒪[K]), Tendsto (fun n ↦ n * ( g.coeff n)) atBot (nhds 0) :=by
      intro g
-     rw[NormedAddCommGroup.tendsto_atBot ]
+     rw[NormedAddCommGroup.tendsto_atBot]
      have:=by simpa[NormedAddCommGroup.tendsto_atBot ] using g.2
      intro e se
      choose N hn using (this e se)
@@ -378,10 +152,7 @@ theorem derivative_mul {f g : AdicSeries E} :
      rw[← one_mul e]
      refine mul_lt_mul_of_nonneg_of_pos' (?_)
       (hn m hm) ( norm_nonneg _ ) (Real.zero_lt_one)
-     have l:=(dist_smul_pair (m:ℤ_[p]) (1:E) 0)
-     simp only [smul_zero, dist_zero_right, norm_one, mul_one,←zsmul_one,smul_assoc] at l
-     rw [one_smul, zsmul_eq_mul, mul_one] at l
-     refine le_trans'  (PadicInt.norm_le_one _ ) l
+     exact PadicField.val_int_le_one K ↑m
     ext n
     simp only [derivative_apply, hasseDeriv_coeff, Nat.cast_one, Ring.choose_one_right', pow_one,
       coeff_mul, coeff_add]
@@ -470,7 +241,6 @@ theorem derivative_mul {f g : AdicSeries E} :
          intro x hx hxy
          simp at hxy
          refine Set.AddAntidiagonal.eq_of_snd_eq_snd hxy.2
-
        · intro s hs
          simp only [zsmul_eq_mul, Function.support_mul, Set.mem_inter_iff, Function.mem_support,
            ne_eq] at hs
@@ -506,100 +276,59 @@ theorem derivative_mul {f g : AdicSeries E} :
      ring
     rw[this]
     rw[← Summable.tsum_add,zsmul_eq_mul,← Summable.tsum_mul_left]
-    refine tsum_congr  ?_
-    intro b
-    have:= b.2.2.2
+    refine Subtype.ext_iff.mp (tsum_congr fun b => ?_)
     simp only[← b.2.2.2, ← zsmul_eq_mul,add_zsmul,← smul_mul_assoc]
-    ring
-    have:=AdicSeries.Summable_of_addAntidiagonal (n+1) g.2 f.2 (g.3) (f.3)
-    exact (this)
+    ring_nf
+    sorry
+    exact AdicSeries.Summable_of_addAntidiagonal _ (n+1) f.2 g.2
     simp only[zsmul_eq_mul]
-    have:=AdicSeries.Summable_of_addAntidiagonal (n+1) (l1 g) (f.2) (by
-     use ‖g‖
-     intro x  y
-     rw[NormedAddGroup.dist_eq,sub_eq_add_neg]
-     refine le_trans' ?_ (IsUltrametricDist.norm_add_le_max _ _ )
-     simp only [norm_mul, norm_neg, AdicSeries_norm_eq, sup_le_iff]
-     constructor
-     · rw[← one_mul ‖g.norm_mk‖]
-       refine mul_le_mul_of_nonneg (Z_less_than_one p x) (by simpa using (AdicSeries_norm_le (E:=E) _ _))
-        (norm_nonneg _) (norm_nonneg _)
-     · rw[← one_mul ‖g.norm_mk‖]
-       refine mul_le_mul_of_nonneg (Z_less_than_one p y) (by simpa using (AdicSeries_norm_le (E:=E) _ _))
-        (norm_nonneg _) (norm_nonneg _)) (f.3)
-    exact this
-    simp only [Set.top_eq_univ, zsmul_eq_mul]
-    have(a b c :E) : a *b* c= b* (a* c) :=by ring
-    simp only[this]
-    have:=AdicSeries.Summable_of_addAntidiagonal (n+1) g.2 (l1 f) (g.3) (by
-     use ‖f‖
-     intro x  y
-     rw[NormedAddGroup.dist_eq,sub_eq_add_neg]
-     refine le_trans' ?_ (IsUltrametricDist.norm_add_le_max _ _ )
-     simp only [norm_mul, norm_neg, AdicSeries_norm_eq, sup_le_iff]
-     constructor
-     · rw[← one_mul ‖f.norm_mk‖]
-       refine mul_le_mul_of_nonneg (Z_less_than_one p x) (by simpa using (AdicSeries_norm_le (E:=E) _ _))
-        (norm_nonneg _) (norm_nonneg _)
-     · rw[← one_mul ‖f.norm_mk‖]
-       refine mul_le_mul_of_nonneg (Z_less_than_one p y) (by simpa using (AdicSeries_norm_le (E:=E) _ _))
-        (norm_nonneg _) (norm_nonneg _))
-    exact this
+    sorry
+    sorry
 
 
-
-
-noncomputable def derivative' (p)[hp : Fact p.Prime]{E : Type*}[NormedCommRing E][IsUltrametricDist E]
-[CompleteSpace E][NormMulClass E][Algebra ℤ_[p] E][IsBoundedSMul ℤ_[p] E][NormOneClass E]
- : Derivation E (AdicSeries E) (AdicSeries E) where
-   toFun :=derivative p
+noncomputable def derivative' : Derivation 𝒪[K] (AdicSeries 𝒪[K]) (AdicSeries 𝒪[K]) where
+   toFun :=derivative K
    map_add' _ _ :=by simp only [derivative_apply, map_add]
    map_smul' x y :=by simp only [map_smul, derivative_apply, RingHom.id_apply]
    map_one_eq_zero' :=by
-     ext n
-     simp only [LinearMap.coe_mk, AddHom.coe_mk, derivative_apply, hasseDeriv_coeff, Nat.cast_one,
+    ext n
+    simp only [LinearMap.coe_mk, AddHom.coe_mk, derivative_apply, hasseDeriv_coeff, Nat.cast_one,
        Ring.choose_one_right', pow_one, coeff_one, smul_ite, zsmul_eq_mul, Int.cast_add,
-       Int.cast_one, mul_one, smul_zero, coeff_zero, ite_eq_right_iff]
-     intro s
-     have: n=-1 :=by exact (Int.add_left_inj 1).mp s
-     rw[this]
-     simp only [Int.reduceNeg, Int.cast_neg, Int.cast_one, neg_add_cancel]
+       Int.cast_one, mul_one, smul_zero, coeff_zero]
+    refine Subtype.ext_iff.mp ?_
+    simp only [ite_eq_right_iff]
+    sorry
    leibniz' _ _:=by
      simp only [LinearMap.coe_mk, AddHom.coe_mk,derivative_mul]
 
+theorem derivative_map_one_eq_zero':derivative' K 1 = 0 :=by
+exact Derivation.map_one_eq_zero (derivative' K)
 
-omit[IsScalarTower ℤ ℤ_[p] E]
-
-theorem derivative_map_one_eq_zero':derivative' p (1:(AdicSeries E))=0 :=by
-exact Derivation.map_one_eq_zero (derivative' p)
-
-theorem derivative_map_single_eq_one' :derivative' p (single 1 (1:E))=1:=by
+theorem derivative_map_single_eq_one' :derivative' K (single 1 1)=1:=by
   unfold derivative'
   simp only [Derivation.mk_coe, LinearMap.coe_mk, AddHom.coe_mk, derivative_apply,
-    hasseDeriv_single, Nat.cast_one, sub_self, Ring.choose_one_right', pow_one, one_smul,
-    Algbra_map_equiv, map_one]
+  hasseDeriv_single, Nat.cast_one, sub_self, Ring.choose_one_right', pow_one, one_smul,
+  ]
+  rfl
+
+theorem derivative_unfold {f : AdicSeries 𝒪[K]}:derivative' K f
+= derivative K f := rfl
 
 
-
-
-
-
-theorem derivative_unfold {f :(AdicSeries E)}:derivative' p f=derivative p f :=rfl
-
-
-theorem KaehlerDifferential_AS_D_apply {P : (AdicSeries E)} :
-(D E _ P) =(derivative' p P) • (D E _ (single 1 1)) :=by
+-- i dont know how to solve it T T
+theorem KaehlerDifferential_AS_D_apply {P : AdicSeries 𝒪[K]} :
+(KaehlerDifferential.D 𝒪[K] _ P) =(derivative' _ P) • (KaehlerDifferential.D
+ _ _ (single 1 (1 : 𝒪[K]))) :=by
   sorry
 
 
-noncomputable def KaehlerDifferential_equiv :  Ω[(AdicSeries E) ⁄E]
-≃ₗ[(AdicSeries E)] (AdicSeries E)  where
-   __ := (derivative' p).liftKaehlerDifferential
-   invFun :=(Algebra.lsmul E E _).toLinearMap.flip (D E (AdicSeries E) (single 1 1))
+noncomputable def KaehlerDifferential_equiv :  Ω[(AdicSeries 𝒪[K]) ⁄𝒪[K]]
+≃ₗ[(AdicSeries 𝒪[K])] (AdicSeries 𝒪[K])  where
+   __ := (derivative' K).liftKaehlerDifferential
+   invFun :=(Algebra.lsmul 𝒪[K] 𝒪[K] _).toLinearMap.flip
+     (KaehlerDifferential.D 𝒪[K] (AdicSeries 𝒪[K]) (single 1 (1 : 𝒪[K])))
    left_inv :=by
     intro x
-    obtain ⟨x, rfl⟩ := linearCombination_surjective _ _ x
-
     sorry
    right_inv :=by
     intro x
@@ -609,67 +338,27 @@ noncomputable def KaehlerDifferential_equiv :  Ω[(AdicSeries E) ⁄E]
     rw[derivative_unfold,derivative_map_single_eq_one]
     simp only [mul_one]
 
-
-noncomputable def Residue (p : ℕ) [hp : Fact (Nat.Prime p)] {E : Type u_1} [NormedCommRing E] [NormMulClass E]
-  [Algebra ℤ_[p] E] [IsBoundedSMul ℤ_[p] E] [NormOneClass E] [IsUltrametricDist E] [CompleteSpace E]:
-Ω[(AdicSeries E) ⁄E] →ₗ[E] E where
-  toFun a :=(KaehlerDifferential_equiv (p:=p) a).coeff (-1)
+noncomputable def Residue : Ω[(AdicSeries 𝒪[K]) ⁄ 𝒪[K]] →ₗ[𝒪[K]] 𝒪[K] where
+  toFun a :=(KaehlerDifferential_equiv K a).coeff (-1)
   map_add' a b:=by
    simp only [map_add, Int.reduceNeg, coeff_add]
-
   map_smul' r a:=by
     unfold KaehlerDifferential_equiv
     simp only [LinearEquiv.coe_mk, LinearMap.map_smul_of_tower, Int.reduceNeg, coeff_smul,
       smul_eq_mul, RingHom.id_apply]
 
-
-lemma equiv_to_derivative :
- (KaehlerDifferential_equiv (p:=p) ).compDer (D E (AdicSeries E)) = derivative' p :=by
+lemma equiv_to_derivative : (KaehlerDifferential_equiv K).compDer
+(KaehlerDifferential.D _ (AdicSeries _)) = derivative' K :=by
   unfold   KaehlerDifferential_equiv
   simp
   exact Derivation.liftKaehlerDifferential_comp _
 
+noncomputable def DerBasis := (PowerSeries.binomialSeries 𝒪[K] (-1 : ℤ)) •
+(KaehlerDifferential.D 𝒪[K] (AdicSeries 𝒪[K]) (single 1 1))
 
-
-
-
-
-noncomputable def binomialSeries(p:ℕ)[hp: Fact p.Prime](E : Type u_1)
- [NormedCommRing E] [NormOneClass E] [IsUltrametricDist E]
-[Algebra ℤ_[p] E][IsBoundedSMul ℤ_[p] E] (r:ℤ_[p]): PowerSeries.BoundedPowerSeries E where
-  val :=PowerSeries.binomialSeries E (r)
-  property :=by
-    use 1
-    intro x y
-    simp only [PowerSeries.binomialSeries_coeff]
-    rw[NormedAddGroup.dist_eq,sub_eq_add_neg]
-    refine le_trans' ?_ (IsUltrametricDist.norm_add_le_max _ _ )
-    simp only [norm_neg, sup_le_iff]
-    constructor
-    refine le_trans' (PadicInt.norm_le_one _) (by simpa [smul_zero, dist_zero_right, norm_one, mul_one] using
-      (dist_smul_pair (Ring.choose r x:ℤ_[p]) (1:E) 0))
-    refine le_trans' (PadicInt.norm_le_one _) (by simpa [smul_zero, dist_zero_right, norm_one, mul_one] using
-      (dist_smul_pair (Ring.choose r y:ℤ_[p]) (1:E) 0))
-
-
-omit [CompleteSpace E]
-lemma binomialSeries_mul (x y:ℤ_[p]):binomialSeries p E x *binomialSeries p E y =
-binomialSeries p E (x+y) :=by
-  unfold binomialSeries
-  simp only [PowerSeries.binomialSeries_add]
-  rfl
-
-
-noncomputable def DerBasis (p : ℕ)[hp : Fact (Nat.Prime p)] (E : Type u_1) [NormedCommRing E] [NormMulClass E]
-  [Algebra ℤ_[p] E] [IsBoundedSMul ℤ_[p] E] [NormOneClass E] [IsUltrametricDist E] [CompleteSpace E]:=((binomialSeries p E (-1)):(AdicSeries E) )•
-(D E (AdicSeries E) (single 1 1))
-
-
-variable [CompleteSpace E]
-
-
-theorem Differential_trans (x:ℤ_[p])(f:(AdicSeries E)): (derivative' p).liftKaehlerDifferential
-  ( ((binomialSeries p E x):(AdicSeries E) )• f • ((binomialSeries p E (-1)):(AdicSeries E) )•
+theorem Differential_trans (x : ℤ_[p]) (f : AdicSeries 𝒪[K]) :
+ (derivative' K).liftKaehlerDifferential
+  ((PowerSeries.binomialSeries 𝒪[K] x):AdicSeries 𝒪[K])• f • ((binomialSeries p E (-1)):(AdicSeries E) )•
    (D E (AdicSeries E) (single 1 1))) = ((binomialSeries p E (x-1)):(AdicSeries E) )* f  :=by
       simp only [map_smul]
       have (a b c d:(AdicSeries E)):a•b• c•d =((a*c)*b)•d:=by

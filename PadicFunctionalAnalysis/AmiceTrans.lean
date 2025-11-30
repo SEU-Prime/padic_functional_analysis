@@ -7,7 +7,7 @@ import Mathlib.Topology.Algebra.InfiniteSum.Module
 import Mathlib.NumberTheory.Padics.MahlerBasis
 import Mathlib.RingTheory.PowerSeries.Basic
 import PadicFunctionalAnalysis.PadicMeasure
-import PadicFunctionalAnalysis.BoundedSeries
+import PadicFunctionalAnalysis.PadicField
 import Mathlib.Topology.Algebra.Module.WeakDual
 import Mathlib.Topology.Algebra.Nonarchimedean.AdicTopology
 
@@ -23,8 +23,9 @@ import Mathlib.Topology.Algebra.Nonarchimedean.AdicTopology
 Bojanic
 -/
 
-open Finset IsUltrametricDist NNReal Filter PowerSeries
+set_option maxHeartbeats 0
 
+open Finset IsUltrametricDist NNReal Filter PowerSeries ValuativeRel Valued.integer
 open scoped fwdDiff ZeroAtInfty Topology
 
 variable {p : ℕ} [hp : Fact p.Prime]{ E :Type*}
@@ -32,8 +33,9 @@ variable {p : ℕ} [hp : Fact p.Prime]{ E :Type*}
 
 namespace PadicInt
 
+section Amice1
 lemma fwdDiff_sub (x:ℤ_[p]) (n:ℕ):
- ∀ a b : ℤ_[p] → E , Δ_[1]^[n] (a - b) x = Δ_[1]^[n] a x- Δ_[1]^[n] b x := by
+ ∀ a b : ℤ_[p] → E , Δ_[1] ^[n] (a - b) x = Δ_[1] ^[n] a x- Δ_[1] ^[n] b x := by
   sorry
   /-Induction' n with i si
   · simp
@@ -50,8 +52,7 @@ if n_1 = b then 1 else 0 :=by
   have:((mahlerEquiv (p:=p) E)).symm qo = (mahler (p:=p) b • 1) :=by
     simp only [LinearIsometryEquiv.symm, mahlerEquiv, mahlerSeries, mahlerTerm,
     LinearIsometryEquiv.coe_mk, LinearEquiv.coe_symm_mk, show  ∑' (n : ℕ), mahler (p:=p) n • (ContinuousMap.const (α := ℤ_[p]) (qo n)) =
-    ∑ (n ∈ {b}), mahler (p:=p) n • (ContinuousMap.const (α := ℤ_[p]) (qo n)) by refine tsum_eq_sum (fun n so => (by simpa [qo,ContinuousMap.const] using
-    (ContinuousMap.ext fun s => by simp_all)))]
+    ∑ (n ∈ {b}), mahler (p:=p) n • (ContinuousMap.const (α := ℤ_[p]) (qo n)) by refine tsum_eq_sum (fun n so => (by sorry))]
     simp only [ContinuousMap.const, ZeroAtInftyContinuousMap.coe_mk, sum_singleton, ↓reduceIte, qo]
     rfl
   simp[← this,LinearIsometryEquiv.apply_symm_apply]
@@ -69,7 +70,7 @@ lemma mahler_sum (s:C(ℤ_[p],E))(f: D(ℤ_[p],E))
 variable [NormMulClass E]
 
 lemma Inv_Summable (b: (BoundedContinuousFunction ℕ E))(f : C(ℤ_[p], E)):HasSum
-  (fun n => (b n)*(Δ_[1]^[n] (⇑f) 0)) (∑' (n : ℕ ) , (b n)*(Δ_[1]^[n] (⇑f) 0)):=by
+  (fun n => (b n)*(Δ_[1] ^[n] (⇑f) 0)) (∑' (n : ℕ ) , (b n)*(Δ_[1] ^[n] (⇑f) 0)):=by
   refine (NonarchimedeanAddGroup.summable_of_tendsto_cofinite_zero ?_).hasSum
   rw [Nat.cofinite_eq_atTop,Metric.tendsto_atTop]
   refine fun q qe => ?_
@@ -81,7 +82,7 @@ lemma Inv_Summable (b: (BoundedContinuousFunction ℕ E))(f : C(ℤ_[p], E)):Has
   refine ⟨N,fun s hs => ?_⟩
   rw[← (mul_div_cancel₀ (b:=‖b‖) q (Ne.symm (ne_of_lt l2)))]
   simpa using mul_lt_mul_of_nonneg_of_pos' ( BoundedContinuousFunction.norm_coe_le_norm b s) (sN s hs)
-   (norm_nonneg (Δ_[1]^[s] (⇑f) 0)) (l2)
+   (norm_nonneg (Δ_[1] ^[s] (⇑f) 0)) (l2)
 
 noncomputable def Amice_Inv (b: (BoundedContinuousFunction ℕ E)) : D(ℤ_[p],E) where
   toFun f:=∑'(n:ℕ ),(b n)*(Δ_[1] ^[n] (⇑f) 0)
@@ -118,11 +119,11 @@ lemma sse: ∑ x ∈ range b, (-(1)) ^ (b - x) * ((b.choose x):ℤ_[p]) * (Ring.
   using (Or.intro_right _ (Nat.choose_eq_zero_iff.mpr (List.mem_range.mp hx))))
 
 lemma Sum_Equiv (l:(BoundedContinuousFunction ℕ E))(s: ℕ) :∑' (n_2 : ℕ),
-l n_2 * Δ_[1]^[n_2] (((mahler s (p:=p)) • 1 :C(ℤ_[p], E))) 0 = l s := by
-  simp only[show ∑' (n_2 : ℕ), l n_2 * Δ_[1]^[n_2] (((mahler s (p:=p)) • 1 :C(ℤ_[p], E))) 0 =
-  ∑ (n_2 ∈ {s}), l n_2 * Δ_[1]^[n_2] (((mahler s (p:=p)) • 1 :C(ℤ_[p], E))) 0 by refine tsum_eq_sum fun b hs => (by simpa[ContinuousMap.coe_smul', ContinuousMap.coe_one, mul_eq_zero]
+l n_2 * Δ_[1] ^[n_2] (((mahler s (p:=p)) • 1 :C(ℤ_[p], E))) 0 = l s := by
+  simp only[show ∑' (n_2 : ℕ), l n_2 * Δ_[1] ^[n_2] (((mahler s (p:=p)) • 1 :C(ℤ_[p], E))) 0 =
+  ∑ (n_2 ∈ {s}), l n_2 * Δ_[1] ^[n_2] (((mahler s (p:=p)) • 1 :C(ℤ_[p], E))) 0 by refine tsum_eq_sum fun b hs => (by simpa[ContinuousMap.coe_smul', ContinuousMap.coe_one, mul_eq_zero]
   using (Or.inr (by simpa [mahlerEquiv,show ¬ b = s by simpa using hs] using (mahler_vector (p:=p) (E:=E)  s b)))), sum_singleton,
-  show Δ_[1]^[s] (((mahler s (p:=p)) • 1 :C(ℤ_[p], E))) 0 = 1 by simpa [mahlerEquiv] using (mahler_vector (p:=p) (E:=E) s s),
+  show Δ_[1] ^[s] (((mahler s (p:=p)) • 1 :C(ℤ_[p], E))) 0 = 1 by simpa [mahlerEquiv] using (mahler_vector (p:=p) (E:=E) s s),
   mul_one]
 
 variable [NormOneClass E][CharZero E]
@@ -134,10 +135,10 @@ lemma Measure_Bounded (a:D(ℤ_[p],E)) : ∃ C , (∀ f : C(ℤ_[p],E), ‖f‖ 
    ((Continuous.tendsto' a.2 0 0 (ContinuousLinearMap.map_zero a))) 1 (Real.zero_lt_one)))
   obtain ⟨k, hk⟩ :=  @exists_pow_neg_lt p _ (h/2) (mod_cast ( half_pos sh1))
   refine ⟨‖(p:E)‖^(-k:ℤ), fun f hf => ?_ ⟩
+  have : ‖(p:E)^k‖ ≤ (p:ℝ)^(-k:ℤ) := by sorry
   specialize sh2  (p^k•f)  (lt_of_le_of_lt ((ContinuousMap.norm_le_of_nonempty _).mpr fun s => (by
   simpa [nsmul_eq_mul, Nat.cast_pow, sub_zero, ContinuousMap.mul_apply, ContinuousMap.pow_apply,
-    ContinuousMap.natCast_apply, norm_mul] using (le_of_lt (lt_of_le_of_lt (by simpa using (mul_le_mul_of_nonneg (show ‖(p:E)^k‖ ≤ (p:ℝ)^(-k:ℤ) by simpa
-  using (Z_Norm_le_padic p (E:=E) ((p)^k))) ((le_trans (ContinuousMap.norm_coe_le_norm f s) hf))
+    ContinuousMap.natCast_apply, norm_mul] using (le_of_lt (lt_of_le_of_lt (by simpa using (mul_le_mul_of_nonneg this ((le_trans (ContinuousMap.norm_coe_le_norm f s) hf))
   (norm_nonneg _) (le_of_lt Real.zero_lt_one))) hk)))) (div_two_lt_of_pos sh1))
   rw[show ‖a f‖ =‖(p:E)‖^(-k:ℤ) *(‖(p:E)‖^(k)*‖(a f)‖) by rw[zpow_neg, zpow_natCast,←mul_assoc,IsUnit.inv_mul_cancel (IsUnit.pow k (Ne.isUnit (norm_ne_zero_iff.mpr
   (Nat.cast_ne_zero.mpr (Ne.symm (NeZero.ne' p)))))),one_mul]]
@@ -169,7 +170,7 @@ noncomputable def Amice_iso : D(ℤ_[p],E) ≃ₗ[ℤ_[p]]
   right_inv l:=BoundedContinuousFunction.ext
     fun s => (by simpa using Sum_Equiv _ _ )
 
-lemma Amice_Mul (μ_1 μ_2 : D(ℤ_[p],E)):PowerSeries.mk (Amice_iso μ_1) *
+lemma Amice_Mul (μ_1 μ_2 : D(ℤ_[p],E)):  PowerSeries.mk (Amice_iso μ_1) *
 PowerSeries.mk (Amice_iso μ_2) = PowerSeries.mk (Amice_iso (Convolution p μ_1 μ_2)) :=by
   refine PowerSeries.ext fun n => ?_
   simp only[coeff_mul,Amice_iso,Convolution,LinearEquiv.coe_mk, coeff_mk, ContinuousLinearMap.coe_mk', LinearMap.coe_mk,
@@ -182,56 +183,35 @@ PowerSeries.mk (Amice_iso μ_2) = PowerSeries.mk (Amice_iso (Convolution p μ_1 
   refine DFunLike.congr rfl (ContinuousMap.ext fun t => (by simpa [mahler, Ring.add_choose_eq n (Commute.all t s), mul_comm,smul_smul]
   using (Eq.symm sum_smul)))
 
-variable [ContinuousConstSMul ℤ_[p] E][Nontrivial E]
-
-lemma Amice_commutes' (a :ℤ_[p]) : PowerSeries.mk (Amice_iso (p:=p)
-((algebraMap ℤ_[p]  D(ℤ_[p],E)) a))=(algebraMap ℤ_[p] (PowerSeries.BoundedPowerSeries E)) a :=by
-  refine PowerSeries.ext fun n => ?_
-  simp only[show (algebraMap ℤ_[p] ((PowerSeries.BoundedPowerSeries E)) a).1 =(C ((algebraMap _ _ a))) by rfl,
-  show ((algebraMap ℤ_[p]  D(ℤ_[p],E)) a) = a• (Measure_One (p:=p)) by rfl ,
-  Amice_iso, Measure_One, map_smul, LinearEquiv.coe_mk, ContinuousLinearMap.coe_mk', LinearMap.coe_mk,
-  AddHom.coe_mk,ContinuousMap.coe_smul', ContinuousMap.coe_one, Pi.smul_apply', Pi.one_apply,
-    BoundedContinuousFunction.coe_smul, coeff_mk, show ∀ (f : BoundedContinuousFunction ℕ E ) ,∀ n : ℕ ,
-    f n = f.1.1 n by exact fun f n ↦ rfl]
-  rcases (Or.symm (ne_or_eq n 0)) with l1|l2
-  · simp only [mahler, l1, Ring.choose_zero_right', pow_zero, ContinuousMap.coe_mk, one_smul,
-    Algebra.algebraMap_eq_smul_one a, coeff_zero_C]
-  simp only [mahler, ContinuousMap.coe_mk, Ring.choose_zero_pos ℤ_[p] (Nat.zero_lt_of_ne_zero l2),
-    zero_smul, smul_zero, coeff, MvPowerSeries.coeff, LinearMap.proj, Finsupp.single, l2, Pi.single,
-    ↓reduceIte, C, MvPowerSeries.C, MvPowerSeries.monomial, LinearMap.single, AddHom.toFun_eq_coe,
-    RingHom.coe_mk, MonoidHom.coe_mk, OneHom.coe_mk, LinearMap.coe_mk, AddHom.coe_mk, Function.eval]
-  rfl
+end Amice1
 
 
+section Amice2
 
-noncomputable def Amice_iso_2: D(ℤ_[p],E)
- ≃ₐ[ℤ_[p]] PowerSeries.BoundedPowerSeries E where
-  toFun a :={
-    val := PowerSeries.mk (Amice_iso a)
-    property := by
-      rcases (Amice_iso a).2 with ⟨C,hs⟩
-      refine ⟨C,by simpa [coeff_mk] using hs⟩
-  }
+variable(p : ℕ) [hp : Fact (Nat.Prime p)] (K : Type u_1) [NontriviallyNormedField K] [Algebra ℚ_[p] K] [NormEqRing ℚ_[p] K]
+[IsUltrametricDist K] [CharZero K] [CompleteSpace K]
+
+noncomputable def Amice_Transform : D(ℤ_[p], 𝒪[K])
+ ≃ₐ[ℤ_[p]] 𝒪[K]⟦X⟧ where
+  toFun a :=PowerSeries.mk (Amice_iso a)
   invFun a := Amice_iso.symm (⟨⟨fun n => coeff n a , continuous_of_discreteTopology⟩,
-    by rcases a.2 with ⟨C,hs⟩ ; refine ⟨C,by simpa using hs⟩⟩)
+    ⟨1, fun x y => sorry⟩⟩)
   left_inv _:= by refine ContinuousLinearMap.ext fun s => (by simpa only [coeff_mk] using
     (DFunLike.congr ((LinearEquiv.symm_apply_eq Amice_iso).mpr rfl) rfl))
-  right_inv _ := Subtype.eq (PowerSeries.ext fun n => (by simp ; rfl))
+  right_inv _ := (PowerSeries.ext fun n => (by simp))
   map_mul' _ _ := by simpa [Measure_mul, MulMemClass.mk_mul_mk,
   Subtype.mk.injEq] using (Eq.symm (Amice_Mul _ _))
   map_add' _ _ := by simp ; rfl
-  commutes' _ := Subtype.eq (by simp only[Amice_commutes'])
+  commutes' _ :=  sorry
 
-section WeakTopo
+/-instance p_T_Topo : TopologicalSpace (𝒪[K]⟦X⟧) := Ideal.adicTopology
+ (Ideal.span {(p : 𝒪[K]⟦X⟧) , X})
 
-noncomputable instance :TopologicalSpace (ℤ_[p]⟦X⟧) :=Ideal.adicTopology (Ideal.span {(p:ℤ_[p]⟦X⟧) ,X})
-
-lemma continuous_toFun :  Continuous fun ( a: WeakDual ℤ_[p] (C(ℤ_[p],ℤ_[p])))
-↦ PowerSeries.mk (Amice_iso a) :=by
+lemma continuous_toFun :  Continuous fun (a : WeakDual 𝒪[K] (C(ℤ_[p],𝒪[K])))
+↦ Amice_Transform p K a :=by
   sorry
 
-noncomputable def Amice_iso_3: ( WeakDual ℤ_[p] (C(ℤ_[p],ℤ_[p])))
- ≃ₜ  ℤ_[p]⟦X⟧ where
+noncomputable def Amice_iso_3: ( WeakDual 𝒪[K] (C(ℤ_[p], 𝒪[K])))  ≃ₜ 𝒪[K]⟦X⟧ where
    toFun a :=Amice_iso_2 a
    invFun a :=Amice_iso_2.symm ⟨a, ⟨1,fun x y => norm_le_one (p:=p) (((coeff x) a)- ((coeff y) a))⟩⟩
    left_inv r :=by
@@ -240,7 +220,7 @@ noncomputable def Amice_iso_3: ( WeakDual ℤ_[p] (C(ℤ_[p],ℤ_[p])))
    continuous_toFun :=by
     sorry
    continuous_invFun := sorry
-
-end WeakTopo
+-/
+end Amice2
 
 end PadicInt

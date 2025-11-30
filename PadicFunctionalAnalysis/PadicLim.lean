@@ -2,7 +2,7 @@ import Mathlib.NumberTheory.Padics.MahlerBasis
 import Mathlib.Analysis.Normed.Ring.Units
 import Mathlib.Analysis.Normed.Group.Ultra
 import Mathlib.NumberTheory.Padics.RingHoms
-import PadicFunctionalAnalysis.AdicSeries
+import PadicFunctionalAnalysis.Lemmas2
 
 
 open Filter Finset
@@ -109,7 +109,7 @@ Tendsto (fun n : ℕ ↦ ∑ (i: Fin (p^n)) ,f i * (Restriction p (PadicBasis p 
   obtain ⟨ms, hm⟩ := exists_pow_neg_lt p se
   refine ⟨ms, fun n smm => ?_⟩
   rw[Mea_decompose p n,Sum_equiv,Eq.symm (Finset.sum_range fun i ↦ μ (f ↑i • Padic_cover p n i - Padic_cover p n i • f))]
-  refine AdicSeries.IsUltrametricDist.Nonarchimedean (Aesop.range_nonempty (Ne.symm (NeZero.ne' (p ^ n)))) fun m fm => ?_
+  refine IsUltrametricDist.Nonarchimedean (Aesop.range_nonempty (Ne.symm (NeZero.ne' (p ^ n)))) fun m fm => ?_
   simp only [sub_zero, AddHom.toFun_eq_coe, LinearMap.coe_toAddHom, ContinuousLinearMap.coe_coe] at use
   refine use _ ((ContinuousMap.norm_lt_iff _ sh).mpr fun x => ?_)
   simp only [smul_eq_mul, ContinuousMap.sub_apply, ContinuousMap.coe_smul, ContinuousMap.coe_mk,
