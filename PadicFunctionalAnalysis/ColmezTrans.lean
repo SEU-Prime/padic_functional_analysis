@@ -353,53 +353,26 @@ lemma equiv_to_derivative : (KaehlerDifferential_equiv K).compDer
   simp
   exact Derivation.liftKaehlerDifferential_comp _
 
-noncomputable def DerBasis := (PowerSeries.binomialSeries 𝒪[K] (-1 : ℤ)) •
+noncomputable abbrev DerBasis := (PowerSeries.binomialSeries 𝒪[K] (-1 : ℤ)) •
 (KaehlerDifferential.D 𝒪[K] (AdicSeries 𝒪[K]) (single 1 1))
 
 theorem Differential_trans (x : ℤ_[p]) (f : AdicSeries 𝒪[K]) :
- (derivative' K).liftKaehlerDifferential
-  ((PowerSeries.binomialSeries 𝒪[K] x):AdicSeries 𝒪[K])• f • ((binomialSeries p E (-1)):(AdicSeries E) )•
-   (D E (AdicSeries E) (single 1 1))) = ((binomialSeries p E (x-1)):(AdicSeries E) )* f  :=by
-      simp only [map_smul]
-      have (a b c d:(AdicSeries E)):a•b• c•d =((a*c)*b)•d:=by
-         simp only [smul_eq_mul]
-         ring
-      rw[this]
-      simp only [Derivation.liftKaehlerDifferential_comp_D, smul_eq_mul,← BoundedSeriesEmbadding_mul,
-       binomialSeries_mul,derivative_map_single_eq_one',mul_one]
-      ring_nf
+ (derivative' K).liftKaehlerDifferential ((PowerSeries.binomialSeries 𝒪[K] x) •
+ f • (DerBasis K)) = (PowerSeries.binomialSeries 𝒪[K] x) • f  := by
+  simp only [LinearMap.map_smul_of_tower, map_smul, Int.reduceNeg,
+    Derivation.liftKaehlerDifferential_comp_D, smul_eq_mul, Algebra.mul_smul_comm]
+  sorry
 
-omit [NormMulClass E] [NormOneClass E] [IsUltrametricDist E] [CompleteSpace E]
-theorem  hassum_smul {f:ℕ→ E}(hf:
-Tendsto  f (atTop) (nhds 0))(a:ℤ_[p]) : Tendsto  (fun n=> a• (f n))  (atTop) (nhds 0):=by
-  rw[NormedAddCommGroup.tendsto_atTop] at hf  ⊢
-  rcases ( Or.symm (LE.le.lt_or_eq' (norm_nonneg a))) with j1|j2
-  simp only[norm_eq_zero.mp j1,zero_smul, sub_self, norm_zero]
-  intro s js
-  use 0
-  intro b vgd
-  use js
-  intro s js
-  choose  l1 l2  using ( hf ((s/2)/‖a‖) (div_pos (half_pos js) j2))
-  use l1
-  intro n sn
-  refine lt_of_le_of_lt (le_trans (by simpa[smul_zero, dist_zero_right]  using (dist_smul_pair a (f n) 0)
-) ?_ ) ( div_two_lt_of_pos js)
-  rw[Eq.symm (mul_div_cancel₀ (s/2) (Ne.symm (ne_of_lt j2)) )]
-  have(a b:ℝ)(ja:a<b):a≤ b:=by exact le_of_lt ja
-  refine mul_le_mul_of_nonneg (Preorder.le_refl ‖a‖) (le_of_lt (by simpa using (l2 n sn))) (norm_nonneg _)
-   (div_nonneg (div_nonneg (this 0 s js) zero_le_two) (this 0 ‖a‖ j2))
-
-
-variable [NormMulClass E] [NormOneClass E] [IsUltrametricDist E] [CompleteSpace E]
-theorem Continuous_of_Residue (f:(AdicSeries E))
-:(fun (x:ℤ_[p]) ↦ Residue  p ( ((binomialSeries p E x):(AdicSeries E) )•f • (DerBasis p E)))
-=((PadicInt.mahlerEquiv (p:=p) E).symm (⟨⟨(fun n:ℕ ↦  f.coeff (-(n+1):ℤ ) ),continuous_of_discreteTopology⟩,
-cocompact_eq_atTop (α := ℕ) ▸ TendstoZero _  ⟩)).comp ⟨(fun x:ℤ_[p]=> x-1),continuous_sub_right 1⟩  :=by
-  ext x
+theorem Continuous_of_Residue (f : AdicSeries 𝒪[K])
+:(fun (x:ℤ_[p]) ↦ Residue K ( (PowerSeries.binomialSeries 𝒪[K] x) • f • (DerBasis K)))
+=((PadicInt.mahlerEquiv (p:=p) 𝒪[K]).symm (⟨⟨(fun n : ℕ ↦  f.coeff (- (n + 1) : ℤ ) ), continuous_of_discreteTopology⟩,
+cocompact_eq_atTop (α := ℕ) ▸ TendstoZero _ _  ⟩)).comp ⟨(fun x :ℤ_[p] => x-1),continuous_sub_right 1⟩  :=by
+  sorry
+/-  ext x
   unfold PadicInt.mahlerEquiv PadicInt.mahlerSeries  Residue KaehlerDifferential_equiv DerBasis
   simp only [LinearEquiv.coe_mk, LinearMap.coe_mk, AddHom.coe_mk]
   rw[Differential_trans _ _]
+  refine Subtype.ext_iff.mp ?_
   simp only [coeff_mul]
   unfold BoundedSeriesEmbadding  binomialSeries LinearIsometryEquiv.symm
   simp only [RingHom.coe_mk, MonoidHom.coe_mk, OneHom.coe_mk,
@@ -457,24 +430,24 @@ cocompact_eq_atTop (α := ℕ) ▸ TendstoZero _  ⟩)).comp ⟨(fun x:ℤ_[p]=>
     Pi.smul_apply', const_apply, ite_eq_right_iff, isEmpty_Prop, not_lt, Nat.cast_nonneg,
     IsEmpty.forall_iff]
 
+-/
 
 
-
-noncomputable def Colmez_transform :
-(AdicSeries E) →ₗ[ℤ_[p]] C(ℤ_[p] ,E)where
+noncomputable def Colmez_transform : (AdicSeries 𝒪[K]) →ₗ[ℤ_[p]] C(ℤ_[p] , 𝒪[K])where
   toFun f:= {
-    toFun x:=Residue p ( ((binomialSeries p E x):(AdicSeries E) )•f • (DerBasis p E))
+    toFun x:=Residue K ((PowerSeries.binomialSeries 𝒪[K] x) • f • (DerBasis K))
     continuous_toFun := by
      rw[Continuous_of_Residue]
      simp only [neg_add_rev, Int.reduceNeg, ContinuousMap.coe_comp, ContinuousMap.coe_mk]
-     refine Continuous.comp ((PadicInt.mahlerEquiv E).symm _).2 (continuous_sub_right _)
+     refine Continuous.comp ((PadicInt.mahlerEquiv 𝒪[K]).symm _).2 (continuous_sub_right _)
   }
   map_add' a b:=by
     ext x
     simp only [add_smul,smul_add, ContinuousMap.coe_mk, ContinuousMap.add_apply,map_add]
 
   map_smul' a b:=by
-    simp only[Continuous_of_Residue]
+    sorry
+   /- simp only[Continuous_of_Residue]
     ext n
     unfold PadicInt.mahlerEquiv  LinearIsometryEquiv.symm PadicInt.mahlerSeries
     simp only [coeff_smul, LinearIsometryEquiv.coe_mk,
@@ -488,44 +461,26 @@ noncomputable def Colmez_transform :
     unfold PadicInt.mahlerTerm
     simp only [neg_add_rev, Int.reduceNeg, ContinuousMap.coe_smul', ContinuousMap.coe_const,
       Pi.smul_apply', const_apply]
-    exact smul_comm ((mahler l) (n - 1)) a (b.coeff _)
+    exact smul_comm ((mahler l) (n - 1)) a (b.coeff _)-/
 
-lemma Colmez_transform_equiv (f:(AdicSeries E)): Colmez_transform (p:=p) f =((PadicInt.mahlerEquiv E).symm (⟨⟨(fun n:ℕ ↦  f.coeff (-(n+1):ℤ ) ),continuous_of_discreteTopology⟩,
-cocompact_eq_atTop (α := ℕ) ▸ TendstoZero _  ⟩)).comp ⟨(fun x:ℤ_[p]=> x-1),continuous_sub_right 1⟩ :=by
+lemma Colmez_transform_equiv (f: AdicSeries 𝒪[K]): Colmez_transform p K f = ((PadicInt.mahlerEquiv 𝒪[K]).symm (⟨⟨(fun n:ℕ ↦  f.coeff (-(n+1):ℤ )),continuous_of_discreteTopology⟩,
+cocompact_eq_atTop (α := ℕ) ▸ TendstoZero _ _ ⟩)).comp ⟨(fun x:ℤ_[p]=> x-1),continuous_sub_right 1⟩ :=by
   unfold Colmez_transform
   ext g
   simp only [LinearMap.coe_mk, AddHom.coe_mk, ContinuousMap.coe_mk, neg_add_rev, Int.reduceNeg,
    Continuous_of_Residue]
 
 
-theorem Colmez_transform_surjective :Function.Surjective (Colmez_transform (p:=p) (E:=E)) :=by
+theorem Colmez_transform_surjective :Function.Surjective (Colmez_transform p K) :=by
   intro f
   simp only[Colmez_transform_equiv]
   have sm1:((⟨(fun x:ℤ_[p]=> x-1),continuous_sub_right 1⟩:C(ℤ_[p],ℤ_[p]))).comp
     ⟨(fun x:ℤ_[p]=> x+1),continuous_add_right 1⟩=ContinuousMap.id ℤ_[p] :=by
       refine ContinuousMap.ext (by simp only [ContinuousMap.comp_apply, ContinuousMap.coe_mk,
         add_sub_cancel_right, ContinuousMap.id_apply, implies_true])
-  use ⟨fun n => if n≥ 0 then 0 else ((PadicInt.mahlerEquiv E
-    (f.comp ⟨(fun x:ℤ_[p]=> x+1),continuous_add_right 1⟩)) (n+1).natAbs ) ,?_,?_⟩
-  rw[← ContinuousMap.cancel_right (g:=⟨(fun x:ℤ_[p]=> x+1),continuous_add_right 1⟩),
-  ContinuousMap.comp_assoc,sm1,ContinuousMap.comp_id]
-  simp only [neg_add_rev, Int.reduceNeg, ge_iff_le, le_add_neg_iff_add_le, zero_add,
-    neg_add_cancel_comm, Int.natAbs_neg, Int.natAbs_cast,
-    ← EmbeddingLike.apply_eq_iff_eq (PadicInt.mahlerEquiv E),
-  LinearIsometryEquiv.apply_symm_apply]
-  ext n
-  simp only [Int.reduceNeg, ZeroAtInftyContinuousMap.coe_mk, ite_eq_right_iff]
-  intro hs
-  have:¬ (n:ℤ)≤ -1 :=by
-    refine Int.not_le.mpr  (Int.compare_eq_lt.mp rfl)
-  exact False.elim (this hs)
-  intro s
-  use s-1
-  simp only [ContinuousMap.coe_mk, sub_add_cancel]
-  rw[NormedAddCommGroup.tendsto_atBot]
-  intro s hs
-  have:=(PadicInt.mahlerEquiv E
-    (f.comp ⟨(fun x:ℤ_[p]=> x+1),continuous_add_right 1⟩)).2
+  refine ⟨⟨fun n => if n ≥ 0 then 0 else ((PadicInt.mahlerEquiv 𝒪[K] (f.comp ⟨(fun x:ℤ_[p]=> x+1),continuous_add_right 1⟩)) (n+1).natAbs) ,
+    NormedAddCommGroup.tendsto_atBot.mpr fun s hs => ?_⟩ ,?_⟩
+  have:=(PadicInt.mahlerEquiv 𝒪[K] (f.comp ⟨(fun x:ℤ_[p]=> x+1),continuous_add_right 1⟩)).2
   simp only [ContinuousMap.toFun_eq_coe, ZeroAtInftyContinuousMap.coe_toContinuousMap,
     cocompact_eq_atTop, NormedAddCommGroup.tendsto_atTop, sub_zero] at this
   choose u sw using (this s hs)
@@ -545,99 +500,62 @@ theorem Colmez_transform_surjective :Function.Surjective (Colmez_transform (p:=p
    have:u≤ -(g+1) :=by linarith[hs1]
    refine le_trans  this sl
   simpa only [gt_iff_lt] using (sw _ this)
-  use ‖ (PadicInt.mahlerEquiv E
-    (f.comp ⟨(fun x:ℤ_[p]=> x+1),continuous_add_right 1⟩))‖
-  intro x y
-  rcases ( Decidable.em (x≥ 0)) with h1|h2
-  simp only [ge_iff_le, h1, ↓reduceIte, dist_zero]
-  rcases ( Decidable.em (y≥ 0)) with h1|h3
-  simp only [h1, ↓reduceIte, norm_zero, norm_nonneg]
-  simp only [h3, ↓reduceIte]
-  rw[← ZeroAtInftyContinuousMap.norm_toBCF_eq_norm]
-  simpa only [ZeroAtInftyContinuousMap.norm_toBCF_eq_norm, LinearIsometryEquiv.norm_map,
-  ZeroAtInftyContinuousMap.toBCF_apply] using
-  (BoundedContinuousFunction.norm_coe_le_norm
-    ((PadicInt.mahlerEquiv E (f.comp ⟨(fun x : ℤ_[p] => x + 1),
-     continuous_add_right 1⟩)).toBCF) (y + 1).natAbs)
-  simp only [ge_iff_le, h2, ↓reduceIte]
-  rcases ( Decidable.em (y≥ 0)) with h1|h3
-  simp only [h1, ↓reduceIte, dist_zero_right]
-  rw[← ZeroAtInftyContinuousMap.norm_toBCF_eq_norm]
-  simpa only [ZeroAtInftyContinuousMap.norm_toBCF_eq_norm, LinearIsometryEquiv.norm_map,
-  ZeroAtInftyContinuousMap.toBCF_apply] using
-  (BoundedContinuousFunction.norm_coe_le_norm
-    ((PadicInt.mahlerEquiv E (f.comp ⟨(fun x : ℤ_[p] => x + 1),
-     continuous_add_right 1⟩)).toBCF) (x + 1).natAbs)
-  rw[NormedAddGroup.dist_eq,sub_eq_add_neg]
-  refine le_trans' ?_ (IsUltrametricDist.norm_add_le_max _ _ )
-  simp only [h3, ↓reduceIte, norm_neg,  sup_le_iff,← ZeroAtInftyContinuousMap.norm_toBCF_eq_norm]
-  constructor
-  simpa only [ZeroAtInftyContinuousMap.norm_toBCF_eq_norm, LinearIsometryEquiv.norm_map,
-  ZeroAtInftyContinuousMap.toBCF_apply] using
-  (BoundedContinuousFunction.norm_coe_le_norm
-    ((PadicInt.mahlerEquiv E (f.comp ⟨(fun x : ℤ_[p] => x + 1),
-     continuous_add_right 1⟩)).toBCF) (x + 1).natAbs)
-  simpa only [ZeroAtInftyContinuousMap.norm_toBCF_eq_norm, LinearIsometryEquiv.norm_map,
-  ZeroAtInftyContinuousMap.toBCF_apply] using
-  (BoundedContinuousFunction.norm_coe_le_norm
-    ((PadicInt.mahlerEquiv E (f.comp ⟨(fun x : ℤ_[p] => x + 1),
-     continuous_add_right 1⟩)).toBCF) (y + 1).natAbs)
 
-variable[Nontrivial E][CharZero E]
-theorem Colmez_exact_sequence : Function.Exact ((BoundedSeriesEmbadding (E:=E)) ∘
-(PadicInt.Amice_iso_2 (p:=p) (E:=E)).toLinearMap)  (Colmez_transform (p:=p)) :=by
+  rw[← ContinuousMap.cancel_right (g:=⟨(fun x:ℤ_[p]=> x+1),continuous_add_right 1⟩),
+  ContinuousMap.comp_assoc,sm1,ContinuousMap.comp_id]
+  simp only [neg_add_rev, Int.reduceNeg, neg_add_cancel_comm, Int.natAbs_neg,
+   ← EmbeddingLike.apply_eq_iff_eq (PadicInt.mahlerEquiv 𝒪[K]), LinearIsometryEquiv.apply_symm_apply]
+  ext n
+  simp [Int.reduceNeg, ZeroAtInftyContinuousMap.coe_mk]
+  intro hs
+  have:¬ (n:ℤ)≤ -1 :=by
+    refine Int.not_le.mpr  (Int.compare_eq_lt.mp rfl)
+  exact False.elim (this hs)
+  intro s
+  use s-1
+  simp only [ContinuousMap.coe_mk, sub_add_cancel]
 
-   refine Function.Exact.of_comp_of_mem_range ?_ ?_
-   ext n h
-   simp only [comp_apply, AlgEquiv.toLinearMap_apply, Pi.zero_apply, ContinuousMap.zero_apply,
-    Colmez_transform_equiv, comp_apply]
-   unfold LinearIsometryEquiv.symm PadicInt.mahlerEquiv PadicInt.mahlerSeries
-   simp only [ LinearIsometryEquiv.coe_mk, LinearEquiv.coe_symm_mk,
-     ZeroAtInftyContinuousMap.coe_mk, ContinuousMap.comp_apply, ContinuousMap.coe_mk,
-     ZeroAtInftyContinuousMap.coe_mk,← (ContinuousMap.tsum_apply (PadicInt.hasSum_mahlerSeries (p:=p) (E:=E)
-     (TendstoZero ((BoundedSeriesEmbadding (PadicInt.Amice_iso_2 n))))).summable (h-1))]
-   unfold PadicInt.mahlerTerm BoundedSeriesEmbadding
-   simp only [RingHom.coe_mk, MonoidHom.coe_mk, OneHom.coe_mk, neg_add_rev, Int.reduceNeg,
-     add_neg_lt_iff_lt_add, zero_add, ContinuousMap.coe_smul', ContinuousMap.coe_const,
-     Pi.smul_apply', const_apply, smul_ite, smul_zero]
-   exact tsum_zero
-   intro s gs
-   have: (Colmez_transform (p:=p) s).comp ⟨(fun x:ℤ_[p]=> x+1),continuous_add_right 1⟩  =0 :=by
+
+variable[CharZero K]
+
+theorem Colmez_exact_sequence : Function.Exact ((PowerSeriesEmbadding K) ∘
+(PadicInt.Amice_Transform p K))  (Colmez_transform p K) :=by
+  refine Function.Exact.of_comp_of_mem_range ?_ ?_
+  ext n h
+  simp [Colmez_transform_equiv]
+  unfold LinearIsometryEquiv.symm PadicInt.mahlerEquiv PadicInt.mahlerSeries
+  simp only [ LinearIsometryEquiv.coe_mk, LinearEquiv.coe_symm_mk, ZeroAtInftyContinuousMap.coe_mk,
+  ZeroAtInftyContinuousMap.coe_mk,← (ContinuousMap.tsum_apply (PadicInt.hasSum_mahlerSeries (p:=p) (E:=E)
+  (TendstoZero _ ((PowerSeriesEmbadding _ (PadicInt.Amice_Transform p K n))))).summable (h-1))]
+  unfold PadicInt.mahlerTerm PowerSeriesEmbadding
+  simp[show ∀ n :ℕ ,(n: ℤ) >-1 by exact fun n ↦ (fun {a b} ↦ Int.compare_eq_lt.mp) rfl]
+  intro s gs
+  have: (Colmez_transform p K s).comp ⟨(fun x:ℤ_[p]=> x+1),continuous_add_right 1⟩  =0 :=by
     ext n
     simp only [gs, ContinuousMap.zero_comp, ContinuousMap.zero_apply]
-   have:= (LinearIsometryEquiv.map_eq_zero_iff (PadicInt.mahlerEquiv E)).mpr this
-
-   have sm1:((⟨(fun x:ℤ_[p]=> x-1),continuous_sub_right 1⟩:C(ℤ_[p],ℤ_[p]))).comp
+  have:= (LinearIsometryEquiv.map_eq_zero_iff (PadicInt.mahlerEquiv 𝒪[K])).mpr this
+  have sm1:((⟨(fun x:ℤ_[p]=> x-1),continuous_sub_right 1⟩:C(ℤ_[p],ℤ_[p]))).comp
     ⟨(fun x:ℤ_[p]=> x+1),continuous_add_right 1⟩=ContinuousMap.id ℤ_[p] :=by
-      refine ContinuousMap.ext (by simp only [ContinuousMap.comp_apply, ContinuousMap.coe_mk,
-        add_sub_cancel_right, ContinuousMap.id_apply, implies_true])
-   rw[Colmez_transform_equiv,ContinuousMap.comp_assoc,sm1,ContinuousMap.comp_id] at this
-   simp only [neg_add_rev, Int.reduceNeg, LinearIsometryEquiv.apply_symm_apply] at this
-   simp only [Set.mem_range, comp_apply, AlgEquiv.toLinearMap_apply]
-   use PadicInt.Amice_iso_2.symm ⟨PowerSeries.mk (fun n => s.coeff n),?_⟩
-   ext n
-   unfold BoundedSeriesEmbadding
-   simp only [AlgEquiv.apply_symm_apply, RingHom.coe_mk, MonoidHom.coe_mk, OneHom.coe_mk,
-     PowerSeries.coeff_mk, Int.natCast_natAbs]
-   rcases (Int.lt_or_le n 0) with l1|l2
-   have sm2{a :C₀(ℕ, E)}(sa:a=0)(n:ℕ): a.1.1 n=0 :=by
+    refine ContinuousMap.ext (by simp only [ContinuousMap.comp_apply, ContinuousMap.coe_mk,
+       add_sub_cancel_right, ContinuousMap.id_apply, implies_true])
+  rw[Colmez_transform_equiv,ContinuousMap.comp_assoc,sm1,ContinuousMap.comp_id] at this
+  simp only [neg_add_rev, Int.reduceNeg, LinearIsometryEquiv.apply_symm_apply] at this
+  simp [Set.mem_range]
+  use (PowerSeries.mk (fun n => s.coeff n))
+  simp only [PowerSeriesEmbadding, AlgHom.coe_mk, RingHom.coe_mk, MonoidHom.coe_mk, OneHom.coe_mk,
+    coeff_mk]
+  ext n
+  rcases (Int.lt_or_le n 0) with l1|l2
+  simp only [l1, ↓reduceIte, ZeroMemClass.coe_zero]
+  have sm2 {a :C₀(ℕ, 𝒪[K])}(sa : a=0 )(n : ℕ): a.1.1 n=0 :=by
     simp only [sa, ContinuousMap.toFun_eq_coe, ZeroAtInftyContinuousMap.coe_toContinuousMap,
       ZeroAtInftyContinuousMap.coe_zero, Pi.zero_apply]
-   simp only [l1, ↓reduceIte]
-   have sm2:=sm2 this (n+1).natAbs
-   simp only [Int.reduceNeg] at sm2
-   have:-1+-(n+1).natAbs=n :=by
+  have sm2:=sm2 this (n+1).natAbs
+  simp only [Int.reduceNeg] at sm2
+  have:-1+-(n+1).natAbs=n :=by
     refine neg_add_eq_of_eq_add ?_
     rw[add_comm 1 n]
     exact Eq.symm (Int.eq_neg_natAbs_of_nonpos l1)
-   rw[← this]
-   exact id (Eq.symm sm2)
-   simp only [Int.not_lt_of_ge l2, ↓reduceIte,abs_of_nonneg l2]
-   use ‖s‖
-   intro x y
-   simp only [NormedAddGroup.dist_eq,sub_eq_add_neg]
-   refine  le_trans'  ?_ (IsUltrametricDist.norm_add_le_max _ _ )
-   simp only [PowerSeries.coeff_mk, norm_neg, AdicSeries_norm_eq, sup_le_iff]
-   constructor
-   · simpa using (AdicSeries_norm_le (E:=E) _ _)
-   · simpa using (AdicSeries_norm_le (E:=E) _ _)
+  rw[← this, sm2]
+  simp
+  simp [Int.not_lt_of_ge l2, ↓reduceIte,abs_of_nonneg l2]
