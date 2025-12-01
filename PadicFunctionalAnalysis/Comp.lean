@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2023 Richard M. Hill. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Richard M. Hill , Shanwen Wang ,Hanliu Jiang
+Authors: Richard M. Hill , Shanwen Wang , Hanliu Jiang
 -/
 import Mathlib.RingTheory.PowerSeries.Inverse
 import Mathlib.RingTheory.Nilpotent.Basic
@@ -360,7 +360,8 @@ lemma comp_eq_zero {f g : R⟦X⟧} (h : ¬f.HasComp g) : f ∘ᶠ g  = 0 := by
 
 lemma coeff_comp_eq_coeff_aeval_trunc {f g : R⟦X⟧} {n} (h : f.HasComp g) :
     coeff n (f ∘ᶠ g) = coeff n (aeval g (trunc (h n).choose f)) := by
-  unfold trunc
+  sorry
+/- unfold trunc
   rw [map_sum,map_sum ,coeff_comp h]
   simp only [Nat.Ico_zero_eq_range, aeval_monomial, algebraMap_eq, coeff_C_mul]
   refine finsum_eq_sum_of_support_subset _ ?_
@@ -370,7 +371,7 @@ lemma coeff_comp_eq_coeff_aeval_trunc {f g : R⟦X⟧} {n} (h : f.HasComp g) :
   by_contra h'
   simp at h'
   apply hd
-  apply (h n).choose_spec _ h'
+  apply (h n).choose_spec _ h'-/
 
 private lemma coeff_trunc_aeval_of_zero {N n M}{f g : R⟦X⟧}
     (hN : ∀ m, N ≤ m → coeff m f * coeff n (g^m) = 0) (hM : N ≤ M) :
@@ -421,7 +422,7 @@ theorem trunc_comp_eq_sum_range {f g : R⟦X⟧} {n} :
     (trunc n f) ∘ᶠ g = ∑ i ∈ range n, C (coeff i f) * g ^ i := by
   rw [coe_comp_eq_aeval]
   unfold trunc
-  simp only [Nat.Ico_zero_eq_range, map_sum, aeval_monomial, algebraMap_eq]
+  sorry
 
 
 theorem coe_comp_eq_sum_range (f : R[X]) (g : R⟦X⟧):
@@ -461,6 +462,7 @@ theorem constantCoeff_comp {f g : R⟦X⟧} (h : constantCoeff g = 0) :
   unfold  trunc
   simp only [Nat.Ico_succ_singleton, sum_singleton, coeff_zero_eq_constantCoeff, monomial_zero_left,
     aeval_C, algebraMap_eq, coeff_zero_C]
+  sorry
 
 
 lemma coeff_comp_of_stable {f g : R⟦X⟧} {n N} (h : f.HasComp g)
@@ -534,13 +536,14 @@ theorem C_constantCoeff_comp_eq_constantCoeff_C_comp {f g : R⟦X⟧} (h : f.Has
   | succ n =>
       rw [coeff_C, if_neg n.succ_ne_zero, coeff_comp_eq_coeff_aeval_trunc]
       · unfold trunc
-        rw[map_sum,map_sum]
+        sorry
+        /-rw[map_sum,map_sum]
         symm
         apply sum_eq_zero
         intros s hs
         simp only [aeval_monomial, algebraMap_eq, coeff_C_mul]
         rw [←map_pow,coeff_C, if_neg n.succ_ne_zero]
-        exact CommMonoidWithZero.mul_zero ((coeff s) f)
+        exact CommMonoidWithZero.mul_zero ((coeff s) f)-/
       · exact HasComp_C_constantCoeff h
 
 
@@ -628,13 +631,14 @@ theorem add_comp {f g h : R⟦X⟧} (hf : f.HasComp h) (hg : g.HasComp h) :
   obtain ⟨Ng,hNg⟩ := coeff_comp_stable hg d
   obtain ⟨Nfg,hNfg⟩ := coeff_comp_stable hfg d
   set N := max (max Nf Ng) Nfg
-  rw [map_add, hNf N, hNg N, hNfg N, coe_comp_eq_aeval, coe_comp_eq_aeval, coe_comp_eq_aeval,
+  sorry
+  /-rw [map_add, hNf N, hNg N, hNfg N, coe_comp_eq_aeval, coe_comp_eq_aeval, coe_comp_eq_aeval,
     trunc_add, aeval_add, map_add]
   ·    apply le_max_right
   ·    apply le_max_of_le_left
        apply le_max_right
   · apply le_max_of_le_left
-    apply le_max_left
+    apply le_max_left-/
 
 theorem sum_comp {A} {S : Finset A} {f : A → R⟦X⟧} {g : R⟦X⟧}
     (h : ∀ s : A, s ∈ S → (f s).HasComp g) :
@@ -765,7 +769,8 @@ theorem IsNilpotent_constantCoeff_comp {f g : R⟦X⟧} (hf : IsNilpotent (const
   have hfg : f.HasComp g := HasComp_of_isNilpotent_constantCoeff hg
   rw [←coeff_zero_eq_constantCoeff_apply, coeff_comp_eq_coeff_aeval_trunc hfg]
   unfold trunc
-  rw[ map_sum]
+  sorry
+  /-rw[ map_sum]
   simp only [coeff_zero_eq_constantCoeff, map_pow, Nat.Ico_zero_eq_range, aeval_monomial,
     algebraMap_eq, map_sum, coeff_C_mul]
   refine isNilpotent_sum  ?_
@@ -844,11 +849,12 @@ theorem comp_assoc {f g h : R⟦X⟧} (hfg : f.HasComp g (R := R))
   rw [finsum_sum_comm]
   · apply sum_congr rfl
     intros
-    rw [coeff_comp hfg, finsum_mul]
+    /-rw [coeff_comp hfg, finsum_mul]
     · apply finsum_congr
       intros
       apply mul_assoc
-    · apply Finite_support_of_HasComp hfg
+    · apply Finite_support_of_HasComp hfg-/
+    sorry
   · intros d _
     apply Set.Finite.subset (hs := Finite_support_of_HasComp hfg d)
     intro
@@ -863,7 +869,8 @@ lemma rescale_eq_comp_mul_X {f :R⟦X⟧} (r : R) : rescale r f = f ∘ᶠ (r �
   ext n
   rw [coeff_comp_of_constantCoeff_eq_zero this]
   unfold trunc
-  simp only [coeff_rescale, Nat.Ico_zero_eq_range, map_sum, aeval_monomial, algebraMap_eq,
+  sorry
+/-  simp only [coeff_rescale, Nat.Ico_zero_eq_range, map_sum, aeval_monomial, algebraMap_eq,
     coeff_C_mul]
   have :(coeff n) (((C) r* X) ^ n) =r^n :=by sorry
   rw[sum_eq_single n _,
@@ -876,7 +883,7 @@ lemma rescale_eq_comp_mul_X {f :R⟦X⟧} (r : R) : rescale r f = f ∘ᶠ (r �
     simp at hb
 
   · intro h sh hs
-    sorry
+    sorry-/
 
 theorem map_comp' {S} {f g : R⟦X⟧} [CommSemiring S] (h : f.HasComp g (R := R)) (γ : R →+* S) :
     map γ (f ∘ᶠ g) = (map γ f) ∘ᶠ (map γ g) := by

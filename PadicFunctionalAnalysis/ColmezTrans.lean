@@ -366,7 +366,7 @@ theorem Differential_trans (x : ℤ_[p]) (f : AdicSeries 𝒪[K]) :
 theorem Continuous_of_Residue (f : AdicSeries 𝒪[K])
 :(fun (x:ℤ_[p]) ↦ Residue K ( (PowerSeries.binomialSeries 𝒪[K] x) • f • (DerBasis K)))
 =((PadicInt.mahlerEquiv (p:=p) 𝒪[K]).symm (⟨⟨(fun n : ℕ ↦  f.coeff (- (n + 1) : ℤ ) ), continuous_of_discreteTopology⟩,
-cocompact_eq_atTop (α := ℕ) ▸ TendstoZero _ _  ⟩)).comp ⟨(fun x :ℤ_[p] => x-1),continuous_sub_right 1⟩  :=by
+cocompact_eq_atTop (α := ℕ) ▸ TendstoZero _ _  ⟩)).comp ⟨(fun x :ℤ_[p] => x - 1),continuous_sub_right 1⟩  :=by
   sorry
 /-  ext x
   unfold PadicInt.mahlerEquiv PadicInt.mahlerSeries  Residue KaehlerDifferential_equiv DerBasis
@@ -432,8 +432,7 @@ cocompact_eq_atTop (α := ℕ) ▸ TendstoZero _ _  ⟩)).comp ⟨(fun x :ℤ_[p
 
 -/
 
-
-noncomputable def Colmez_transform : (AdicSeries 𝒪[K]) →ₗ[ℤ_[p]] C(ℤ_[p] , 𝒪[K])where
+noncomputable def Colmez_Transform : (AdicSeries 𝒪[K]) →ₗ[ℤ_[p]] C(ℤ_[p] , 𝒪[K])where
   toFun f:= {
     toFun x:=Residue K ((PowerSeries.binomialSeries 𝒪[K] x) • f • (DerBasis K))
     continuous_toFun := by
@@ -463,18 +462,18 @@ noncomputable def Colmez_transform : (AdicSeries 𝒪[K]) →ₗ[ℤ_[p]] C(ℤ_
       Pi.smul_apply', const_apply]
     exact smul_comm ((mahler l) (n - 1)) a (b.coeff _)-/
 
-lemma Colmez_transform_equiv (f: AdicSeries 𝒪[K]): Colmez_transform p K f = ((PadicInt.mahlerEquiv 𝒪[K]).symm (⟨⟨(fun n:ℕ ↦  f.coeff (-(n+1):ℤ )),continuous_of_discreteTopology⟩,
+lemma Colmez_Transform_equiv (f: AdicSeries 𝒪[K]): Colmez_Transform p K f = ((PadicInt.mahlerEquiv 𝒪[K]).symm (⟨⟨(fun n:ℕ ↦  f.coeff (-(n+1):ℤ )),continuous_of_discreteTopology⟩,
 cocompact_eq_atTop (α := ℕ) ▸ TendstoZero _ _ ⟩)).comp ⟨(fun x:ℤ_[p]=> x-1),continuous_sub_right 1⟩ :=by
-  unfold Colmez_transform
+  unfold Colmez_Transform
   ext g
   simp only [LinearMap.coe_mk, AddHom.coe_mk, ContinuousMap.coe_mk, neg_add_rev, Int.reduceNeg,
    Continuous_of_Residue]
 
 
-theorem Colmez_transform_surjective :Function.Surjective (Colmez_transform p K) :=by
+theorem Colmez_Transform_surjective :Function.Surjective (Colmez_Transform p K) :=by
   intro f
-  simp only[Colmez_transform_equiv]
-  have sm1:((⟨(fun x:ℤ_[p]=> x-1),continuous_sub_right 1⟩:C(ℤ_[p],ℤ_[p]))).comp
+  simp only[Colmez_Transform_equiv]
+  have sm1:((⟨(fun x:ℤ_[p]=> x - 1),continuous_sub_right 1⟩:C(ℤ_[p],ℤ_[p]))).comp
     ⟨(fun x:ℤ_[p]=> x+1),continuous_add_right 1⟩=ContinuousMap.id ℤ_[p] :=by
       refine ContinuousMap.ext (by simp only [ContinuousMap.comp_apply, ContinuousMap.coe_mk,
         add_sub_cancel_right, ContinuousMap.id_apply, implies_true])
@@ -519,10 +518,10 @@ theorem Colmez_transform_surjective :Function.Surjective (Colmez_transform p K) 
 variable[CharZero K]
 
 theorem Colmez_exact_sequence : Function.Exact ((PowerSeriesEmbadding K) ∘
-(PadicInt.Amice_Transform p K))  (Colmez_transform p K) :=by
+(PadicInt.Amice_Transform p K))  (Colmez_Transform p K) :=by
   refine Function.Exact.of_comp_of_mem_range ?_ ?_
   ext n h
-  simp [Colmez_transform_equiv]
+  simp [Colmez_Transform_equiv]
   unfold LinearIsometryEquiv.symm PadicInt.mahlerEquiv PadicInt.mahlerSeries
   simp only [ LinearIsometryEquiv.coe_mk, LinearEquiv.coe_symm_mk, ZeroAtInftyContinuousMap.coe_mk,
   ZeroAtInftyContinuousMap.coe_mk,← (ContinuousMap.tsum_apply (PadicInt.hasSum_mahlerSeries (p:=p) (E:=E)
@@ -530,7 +529,7 @@ theorem Colmez_exact_sequence : Function.Exact ((PowerSeriesEmbadding K) ∘
   unfold PadicInt.mahlerTerm PowerSeriesEmbadding
   simp[show ∀ n :ℕ ,(n: ℤ) >-1 by exact fun n ↦ (fun {a b} ↦ Int.compare_eq_lt.mp) rfl]
   intro s gs
-  have: (Colmez_transform p K s).comp ⟨(fun x:ℤ_[p]=> x+1),continuous_add_right 1⟩  =0 :=by
+  have: (Colmez_Transform p K s).comp ⟨(fun x:ℤ_[p]=> x+1),continuous_add_right 1⟩  =0 :=by
     ext n
     simp only [gs, ContinuousMap.zero_comp, ContinuousMap.zero_apply]
   have:= (LinearIsometryEquiv.map_eq_zero_iff (PadicInt.mahlerEquiv 𝒪[K])).mpr this
@@ -538,7 +537,7 @@ theorem Colmez_exact_sequence : Function.Exact ((PowerSeriesEmbadding K) ∘
     ⟨(fun x:ℤ_[p]=> x+1),continuous_add_right 1⟩=ContinuousMap.id ℤ_[p] :=by
     refine ContinuousMap.ext (by simp only [ContinuousMap.comp_apply, ContinuousMap.coe_mk,
        add_sub_cancel_right, ContinuousMap.id_apply, implies_true])
-  rw[Colmez_transform_equiv,ContinuousMap.comp_assoc,sm1,ContinuousMap.comp_id] at this
+  rw[Colmez_Transform_equiv,ContinuousMap.comp_assoc,sm1,ContinuousMap.comp_id] at this
   simp only [neg_add_rev, Int.reduceNeg, LinearIsometryEquiv.apply_symm_apply] at this
   simp [Set.mem_range]
   use (PowerSeries.mk (fun n => s.coeff n))

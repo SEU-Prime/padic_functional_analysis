@@ -3,7 +3,7 @@ Copyright (c) 2025 Hanliu Jiang. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Shanwen Wang , Hanliu Jiang
 -/
-import PadicFunctionalAnalysis.BoundedSeries
+import PadicFunctionalAnalysis.PowerSeriesNorm
 import PadicFunctionalAnalysis.Comp
 import Mathlib.RingTheory.PowerSeries.Binomial
 import PadicFunctionalAnalysis.Lemmas2
@@ -18,121 +18,38 @@ import PadicFunctionalAnalysis.ColmezTrans
 
 
 set_option maxHeartbeats 0
-open Finset Function Filter PowerSeries LaurentSeries
+open Finset Function Filter PowerSeries LaurentSeries ValuativeRel Valued.integer
 noncomputable section
 namespace PowerSeries
 
-variable (p:ℕ)[hp:Fact (Nat.Prime p)]{E : Type*}[NormedCommRing E]
-[Algebra ℤ_[p] E]
+variable (p : ℕ) [hp : Fact (Nat.Prime p)] (K : Type*) [NontriviallyNormedField K]
+  [Algebra ℚ_[p] K] [NormEqRing ℚ_[p] K] [IsUltrametricDist K]
 
-lemma has_comp'(c:ℤ_[p]){f : E⟦X⟧}: f.HasComp ((binomialSeries E c)-1):= HasComp_of_constantCoeff_eq_zero (by simp)
-
-variable [IsUltrametricDist E]
-lemma has_comp (c:ℤ_[p])(f:(BoundedPowerSeries E)):(f.1).HasComp
-  ((binomialSeries E c)-1):=has_comp' _ _
- /-[IsBoundedSMul ℤ_[p] E] [NormMulClass E] [NormOneClass E] [CompleteSpace E]
-  [Nontrivial E]-/
-variable [IsBoundedSMul ℤ_[p] E] [NormMulClass E][NormOneClass E]
+lemma has_comp (c:ℤ_[p]) {f : 𝒪[K]⟦X⟧}: f.HasComp (binomialSeries 𝒪[K] c - 1) :=
+ HasComp_of_constantCoeff_eq_zero (by simp)
 
 
-lemma Bounded_to_Bounded (c:ℤ_[p])(f:(BoundedPowerSeries E)):
-∃ C, ∀ x y, dist (coeff x (f ∘ᶠ ((binomialSeries E c)-1)))
-(coeff y (f ∘ᶠ ((binomialSeries E c)-1))) ≤ C :=⟨‖f‖,
-fun x y => by
-  simp only [NormedAddGroup.dist_eq,sub_eq_add_neg]
-  refine  le_trans'  ?_ (IsUltrametricDist.norm_add_le_max _ _ )
-  simp only [norm_neg, BoundedPowerSeries_norm_eq, sup_le_iff]
-  refine ⟨?_ ,?_⟩
-  simp only [← sub_eq_add_neg, coeff_comp (has_comp p c f)]
-  rw[← tsum_eq_finsum ?_]
-  refine IsUltrametricDist.norm_tsum_le_of_forall_le_of_nonneg (norm_nonneg _)
-   (fun i => ?_)
-  rw[norm_mul,← mul_one ‖norm_mk f‖]
-  refine mul_le_mul_of_nonneg (by simpa[← BoundedPowerSeries_norm_mk]  using
-  BoundedContinuousFunction.norm_coe_le_norm (norm_mk f) i) ?_ (norm_nonneg _) (zero_le_one' ℝ)
-  have map {f}:(algebraMap ℤ_[p]⟦X⟧ E⟦X⟧) f = PowerSeries.map
-    (algebraMap ℤ_[p] E)  f:=rfl
-  have: (coeff x) (((binomialSeries E c)-1)^i) =(coeff x) (algebraMap _ _ (
-   (((binomialSeries ℤ_[p] c)-1)^i) )):=by
-    refine LinearMap.congr_arg ?_
-    simp
-    refine (congrFun (congrArg HPow.hPow ?_) i)
-    simp
-    refine ext fun t => ?_
-    simp only [map, binomialSeries_coeff, coeff_map, smul_eq_mul, mul_one]
-    exact Eq.symm (Algebra.algebraMap_eq_smul_one (Ring.choose c t))
-  rw[this,map]
-  have:((PowerSeries.map (algebraMap ℤ_[p] E)) ((binomialSeries ℤ_[p] c - 1) ^ i))=
-  PowerSeries.map (algebraMap ℤ_[p] E) ((binomialSeries ℤ_[p] c - 1) ^ i) :=by
-    simp only [map_pow, map_sub, map_one]
-  rw[← this,PowerSeries.coeff_map]
-  exact Norm_le_one _ _
-  obtain ⟨d,hc⟩:=has_comp p c f x
-  refine BddAbove.finite (bddAbove_def.mpr ⟨d, (fun g hg => ?_ )⟩)
-  by_contra hs
-  simp only [not_le] at hs
-  simp only [mem_support, ne_eq] at hg
-  refine hg (hc g (Nat.le_of_succ_le hs))
-
-  simp only [← sub_eq_add_neg, coeff_comp (has_comp p c f)]
-  rw[← tsum_eq_finsum ?_]
-  refine IsUltrametricDist.norm_tsum_le_of_forall_le_of_nonneg (norm_nonneg _)
-   (fun i => ?_)
-  rw[norm_mul,← mul_one ‖norm_mk f‖]
-  refine mul_le_mul_of_nonneg (by simpa[← BoundedPowerSeries_norm_mk]  using
-  BoundedContinuousFunction.norm_coe_le_norm (norm_mk f) i) ?_ (norm_nonneg _) (zero_le_one' ℝ)
-  have map {f}:(algebraMap ℤ_[p]⟦X⟧ E⟦X⟧) f = PowerSeries.map
-    (algebraMap ℤ_[p] E)  f:=rfl
-  have: (coeff y) (((binomialSeries E c)-1)^i) =(coeff y) (algebraMap _ _ (
-   (((binomialSeries ℤ_[p] c)-1)^i) )):=by
-    refine LinearMap.congr_arg ?_
-    simp
-    refine (congrFun (congrArg HPow.hPow ?_) i)
-    simp
-    refine ext fun t => ?_
-    simp only [map, binomialSeries_coeff, coeff_map, smul_eq_mul, mul_one]
-    exact Eq.symm (Algebra.algebraMap_eq_smul_one (Ring.choose c t))
-  rw[this,map]
-  have:((PowerSeries.map (algebraMap ℤ_[p] E)) ((binomialSeries ℤ_[p] c - 1) ^ i))=
-  PowerSeries.map (algebraMap ℤ_[p] E) ((binomialSeries ℤ_[p] c - 1) ^ i) :=by
-    simp only [map_pow, map_sub, map_one]
-  rw[← this,PowerSeries.coeff_map]
-  exact Norm_le_one _ _
-  obtain ⟨d,hc⟩:=has_comp p c f y
-  refine BddAbove.finite (bddAbove_def.mpr ⟨d, (fun g hg => ?_ )⟩)
-  by_contra hs
-  simp only [not_le] at hs
-  simp only [mem_support, ne_eq] at hg
-  refine hg (hc g (Nat.le_of_succ_le hs))  ⟩
-
-
-lemma g_action_equiv {a b :ℤ_[p]}{f:(BoundedPowerSeries E)} : (f ∘ᶠ ((binomialSeries E b)-1)) ∘ᶠ ((binomialSeries E a) - 1)
-=f ∘ᶠ ((binomialSeries E (a*b)) - 1)  :=by
+lemma G_action_equiv (a b :ℤ_[p])  {f : 𝒪[K]⟦X⟧} : (f ∘ᶠ (binomialSeries 𝒪[K] b - 1)) ∘ᶠ
+ (binomialSeries 𝒪[K] a - 1) = f ∘ᶠ (binomialSeries 𝒪[K] (a * b) - 1)  :=by
   ext s
-  simp[comp, has_comp p b f, has_comp p (a * b) f, has_comp' p a ,↓reduceIte, coeff_mk]
-  refine finsum_congr fun g => ?_
-
   sorry
 
 noncomputable def G_action :
-ℤ_[p] →* ((BoundedPowerSeries E) →ₐ[E] (BoundedPowerSeries E)) where
+ℤ_[p] →* (𝒪[K]⟦X⟧ →ₐ[𝒪[K]] 𝒪[K]⟦X⟧) where
   toFun c:={
-    toFun f:=⟨f ∘ᶠ ((binomialSeries E c)-1),Bounded_to_Bounded p c f⟩
-    map_one' :=by simp; rfl
-    map_mul' _ _:=Subtype.eq (mul_comp (has_comp p c _) (has_comp p c _))
-    map_zero' :=by simp; rfl
-    map_add' _ _:=Subtype.eq (add_comp (has_comp p c _) (has_comp p c _))
+    toFun f:=f ∘ᶠ (binomialSeries 𝒪[K] c - 1)
+    map_one' :=by simp
+    map_mul' _ _ := mul_comp (has_comp p _ c) (has_comp p _ c)
+    map_zero' :=by simp
+    map_add' _ _ := add_comp (has_comp p _ c) (has_comp p _ c)
     commutes' q:=by
-      refine Subtype.eq ?_
-      have:(algebraMap E (BoundedPowerSeries E) q).1
-        =(algebraMap  E E⟦X⟧) q:=by rfl
-      simp only [this, algebraMap_eq, C_comp]
+      simp only [algebraMap_eq, C_comp]
   }
   map_one' :=by
     ext f n
     simp only [AlgHom.coe_mk, RingHom.coe_mk,
       MonoidHom.coe_mk, OneHom.coe_mk, AlgHom.one_apply]
-    have:(binomialSeries E (1:ℤ_[p]) - 1) = PowerSeries.X (R := E):=by
+    have:(binomialSeries 𝒪[K] (1:ℤ_[p]) - 1) = PowerSeries.X (R := 𝒪[K]):=by
       refine ext fun s => ?_
       simp only [map_sub, binomialSeries_coeff, coeff_one]
       rcases (Nat.eq_zero_or_pos s) with j1|j2
@@ -145,24 +62,23 @@ noncomputable def G_action :
       show (1:ℤ_[p])=(1:ℕ) by rfl, Ring.choose_natCast]
       refine smul_eq_zero_of_left (by simpa using (Nat.choose_eq_zero_iff.mpr j4)) 1
     simp only [this, comp_X]
-  map_mul' _ _ := by ext _ ; simp[g_action_equiv]
+  map_mul' _ _ := by ext _ ; simp[G_action_equiv]
 
 
-noncomputable def varphi :(BoundedPowerSeries E)  →ₐ[E]
- (BoundedPowerSeries E) := (G_action (p:=p) p)
+noncomputable def varphi : 𝒪[K]⟦X⟧ →ₐ[𝒪[K]] 𝒪[K]⟦X⟧ := (G_action p _ p)
+
+variable[CharZero K] [CompleteSpace K]
 
 
-instance :  Algebra ((⊤ :Subalgebra E _).map (varphi p (E:=E))) (BoundedPowerSeries E)
- :=(Subalgebra.map (varphi p) ⊤).toAlgebra
+instance : SMulWithZero 𝒪[K] C(ℤ_[p], 𝒪[K]) :=sorry
 
 
-variable[CharZero E][CompleteSpace E]
-lemma G_action_equiv (a : ℤ_[p]) :   G_action p a ∘ (PadicInt.Amice_iso_2 (p:=p) (E:=E)) =
- (PadicInt.Amice_iso_2 (p:=p) (E:=E)) ∘  (PadicInt.G_action p (E := E) a)  :=by
+lemma G_action_commute_with_Amice (a : ℤ_[p]) :   G_action p K a ∘ (PadicInt.Amice_Transform p K) =
+ PadicInt.Amice_Transform p K ∘ (PadicInt.G_action p a)  :=by
   refine funext fun f => ?_
-  simp[G_action, PadicInt.Amice_iso_2, PadicInt.Amice_iso]
+  simp[G_action, PadicInt.Amice_Transform, PadicInt.Amice_iso]
   refine ext fun n => ?_
-  have h1 (x: ℕ → C(ℤ_[p], E)) (l1 :(support ((fun i ↦ (x i)))).Finite ): ∑ᶠ (i : ℕ), f (x i)=
+  have h1 (x: ℕ → C(ℤ_[p], 𝒪[K])) (l1 :(support ((fun i ↦ (x i)))).Finite ): ∑ᶠ (i : ℕ), f (x i)=
   f (∑ᶠ (i : ℕ), x i) :=by
     simp only [finsum]
     have l1: (support ((fun i ↦ (x i)) ∘ PLift.down)).Finite :=by
@@ -179,95 +95,84 @@ lemma G_action_equiv (a : ℤ_[p]) :   G_action p a ∘ (PadicInt.Amice_iso_2 (p
      ∑ i ∈ l1.toFinset \l3.toFinset, f (x i.down) :=by sorry
     simp only [this, left_eq_add]
     refine sum_eq_zero fun t ht => (by simp at ht ; exact ht.2)
-  have : (support ((fun i => (coeff n) ((binomialSeries E a - (1 :E⟦X⟧)) ^ i)
-   • mahler (p:=p) i • (1 : C(ℤ_[p], E))))).Finite :=by
-    have: support ((fun i => (coeff n) ((binomialSeries E a - (1 :E⟦X⟧)) ^ i)
-    • mahler (p:=p) i • (1 : C(ℤ_[p], E))) ) ⊆ range (n + 1) :=by
+  have : (support ((fun i => (coeff n) ((binomialSeries 𝒪[K] a - (1 : 𝒪[K]⟦X⟧)) ^ i)
+   • mahler (p:=p) i • (1 : C(ℤ_[p], 𝒪[K]))))).Finite :=by
+    have: support ((fun i => (coeff n) ((binomialSeries 𝒪[K] a - (1 : 𝒪[K]⟦X⟧)) ^ i)
+    • mahler (p:=p) i • (1 : C(ℤ_[p], 𝒪[K]))) ) ⊆ range (n + 1) :=by
       refine support_subset_iff'.mpr fun x hx => ?_
       simp at hx
-      refine smul_eq_zero_of_left ?_ (mahler x • 1)
-      have (f: E⟦X⟧)(hx : X^ (n+1) ∣  f): (coeff n) f =0 :=by
-        refine coeff_of_lt_order n ?_
-        simp[PowerSeries.order_eq_emultiplicity_X]
-        rcases (Classical.em (FiniteMultiplicity X f)) with j1| j2
-        simp only [emultiplicity, j1, ↓reduceDIte, Nat.cast_lt, Nat.lt_find_iff, not_not]
-        intro s is
-        refine dvd_trans (pow_dvd_pow X (by simpa using is)) hx
-        simp[emultiplicity, j2]
-      refine this _ ?_
-      have: X ∣ (binomialSeries E a - (1 :E⟦X⟧)) :=sorry
-      refine dvd_trans ((pow_dvd_pow X hx)) (pow_dvd_pow_of_dvd this x)
+      have : (coeff n) ((binomialSeries 𝒪[K] a - 1) ^ x) = 0 :=by
+        have (f: 𝒪[K]⟦X⟧)(hx : X ^ (n+1) ∣  f): (coeff n) f =0 :=by
+          refine coeff_of_lt_order n ?_
+          simp[PowerSeries.order_eq_emultiplicity_X]
+          rcases (Classical.em (FiniteMultiplicity X f)) with j1| j2
+          simp only [emultiplicity, j1, ↓reduceDIte, Nat.cast_lt, Nat.lt_find_iff, not_not]
+          intro s is
+          refine dvd_trans (pow_dvd_pow X (by simpa using is)) hx
+          simp[emultiplicity, j2]
+        refine this _ ?_
+        have: X ∣ (binomialSeries 𝒪[K] a - (1 : 𝒪[K]⟦X⟧)) :=sorry
+        refine dvd_trans ((pow_dvd_pow X hx)) (pow_dvd_pow_of_dvd this x)
+      rw[this]
+      have  (f : C(ℤ_[p], 𝒪[K])) :  (0 : 𝒪[K]) • f = 0  :=by
+        ext c
+        simp
+      exact this _
     refine Set.Finite.subset (finite_toSet (range (n + 1))) this
-  simp only [comp, show ∀ (n : BoundedContinuousFunction ℕ E), mk n = mk n.1.1 by exact fun n ↦ rfl,
-  show ∀ f : E⟦X⟧, f.HasComp (binomialSeries E a - 1) by refine fun n ↦ (HasComp_of_constantCoeff_eq_zero (by simp)),
+  simp only [comp, show ∀ f : 𝒪[K]⟦X⟧, f.HasComp (binomialSeries 𝒪[K] a - 1) by refine fun n ↦ (HasComp_of_constantCoeff_eq_zero (by simp)),
   ↓reduceIte, coeff_mk, PadicInt.G_action, AlgHom.coe_mk, RingHom.coe_mk,
-  MonoidHom.coe_mk, OneHom.coe_mk, ContinuousLinearMap.coe_mk', LinearMap.coe_mk, AddHom.coe_mk,mul_comm,
-  ← smul_eq_mul,← (ContinuousLinearMap.map_smul_of_tower f _ _),h1 _ this]
-  refine DFunLike.congr rfl ?_
-
+  MonoidHom.coe_mk, OneHom.coe_mk, ContinuousLinearMap.coe_mk', LinearMap.coe_mk, AddHom.coe_mk,
+  ← smul_eq_mul]
   sorry
-lemma A_action_equiv  (a : ℤ_[p]) (μ):    (AdicSeries.binomialSeries p E a) • ((PadicInt.Amice_iso_2 (p:=p) (E:=E)) μ) =
- (PadicInt.Amice_iso_2 (p:=p) (E:=E))  ((PadicInt.Add_action p (E := E) a) μ)  :=by sorry
 
-
-variable [CharZero E][CompleteSpace E]
-lemma psi_exsit (f : BoundedPowerSeries E): ∃! x: Fin p → BoundedPowerSeries E ,
-f = ∑ i :Fin p , AdicSeries.binomialSeries p E i.1 • varphi p (x i) :=by
-  have :=PadicInt.Measure_decomposition p ((PadicInt.Amice_iso_2 (p:=p) (E:=E)).symm f)
-  have (i :Fin p) : ∃ s , (PadicInt.Add_action p i)  ((PadicInt.varphi p (E:=E) ) s) =
-   (PadicInt.Measure_decomposition p ((PadicInt.Amice_iso_2 (p:=p) (E:=E)).symm f)) i :=by
-     simpa using ((PadicInt.Measure_decomposition p ((PadicInt.Amice_iso_2 (p:=p) (E:=E)).symm f) i).2)
+lemma psi_exsit (f : 𝒪[K]⟦X⟧): ∃! x: Fin p → 𝒪[K]⟦X⟧ ,
+f = ∑ i :Fin p , binomialSeries 𝒪[K] (i.1 : ℤ) • varphi p _ (x i) :=by
+  /-have :=PadicInt.Measure_decomposition p ((PadicInt.Amice_Transform p K).symm f)
+  have (i :Fin p) : ∃ s : D(ℤ_[p], 𝒪[K]) , (PadicInt.Add_action p i)  ((PadicInt.varphi p K ) s) =
+   (PadicInt.Measure_decomposition p (E:= 𝒪[K]) ((PadicInt.Amice_Transform p K).symm f)) i :=by
+     simpa using ((PadicInt.Measure_decomposition p ((PadicInt.Amice_Transform p K).symm f) i).2)
   simp only [Set.top_eq_univ] at this
   choose s1 s2 using this
-  refine existsUnique_of_exists_of_unique  ⟨fun i => ((PadicInt.Amice_iso_2 (p:=p) (E:=E))) (s1 i) , ?_ ⟩ ?_
-  have : (PadicInt.Amice_iso_2 (p:=p) (E:=E)) ((PadicInt.Amice_iso_2 (p:=p) (E:=E)).symm f) =f  :=by simp
-  rw[← this, PadicInt.Measure_sum p ((PadicInt.Amice_iso_2 (p:=p) (E:=E)).symm f)]
+  refine existsUnique_of_exists_of_unique  ⟨fun i => ((PadicInt.Amice_Transform p K)) (s1 i) , ?_ ⟩ ?_
+  have : (PadicInt.Amice_Transform p K) ((PadicInt.Amice_Transform p K).symm f) =f  :=by simp
+  rw[← this, PadicInt.Measure_sum p ((PadicInt.Amice_Transform p K).symm f)]
   simp only [Set.top_eq_univ, ← s2, map_sum]
   refine sum_equiv (finCongr rfl) (fun i ↦ ⟨fun j => by simp,fun j => by simp⟩) fun i hi => ?_
   simp only [finCongr_refl, Equiv.refl_apply]
   rw[← (A_action_equiv p  (E:= E) _ _)]
-  have {f}: (G_action p p ∘ (PadicInt.Amice_iso_2 (p:=p) (E:=E))) f =
- ((PadicInt.Amice_iso_2 (p:=p) (E:=E)) ∘  (PadicInt.G_action p (E := E) p))  f :=by
+  have {f}: (G_action p p ∘ (PadicInt.Amice_Transform p K)) f =
+ ((PadicInt.Amice_Transform p K) ∘  (PadicInt.G_action p (E := E) p))  f :=by
     simp only[G_action_equiv]
   simp at this
-  simp only[PadicInt.varphi, varphi, this]
+  simp only[PadicInt.varphi, varphi, this]-/
   sorry
 
 
-noncomputable def psi: (BoundedPowerSeries E)  →ₗ[E]
- (BoundedPowerSeries E)  where
-   toFun x := (psi_exsit p x).choose 0
-   map_add' x y:=by
-    obtain ⟨h1,l1⟩ :=Exists.choose_spec (psi_exsit p x)
-    obtain ⟨h2,l2⟩ :=Exists.choose_spec (psi_exsit p y)
-    obtain ⟨h3,l3⟩ :=Exists.choose_spec (psi_exsit p (x+y))
-    have : x+y = ∑ i :Fin p , AdicSeries.binomialSeries p E i.1 • varphi p (((psi_exsit p x).choose i) +
-     ((psi_exsit p y).choose i)) :=by simpa[h1, h2, map_add, LeftDistribClass.left_distrib] using Eq.symm sum_add_distrib
+noncomputable def psi: 𝒪[K]⟦X⟧  →ₗ[𝒪[K]] 𝒪[K]⟦X⟧  where
+   toFun x := (psi_exsit p K x).choose 0
+   map_add' x y := by
+    obtain ⟨h1,l1⟩ :=Exists.choose_spec (psi_exsit p K x)
+    obtain ⟨h2,l2⟩ :=Exists.choose_spec (psi_exsit p K y)
+    obtain ⟨h3,l3⟩ :=Exists.choose_spec (psi_exsit p K (x+y))
+    have : x + y = ∑ i :Fin p , binomialSeries 𝒪[K] (i.1 : ℤ) • varphi p K (((psi_exsit p K x).choose i) +
+     ((psi_exsit p K y).choose i)) :=by simpa[h1, h2, map_add, LeftDistribClass.left_distrib] using Eq.symm sum_add_distrib
     simp[← (l3 _ this)]
-   map_smul' a x:= by
-    obtain ⟨h1,l1⟩ :=Exists.choose_spec (psi_exsit p x)
-    obtain ⟨h2,l2⟩ :=Exists.choose_spec (psi_exsit p (a•x))
-    have : a • x = ∑ i :Fin p , AdicSeries.binomialSeries p E i.1 • varphi p (a • (psi_exsit p x).choose i)  :=by
+
+   map_smul' a x := by
+    obtain ⟨h1,l1⟩ :=Exists.choose_spec (psi_exsit p K x)
+    obtain ⟨h2,l2⟩ :=Exists.choose_spec (psi_exsit p K (a•x))
+    have : a • x = ∑ i :Fin p , binomialSeries 𝒪[K] (i.1 : ℤ) • varphi p K (a • (psi_exsit p K x).choose i)  :=by
       simp[map_smul, Algebra.mul_smul_comm, h1, smul_sum]
     simp[← (l2 _ this)]
 
 
-lemma varphi_is_inverse  : (psi p (E:=E)) ∘ (varphi p (E:=E))  = id :=by
+lemma varphi_is_inverse  : (psi p K) ∘ (varphi p K)  = id :=by
   refine Eq.symm (funext fun f => ?_)
   simp[id_eq, comp_apply, psi]
-  obtain ⟨h1,l1⟩ :=Exists.choose_spec (psi_exsit p (varphi p f))
-  have : (varphi p f) =∑ i :Fin p , AdicSeries.binomialSeries p E i.1 • varphi p (if i = 0 then f else 0) :=by sorry
+  obtain ⟨h1,l1⟩ :=Exists.choose_spec (psi_exsit p K (varphi p K f))
+  have : (varphi p K f) =∑ i :Fin p , binomialSeries 𝒪[K] (i.1 : ℤ) • varphi p K (if i = 0 then f else 0) :=by sorry
   simp[← (l1 _ this)]
 
-
-lemma varphi_equiv  :   psi p ∘ (PadicInt.Amice_iso_2 (p:=p) (E:=E)) =
- (PadicInt.Amice_iso_2 (p:=p) (E:=E)) ∘  (PadicInt.psi p (E:=E) )  :=by
-  have: (psi p (E:=E)) ∘ (varphi p (E:=E))  ∘ (PadicInt.Amice_iso_2 (p:=p) (E:=E)) =
- (PadicInt.Amice_iso_2 (p:=p) (E:=E)) ∘  (PadicInt.psi p (E:=E) ) ∘  (PadicInt.varphi p (E:=E) )  :=by
-    have: (psi p (E:=E)) ∘ (varphi p (E:=E))  ∘ (PadicInt.Amice_iso_2 (p:=p) (E:=E)) =
-     ((psi p (E:=E)) ∘ (varphi p (E:=E)))  ∘ (PadicInt.Amice_iso_2 (p:=p) (E:=E)) :=by exact
-       rfl
-    simp[this,varphi_is_inverse ,PadicInt.varphi_is_inverse]
-
-
+lemma varphi_equiv  :   psi p K ∘ (PadicInt.Amice_Transform p K) =
+ (PadicInt.Amice_Transform p K) ∘  (PadicInt.psi p)  :=by
   sorry
