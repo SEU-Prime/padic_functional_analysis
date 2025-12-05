@@ -80,12 +80,90 @@ theorem mul_comp {f₁ f₂ : AdicSeries 𝒪[K]} {g : (AdicSeries 𝒪[K])ˣ}
 (h₁ : f₁.HasComp g) (h₂ : f₂.HasComp g) : (f₁ * f₂) ∘ᵃ g = f₁ ∘ᵃ g * f₁ ∘ᵃ g := by sorry
 
 lemma IsUnit_padic (r : ℤ_[p]): IsUnit (PowerSeries.binomialSeries 𝒪[K] r - 1 : AdicSeries 𝒪[K]) :=by
+
   sorry
+
+
+/-example  {x : HahnSeries ℤ 𝒪[K]} : IsUnit x ↔ IsUnit (x.leadingCoeff) := by
+  constructor
+  · rintro ⟨⟨u, i, ui, iu⟩, rfl⟩
+    refine
+      .of_mul_eq_one (i.leadingCoeff)
+        ((coeff_mul_order_add_order u i).symm.trans ?_)
+    rw [ui, coeff_one, if_pos]
+    rw [← order_mul (left_ne_zero_of_mul_eq_one ui) (right_ne_zero_of_mul_eq_one ui), ui, order_one]
+  · rintro ⟨⟨u, i, ui, iu⟩, hx⟩
+    rw [Units.val_mk] at hx
+    rw [hx] at iu
+    have h :=
+      SummableFamily.one_sub_self_mul_hsum_powers (unit_aux x iu _ (neg_add_cancel x.order))
+    rw [sub_sub_cancel] at h
+    exact isUnit_of_mul_isUnit_right (.of_mul_eq_one _ h)
+-/
+lemma Summable_of_Z {f g : ℤ → 𝒪[K]} (hf : Tendsto f atBot (nhds 0))
+(hg : Tendsto g atTop (nhds 0)) : Summable (fun a : ℤ ↦ f a * g a) := by
+  rw[summable_iff_vanishing_norm]
+  intro ε hs
+  rw[NormedAddCommGroup.tendsto_atBot] at hf
+  rw[NormedAddCommGroup.tendsto_atTop] at hg
+  choose  N1 hN1 using (hf ε hs)
+  choose  N2 hN2 using (hg ε hs)
+  simp at hN1 hN2
+  refine ⟨(Ioo N1 N2) , fun t ht => ?_ ⟩
+  rcases (Finset.eq_empty_or_nonempty t) with j1|j2
+  · rw[j1]
+    simp only [Finset.sum_empty, norm_zero]
+    exact hs
+  refine IsUltrametricDist.Nonarchimedean j2 fun k jk => ?_
+  have : ¬ k ∈ (Ioo N1 N2) :=by exact Disjoint.notMem_of_mem_left_finset ht jk
+  simp only [mem_Ioo, not_and, not_lt] at this
+  rcases (Decidable.em (N1 < k)) with j1|j2
+  have s1: N2 ≤ k := (this j1)
+  rw[norm_mul,← one_mul ε]
+  refine mul_lt_mul' (PadicField.val_int_le_one K (f k)) (hN2 _ s1)
+   (norm_nonneg _) Real.zero_lt_one
+  simp only [not_lt] at j2
+  rw[norm_mul,← mul_one ε]
+  refine mul_lt_mul_of_nonneg_of_pos (hN1 k j2) (PadicField.val_int_le_one K _)
+    (norm_nonneg _) Real.zero_lt_one
+
+
+
 
 lemma IsUnit_Hascomp {f : AdicSeries 𝒪[K]} (a : ℤ_[p]) : f.HasComp  (IsUnit.unit (IsUnit_padic p a)) := by
-  refine ⟨fun d => ?_, ?_⟩
+  refine ⟨fun d => Summable_of_Z f.2 (NormedAddCommGroup.tendsto_atTop.mpr fun s hs => ⟨max 0 d,fun n hn => ?_⟩),
+   NormedAddCommGroup.tendsto_atBot.mpr fun s hs => ?_⟩
+  have : n = n.natAbs := by
+    refine Int.eq_natAbs_of_nonneg (le_of_max_le_left hn)
+  have : ((IsUnit.unit (IsUnit_padic p (K:= K) a)) ^ n).1 = ((IsUnit.unit (IsUnit_padic p (K:= K) a)) ^ n.natAbs).1
+   := by
+     refine Units.val_inj.mpr ?_
+     nth_rw 1 [this]
+     exact rfl
+  simp[this]
+  have : ((PowerSeriesEmbadding K) (PowerSeries.binomialSeries (↥𝒪[K]) a) - 1) ^ n.natAbs =
+    (PowerSeriesEmbadding K) (((PowerSeries.binomialSeries (↥𝒪[K]) a) - 1) ^ n.natAbs) :=by
+    simp
+  rcases Int.lt_or_le d 0 with j1 | j2
+  rw[this]
+  simpa [PowerSeriesEmbadding, j1]
+  have : (((PowerSeriesEmbadding K) (PowerSeries.binomialSeries (↥𝒪[K]) a) - 1) ^ n.natAbs).coeff d
+    = (((PowerSeries.binomialSeries (↥𝒪[K]) a) - 1) ^ n.natAbs).coeff d.natAbs :=by
+    rw[this]
+    simp only [PowerSeriesEmbadding, AlgHom.coe_mk, RingHom.coe_mk, MonoidHom.coe_mk, OneHom.coe_mk,
+      ite_eq_right_iff]
+    exact fun a_1 ↦ False.elim ((Int.not_lt_of_ge j2) a_1)
+  simp[this]
+  have : (((PowerSeries.binomialSeries (↥𝒪[K]) a) - 1) ^ n.natAbs).coeff d.natAbs = 0 :=by
+    sorry
+  simpa[this]
+  obtain ⟨u ,su⟩ := NormedAddCommGroup.tendsto_atBot.mp f.2 (s/2) (by exact half_pos hs)
+  use min u 0
+  intro v sv
+  simp only [sub_zero]
+  have : (s/2) < s :=by exact div_two_lt_of_pos hs
+  refine Std.lt_of_le_of_lt (IsUltrametricDist.norm_tsum_le_of_forall_le fun i => ?_) (div_two_lt_of_pos hs)
   sorry
-
 
 noncomputable def G_action :ℤ_[p] →* ((AdicSeries 𝒪[K]) →ₐ[𝒪[K]] (AdicSeries 𝒪[K])) where
   toFun a:= {
@@ -146,7 +224,7 @@ lemma varphi_is_inverse  : (psi p (K:=K)) ∘ (varphi p (K:=K))  = id :=by
   have : (varphi p f) =∑ i :Fin p , PowerSeries.binomialSeries 𝒪[K] (i.1 : ℤ) •
    varphi p (if i = 0 then f else 0) :=by sorry
   simp[← (l1 _ this)]
-
+/-
 lemma action_equiv (a : ℤ_[p]) :   G_action a  ∘ AdicSeries.BoundedSeriesEmbadding (E:=E) =
  AdicSeries.BoundedSeriesEmbadding (E:=E) ∘  (PowerSeries.G_action p (E := E) a)  :=by
   ext f s
@@ -171,3 +249,4 @@ lemma X_inverse_is_stab : (psi) (single (-1) (1 : E)) = single (-1) (1 : E) :=by
 
 
 /-lemma bounded_pow (i : ℕ):∃ C, ∀ X Y , dist (coeff X (1 + (X:E⟦X⟧))^i) (coeff Y (1 + (X:E⟦X⟧))^i) ≤ C :=by sorry-/
+-/

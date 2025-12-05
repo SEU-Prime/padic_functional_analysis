@@ -40,8 +40,7 @@ noncomputable section
 
 
 @[ext]
-structure AdicSeries (K : Type*)
- [NormedCommRing K] where
+structure AdicSeries (K : Type*) [NormedCommRing K] where
   coeff : ℤ → K
   Zero_AtBot' : Tendsto (coeff) (atBot) (nhds 0)
 
