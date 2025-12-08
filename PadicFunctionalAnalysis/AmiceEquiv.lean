@@ -10,6 +10,7 @@ import PadicFunctionalAnalysis.Lemmas2
 import PadicFunctionalAnalysis.PsiandVar
 import PadicFunctionalAnalysis.AmiceTrans
 import PadicFunctionalAnalysis.ColmezTrans
+import PadicFunctionalAnalysis.Summable
 /-!
 # BoundedPowerSeries
 ## Main Definitions
@@ -18,6 +19,7 @@ import PadicFunctionalAnalysis.ColmezTrans
 
 
 set_option maxHeartbeats 0
+set_option synthInstance.maxHeartbeats 0
 open Finset Function Filter PowerSeries LaurentSeries ValuativeRel Valued.integer
 noncomputable section
 namespace PowerSeries
@@ -25,14 +27,50 @@ namespace PowerSeries
 variable (p : ℕ) [hp : Fact (Nat.Prime p)] (K : Type*) [NontriviallyNormedField K]
   [Algebra ℚ_[p] K] [NormEqRing ℚ_[p] K] [IsUltrametricDist K]
 
-lemma has_comp (c:ℤ_[p]) {f : 𝒪[K]⟦X⟧}: f.HasComp (binomialSeries 𝒪[K] c - 1) :=
+lemma has_comp (c : ℤ_[p]) {f : 𝒪[K]⟦X⟧}: f.HasComp (binomialSeries 𝒪[K] c - 1) :=
  HasComp_of_constantCoeff_eq_zero (by simp)
 
 
+def SummableFamily.comp (a : ℤ_[p]) (f : SummableFamily 𝒪[K] ℕ) : SummableFamily 𝒪[K] ℕ where
+    toFun n := (f n) ∘ᶠ (binomialSeries 𝒪[K] a - 1)
+    finite_co_support' := sorry
+
+def SummableFamily.self (f : 𝒪[K]⟦X⟧) : SummableFamily 𝒪[K] ℕ where
+    toFun n := f.coeff n • X ^ n
+    finite_co_support' g := by
+      sorry
+
+lemma Self.equiv (f : 𝒪[K]⟦X⟧) : (SummableFamily.self _ f).hsum  =  f :=by sorry
+
+lemma Comp.equiv (a : ℤ_[p]) (f : 𝒪[K]⟦X⟧) : (SummableFamily.comp _  _ a (SummableFamily.self _ f)).hsum
+ =  f ∘ᶠ (binomialSeries 𝒪[K] a - 1) := by
+  ext n
+  refine Subtype.ext_iff.mp ?_
+  simp only[comp,has_comp,  SummableFamily.hsum, SummableFamily.self, SummableFamily.comp]
+  simp only [↓reduceIte, SummableFamily.coe_mk, coeff_mk]
+  sorry
+
+lemma comp_equiv_if_equiv (a : ℤ_[p]) (l k: SummableFamily 𝒪[K] ℕ) (sl : l.hsum = k.hsum):
+(SummableFamily.comp _  _ a l).hsum =  (SummableFamily.comp _  _ a k).hsum :=by sorry
+
+lemma Compplus.equiv (a b: ℤ_[p]) (f : 𝒪[K]⟦X⟧) : (SummableFamily.comp _  _ a (SummableFamily.comp _  _ b (SummableFamily.self _ f))).hsum
+ =  (f ∘ᶠ (binomialSeries 𝒪[K] b - 1)) ∘ᶠ (binomialSeries 𝒪[K] a - 1):= by
+  simp only [← Comp.equiv _ _ a _ ]
+  refine comp_equiv_if_equiv _ _ _ _ _ ?_
+  simp[Comp.equiv, Self.equiv]
+
+lemma binomialmul (a b :ℤ_[p]) : (binomialSeries 𝒪[K] b - 1) ∘ᶠ
+ (binomialSeries 𝒪[K] a - 1) =  (binomialSeries 𝒪[K] (a * b) - 1) := by sorry
+
 lemma G_action_equiv (a b :ℤ_[p])  {f : 𝒪[K]⟦X⟧} : (f ∘ᶠ (binomialSeries 𝒪[K] b - 1)) ∘ᶠ
  (binomialSeries 𝒪[K] a - 1) = f ∘ᶠ (binomialSeries 𝒪[K] (a * b) - 1)  :=by
-  ext s
-  sorry
+  simp only [← Compplus.equiv , ← Comp.equiv _ _ (a * b) _]
+  refine SummableFamily.hsum_equiv _ _  (SummableFamily.ext fun a1 => ?_)
+  simp [SummableFamily.self, SummableFamily.comp, SummableFamily.PS_Smul, mul_comp (has_comp p K _) (has_comp p K _),
+  pow_comp (has_comp p K _)]
+  refine Or.symm (Or.inr ?_)
+  rw[binomialmul]
+
 
 noncomputable def G_action :
 ℤ_[p] →* (𝒪[K]⟦X⟧ →ₐ[𝒪[K]] 𝒪[K]⟦X⟧) where
@@ -127,25 +165,35 @@ lemma G_action_commute_with_Amice (a : ℤ_[p]) :   G_action p K a ∘ (PadicInt
 
 lemma psi_exsit (f : 𝒪[K]⟦X⟧): ∃! x: Fin p → 𝒪[K]⟦X⟧ ,
 f = ∑ i :Fin p , binomialSeries 𝒪[K] (i.1 : ℤ) • varphi p _ (x i) :=by
-  /-have :=PadicInt.Measure_decomposition p ((PadicInt.Amice_Transform p K).symm f)
-  have (i :Fin p) : ∃ s : D(ℤ_[p], 𝒪[K]) , (PadicInt.Add_action p i)  ((PadicInt.varphi p K ) s) =
-   (PadicInt.Measure_decomposition p (E:= 𝒪[K]) ((PadicInt.Amice_Transform p K).symm f)) i :=by
+  have :=PadicInt.Measure_decomposition p ((PadicInt.Amice_Transform p K).symm f)
+  have (i :Fin p) : ∃ s : D(ℤ_[p], 𝒪[K]) , (PadicInt.Add_action p i)  ((PadicInt.varphi p (E := 𝒪[K])) s) =
+   (PadicInt.Measure_decomposition p (E := 𝒪[K]) ((PadicInt.Amice_Transform p K).symm f)) i :=by
      simpa using ((PadicInt.Measure_decomposition p ((PadicInt.Amice_Transform p K).symm f) i).2)
   simp only [Set.top_eq_univ] at this
   choose s1 s2 using this
+  have m1(f : D(ℤ_[p], 𝒪[K])) (i : Fin p): (PadicInt.Amice_Transform p K) ((PadicInt.Add_action p i) f)
+   = binomialSeries 𝒪[K] (i.1 : ℤ) • ((PadicInt.Amice_Transform p K) f) := sorry
   refine existsUnique_of_exists_of_unique  ⟨fun i => ((PadicInt.Amice_Transform p K)) (s1 i) , ?_ ⟩ ?_
+  simp only [smul_eq_mul]
   have : (PadicInt.Amice_Transform p K) ((PadicInt.Amice_Transform p K).symm f) =f  :=by simp
   rw[← this, PadicInt.Measure_sum p ((PadicInt.Amice_Transform p K).symm f)]
   simp only [Set.top_eq_univ, ← s2, map_sum]
   refine sum_equiv (finCongr rfl) (fun i ↦ ⟨fun j => by simp,fun j => by simp⟩) fun i hi => ?_
   simp only [finCongr_refl, Equiv.refl_apply]
-  rw[← (A_action_equiv p  (E:= E) _ _)]
-  have {f}: (G_action p p ∘ (PadicInt.Amice_Transform p K)) f =
- ((PadicInt.Amice_Transform p K) ∘  (PadicInt.G_action p (E := E) p))  f :=by
-    simp only[G_action_equiv]
-  simp at this
-  simp only[PadicInt.varphi, varphi, this]-/
+  rw[m1]
+  simp
+  refine Or.symm (Or.inr ?_)
+  simp[PadicInt.varphi, varphi]
   sorry
+  intro y1 y2 sy1 sy2
+  have sy1 := congrArg ((PadicInt.Amice_Transform p K).symm) sy1
+  have sy2 := congrArg ((PadicInt.Amice_Transform p K).symm) sy2
+  simp only [map_sum] at sy1
+  have m2 (f : 𝒪[K]⟦X⟧) (i : Fin p): (PadicInt.Add_action p i) ((PadicInt.Amice_Transform p K).symm f)
+   = (PadicInt.Amice_Transform p K).symm (binomialSeries 𝒪[K] (i.1 : ℤ) • f) := sorry
+  simp only[← m2] at sy1
+  sorry
+
 
 
 noncomputable def psi: 𝒪[K]⟦X⟧  →ₗ[𝒪[K]] 𝒪[K]⟦X⟧  where
@@ -163,7 +211,9 @@ noncomputable def psi: 𝒪[K]⟦X⟧  →ₗ[𝒪[K]] 𝒪[K]⟦X⟧  where
     obtain ⟨h2,l2⟩ :=Exists.choose_spec (psi_exsit p K (a•x))
     have : a • x = ∑ i :Fin p , binomialSeries 𝒪[K] (i.1 : ℤ) • varphi p K (a • (psi_exsit p K x).choose i)  :=by
       simp[map_smul, Algebra.mul_smul_comm, h1, smul_sum]
+      sorry
     simp[← (l2 _ this)]
+    sorry
 
 
 lemma varphi_is_inverse  : (psi p K) ∘ (varphi p K)  = id :=by
