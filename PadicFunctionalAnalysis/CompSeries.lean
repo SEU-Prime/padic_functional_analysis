@@ -1,8 +1,11 @@
 import PadicFunctionalAnalysis.AdicSeries
 import PadicFunctionalAnalysis.AmiceEquiv
 import PadicFunctionalAnalysis.ColmezTrans
+import PadicFunctionalAnalysis.AdicSummable
 
 set_option maxHeartbeats 0
+set_option synthInstance.maxHeartbeats 0
+
 
 variable (p : ℕ) [hp : Fact (Nat.Prime p)] {K : Type*} [NontriviallyNormedField K]
 [Algebra ℚ_[p] K] [NormEqRing ℚ_[p] K] [IsUltrametricDist K] [CompleteSpace K]
@@ -165,6 +168,56 @@ lemma IsUnit_Hascomp {f : AdicSeries 𝒪[K]} (a : ℤ_[p]) : f.HasComp  (IsUnit
   refine Std.lt_of_le_of_lt (IsUltrametricDist.norm_tsum_le_of_forall_le fun i => ?_) (div_two_lt_of_pos hs)
   sorry
 
+noncomputable def SummableFamily.comp (a : ℤ_[p]) (f : SummableFamily 𝒪[K] ℤ) : SummableFamily 𝒪[K] ℤ  where
+  toFun n:= (f n) ∘ᵃ (IsUnit.unit (IsUnit_padic p a))
+  Summable := sorry
+  Zero_AtBot' := sorry
+
+def SummableFamily.self (f : AdicSeries 𝒪[K]) : SummableFamily 𝒪[K] ℤ where
+    toFun n := single n (f.coeff n)
+    Summable := sorry
+    Zero_AtBot' := sorry
+
+
+lemma Self.equiv (f : AdicSeries 𝒪[K]) : (SummableFamily.self f).hsum  =  f :=by sorry
+
+lemma Comp.equiv (a : ℤ_[p]) (f : AdicSeries 𝒪[K]) : (SummableFamily.comp _  a (SummableFamily.self  f)).hsum
+ =  f ∘ᵃ (IsUnit.unit (IsUnit_padic p a)) := by
+  ext n
+  refine Subtype.ext_iff.mp ?_
+  simp [comp, IsUnit_Hascomp,  SummableFamily.hsum]
+  unfold SummableFamily.self SummableFamily.comp
+  simp only [SummableFamily.coe_mk]
+  sorry
+
+lemma comp_equiv_if_equiv (a : ℤ_[p]) (l k: SummableFamily 𝒪[K] ℤ) (sl : l.hsum = k.hsum):
+(SummableFamily.comp  _ a l).hsum =  (SummableFamily.comp _  a k).hsum :=by sorry
+
+lemma Compplus.equiv (a b: ℤ_[p]) (f : AdicSeries 𝒪[K]) : (SummableFamily.comp _ a (SummableFamily.comp _ b (SummableFamily.self f))).hsum
+ =  (f ∘ᵃ (IsUnit.unit (IsUnit_padic p b))) ∘ᵃ (IsUnit.unit (IsUnit_padic p a)):= by
+  rw[← Comp.equiv  _ a]
+  refine comp_equiv_if_equiv _  _ _ _ ?_
+  simp[Comp.equiv, Self.equiv]
+
+lemma binomialmul (a b :ℤ_[p]) : (PowerSeries.binomialSeries 𝒪[K] b - 1) ∘ᶠ
+ (PowerSeries.binomialSeries 𝒪[K] a - 1) =  (PowerSeries.binomialSeries 𝒪[K] (a * b) - 1) := by sorry
+
+lemma G_action_equiv (a b :ℤ_[p])  {f : AdicSeries 𝒪[K]} :
+(f ∘ᵃ (IsUnit.unit (IsUnit_padic p b))) ∘ᵃ (IsUnit.unit (IsUnit_padic p a)) =
+  f ∘ᵃ (IsUnit.unit (IsUnit_padic p (a * b))) :=by
+  rw [← Compplus.equiv , ← Comp.equiv]
+  refine AdicSeries.SummableFamily.hsum_equiv 𝒪[K] ℤ (SummableFamily.ext _ _ fun a1 => ?_)
+  simp [SummableFamily.self, SummableFamily.comp]
+
+  sorry
+  /-rw [← Compplus.equiv , ← Comp.equiv _ (a * b) _]
+  refine AdicSeries.SummableFamily.hsum_equiv _  (SummableFamily.ext fun a1 => ?_)
+ simp [SummableFamily.self, SummableFamily.comp, SummableFamily.PS_Smul, mul_comp (has_comp p K _) (has_comp p K _),
+  pow_comp (has_comp p K _)]
+  refine Or.symm (Or.inr ?_)
+  rw[binomialmul]-/
+
+
 noncomputable def G_action :ℤ_[p] →* ((AdicSeries 𝒪[K]) →ₐ[𝒪[K]] (AdicSeries 𝒪[K])) where
   toFun a:= {
     toFun f:=f ∘ᵃ (IsUnit.unit (IsUnit_padic p a))
@@ -193,8 +246,142 @@ noncomputable def varphi :(AdicSeries 𝒪[K])  →ₐ[𝒪[K]]
  (AdicSeries 𝒪[K]) := (G_action p p)
 
 
-lemma psi_exsit (f : AdicSeries 𝒪[K]): ∃! x: Fin p → AdicSeries 𝒪[K] ,
-f = ∑ i :Fin p , PowerSeries.binomialSeries 𝒪[K] (i.1 : ℤ) • varphi p (x i) :=by sorry
+lemma varphi_norm_le (f : AdicSeries 𝒪[K]) : ‖f‖ = ‖varphi p f‖   := by sorry
+
+lemma varphi_Injective  :Function.Injective  (varphi p  (K := K)) := by
+  refine (injective_iff_map_eq_zero' (varphi p)).mpr fun a  =>  ⟨fun ha => (AdicSeries_norm_eq_zero K).mp  ?_,
+   fun ha => (AdicSeries_norm_eq_zero K).mp  ?_⟩
+  rw[← AdicSeries_norm_eq,varphi_norm_le p, ha]
+  simp only [AdicSeries_norm_eq, AdicSeries_zero, norm_zero]
+  rw[← AdicSeries_norm_eq, ←varphi_norm_le p, ha]
+  simp only [AdicSeries_norm_eq, AdicSeries_zero, norm_zero]
+
+#check Subalgebra.map (varphi p (K := K)) ⊤
+
+noncomputable instance : Algebra (Subalgebra.map (varphi p (K := K)) ⊤) (AdicSeries 𝒪[K]) :=by
+  exact (Subalgebra.map (varphi p (K := K)) ⊤).toAlgebra
+
+noncomputable instance : Algebra 𝒪[K] (Subalgebra.map (varphi p (K := K)) ⊤)  :=by
+  exact (Subalgebra.map (varphi p) ⊤).algebra'
+
+noncomputable instance : DivisionRing (Subalgebra.map (varphi p (K := K)) ⊤) := sorry
+
+noncomputable instance : Module (Subalgebra.map (varphi p (K := K)) ⊤) (AdicSeries 𝒪[K]) :=by
+  exact (Subalgebra.map (varphi p) ⊤).moduleLeft
+
+noncomputable instance : Module.Finite (Subalgebra.map (varphi p (K := K)) ⊤) (AdicSeries 𝒪[K]) := sorry
+
+def psi_set : Set (AdicSeries 𝒪[K]) := {i | ∃ x : Fin p ,
+  i = PowerSeries.binomialSeries 𝒪[K] (x.1 : ℤ) • (1 : (AdicSeries 𝒪[K]))}
+
+def norm_le_Ideal {a : ℝ} (sa : a > 0): Ideal 𝒪[K] where
+  carrier :={ x | ‖x‖ ≤ a }
+  add_mem' {b c} hb hc := by
+    simp_all only [Set.mem_setOf_eq]
+    refine le_trans' (max_le hb hc) (IsUltrametricDist.norm_add_le_max b c)
+  zero_mem' := by simp ; exact Std.le_of_lt sa
+  smul_mem' c {x} hx:= by
+    simp_all only [Set.mem_setOf_eq, smul_eq_mul, norm_mul]
+    sorry
+
+def Ideal_quot_map {a : ℝ} (sa : a > 0) : (AdicSeries 𝒪[K]) →+* (𝒪[K] ⧸ (norm_le_Ideal sa)) ⸨X⸩ where
+  toFun  x:= {
+    coeff n:= x.coeff n
+    isPWO_support' := sorry
+  }
+  map_one' := sorry
+  map_mul' := sorry
+  map_zero' := sorry
+  map_add' := sorry
+
+
+noncomputable def ker_equiv {a : ℝ} (sa : a > 0): RingHom.ker (Ideal_quot_map (K := K) sa) =
+((norm_le_Ideal (K := K) sa).map (algebraMap _ (AdicSeries 𝒪[K]))) := sorry
+
+def p_pow {a : ℝ} (sa : a > 0): (𝒪[K] ⧸ (norm_le_Ideal sa)) ⸨X⸩
+→ (𝒪[K] ⧸ (norm_le_Ideal sa)) ⸨X⸩ := fun
+  | .mk coeff isPWO_support' => {
+    coeff n := if (p: ℤ) ∣ n then (coeff (n/(p: ℤ))) else 0
+    isPWO_support' := sorry
+  }
+
+lemma p_pow_surj {a : ℝ} (sa : a > 0) : Function.Injective  (p_pow (K:=K) p sa) := sorry
+lemma p_pow_zero {a : ℝ} (sa : a > 0) : p_pow (K := K) p sa 0 =0 :=by sorry
+lemma p_pow_trans{f : AdicSeries 𝒪[K]}(sa : (p : ℝ)^(-1 : ℤ) *‖f‖ > 0): Ideal_quot_map (K := K) sa (varphi p f) = (p_pow (K := K) p sa
+  (Ideal_quot_map (K := K) sa f)) := by
+  sorry
+
+
+lemma psi_only {x : Fin p → AdicSeries 𝒪[K]} (hp : ∑ i :Fin p , PowerSeries.binomialSeries 𝒪[K] (i.1 : ℤ) •
+ varphi p (x i) = 0) :
+  ∀ i , x i = 0 := by
+  by_contra sa
+  simp at sa
+  choose l sl  using sa
+  have :=l.2
+  have :∃ y : Fin p → AdicSeries 𝒪[K] ,  PowerSeries.binomialSeries 𝒪[K] (p - 1 - l : ℤ) • (∑ i :Fin p , PowerSeries.binomialSeries 𝒪[K] (i.1 : ℤ) •
+ varphi p (x i)) = ∑ i :Fin p , PowerSeries.binomialSeries 𝒪[K] (i.1 : ℤ) • varphi p (y i) ∧  y ⟨p - 1,  Nat.sub_one_lt_of_lt l.2⟩ = x l :=by
+    -- a difficulit step
+    sorry
+  obtain ⟨y, ⟨hy1, hy2⟩⟩:=this
+  have : ‖x l‖ > 0 := by
+    by_contra sa
+    have : ‖x l‖ > 0 ∨ ‖x l‖ = 0 :=by exact Decidable.lt_or_eq_of_le' (Metric.nonneg_of_mem_sphere rfl)
+    rcases this with j1|j2
+    exact sa j1
+    exact sl ((AdicSeries_norm_eq_zero K).mp j2)
+  have l0: ‖y ⟨p - 1,  Nat.sub_one_lt_of_lt l.2⟩‖ > 0 := by simpa[hy2]
+  have l1 : (p : ℝ)^(-1 : ℤ) * ‖y ⟨p - 1,  Nat.sub_one_lt_of_lt l.2⟩‖ > 0 :=by
+    refine Left.mul_pos ?_ l0
+    simp
+    exact Nat.pos_of_neZero p
+  have j: Ideal_quot_map (K := K) l1 (∑ i :Fin p , PowerSeries.binomialSeries 𝒪[K] (i.1 : ℤ) • varphi p (y i)) = 0
+   := by rw[← hy1, hp] ; simp
+  have : Ideal_quot_map (K := K) l1 (∑ i :Fin p , PowerSeries.binomialSeries 𝒪[K] (i.1 : ℤ) •
+  varphi p (y i)) = ∑ i : Fin p , PowerSeries.binomialSeries (𝒪[K] ⧸ (norm_le_Ideal l1)) (i.1 : ℤ) • (p_pow (K := K) p l1
+  (Ideal_quot_map (K := K) l1 (y i))) := by
+    simp only [map_sum]
+    sorry
+  rw[j] at this
+  have ln :  (Ideal_quot_map (K := K) l1 (y ⟨p - 1, Nat.sub_one_lt_of_lt l.2⟩)) = 0 := by
+    ext s
+    have j: ((Ideal_quot_map l1) (y ⟨p - 1, Nat.sub_one_lt_of_lt l.2⟩)).coeff s = (∑ i : Fin p , PowerSeries.binomialSeries (𝒪[K] ⧸ (norm_le_Ideal l1)) (i.1 : ℤ) • (p_pow (K := K) p l1
+  (Ideal_quot_map (K := K) l1 (y i)))).coeff (s * p + p - 1) := by
+      simp
+      sorry
+
+    -- a difficulit step
+    rw[j, ← this]
+    simp
+  have : (y ⟨p - 1,  Nat.sub_one_lt_of_lt l.2⟩) ∈  RingHom.ker (Ideal_quot_map (K := K) l1) := by simpa[RingHom.ker] using ln
+  rw[ker_equiv] at this
+  have : ‖(y ⟨p - 1,  Nat.sub_one_lt_of_lt l.2⟩)‖ ≤ (p : ℝ)^(-1 : ℤ) *‖(y ⟨p - 1,  Nat.sub_one_lt_of_lt l.2⟩)‖ :=by
+    nth_rw 1 [AdicSeries_norm_eq]
+    refine BoundedContinuousFunction.norm_le_of_nonempty.mpr fun x => ?_
+    simp only[norm_mk, BoundedContinuousFunction.coe_mk]
+    by_contra sa
+    have : ¬ (Ideal_quot_map (K := K) l1 (y ⟨p - 1,  Nat.sub_one_lt_of_lt l.2⟩)).coeff x = 0 :=by
+      by_contra hg
+      simp[Ideal_quot_map] at hg
+      have : (y ⟨p - 1,  Nat.sub_one_lt_of_lt l.2⟩).coeff x  ∈ (norm_le_Ideal l1) := by
+          exact (Submodule.Quotient.mk_eq_zero (norm_le_Ideal l1)).mp hg
+      simp only [norm_le_Ideal, Submodule.mem_mk, AddSubmonoid.mem_mk, AddSubsemigroup.mem_mk,
+        Set.mem_setOf_eq] at this
+      exact sa this
+    have n:(Ideal_quot_map (K := K) l1 (y ⟨p - 1,  Nat.sub_one_lt_of_lt l.2⟩)).coeff x = 0 :=by
+      rw[ln] ; simp
+    exact this n
+  have l: ¬  ‖(y ⟨p - 1,  Nat.sub_one_lt_of_lt l.2⟩)‖ ≤ (p : ℝ)^(-1 : ℤ) *‖(y ⟨p - 1,  Nat.sub_one_lt_of_lt l.2⟩)‖ :=by
+    simp only [not_le]
+    refine (mul_lt_iff_lt_one_left l0).mpr ?_
+    sorry
+  exact l this
+
+#check RingHom.quotientKerEquivOfSurjective
+lemma psi_exsit (f : AdicSeries 𝒪[K]): ∃! x : Fin p → AdicSeries 𝒪[K] ,
+f = ∑ i :Fin p , PowerSeries.binomialSeries 𝒪[K] (i.1 : ℤ) • varphi p (x i) :=by
+  sorry
+
 
 
 
@@ -224,7 +411,7 @@ lemma varphi_is_inverse  : (psi p (K:=K)) ∘ (varphi p (K:=K))  = id :=by
   have : (varphi p f) =∑ i :Fin p , PowerSeries.binomialSeries 𝒪[K] (i.1 : ℤ) •
    varphi p (if i = 0 then f else 0) :=by sorry
   simp[← (l1 _ this)]
-/-
+/-  apply?
 lemma action_equiv (a : ℤ_[p]) :   G_action a  ∘ AdicSeries.BoundedSeriesEmbadding (E:=E) =
  AdicSeries.BoundedSeriesEmbadding (E:=E) ∘  (PowerSeries.G_action p (E := E) a)  :=by
   ext f s

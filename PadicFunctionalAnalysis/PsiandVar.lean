@@ -300,7 +300,7 @@ noncomputable def Clopen_set_padic_unit :TopologicalSpace.Clopens ℤ_[p]  :=⟨
  isClopen_compl_iff.mp (Clopen_set_padic_nonunit p).2⟩
 
 
-lemma lema_3 : id - (varphi (p:=p) (E :=E))∘(psi (p:=p ) (E :=E))
+lemma lema_3 : id - (varphi (p:=p) (E :=E))∘ (psi (p:=p ) (E :=E))
 = Restriction p (Clopen_set_padic_unit p) :=by
   refine (funext fun c => (ContinuousLinearMap.ext fun f => ?_))
   simp[varphi, G_action, AlgHom.coe_mk, RingHom.coe_mk, MonoidHom.coe_mk, OneHom.coe_mk, psi,
