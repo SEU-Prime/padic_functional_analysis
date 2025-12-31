@@ -305,13 +305,41 @@ def p_pow {a : ℝ} (sa : a > 0): (𝒪[K] ⧸ (norm_le_Ideal sa)) ⸨X⸩
     isPWO_support' := sorry
   }
 
+noncomputable def p_pow_series {a : ℝ} (sa : a > 0)(x : (𝒪[K] ⧸ (norm_le_Ideal sa)) ⸨X⸩) :
+ HahnSeries.SummableFamily ℤ (𝒪[K] ⧸ (norm_le_Ideal sa))
+ ℤ where
+  toFun n := HahnSeries.single (p*n) (x.coeff (p * n))
+  isPWO_iUnion_support' := sorry
+  finite_co_support' g := sorry
+
+lemma p_pow_equiv {a : ℝ} (sa : a > 0)(x : (𝒪[K] ⧸ (norm_le_Ideal sa)) ⸨X⸩) : (p_pow_series p sa x).hsum =
+  p_pow (K := K) p sa x :=by sorry
+
+noncomputable def Ideal_quot_map_lift {a : ℝ} (sa : a > 0) : SummableFamily 𝒪[K] ℤ →
+ HahnSeries.SummableFamily ℤ (𝒪[K] ⧸ (norm_le_Ideal sa))  ℤ := fun
+   | .mk toFun Summable Zero_AtBot' => {
+     toFun n := Ideal_quot_map (K := K) sa (toFun n)
+     isPWO_iUnion_support' := sorry
+     finite_co_support' := sorry
+   }
+lemma lift_comp {a : ℝ} (sa : a > 0) (x : SummableFamily 𝒪[K] ℤ) :  Ideal_quot_map (K := K) sa (x.hsum) =
+  (Ideal_quot_map_lift (K := K) sa x).hsum := by sorry
+
 lemma p_pow_surj {a : ℝ} (sa : a > 0) : Function.Injective  (p_pow (K:=K) p sa) := sorry
 lemma p_pow_zero {a : ℝ} (sa : a > 0) : p_pow (K := K) p sa 0 =0 :=by sorry
 lemma p_pow_trans{f : AdicSeries 𝒪[K]}(sa : (p : ℝ)^(-1 : ℤ) *‖f‖ > 0): Ideal_quot_map (K := K) sa (varphi p f) = (p_pow (K := K) p sa
   (Ideal_quot_map (K := K) sa f)) := by
+  simp[varphi, G_action,← Comp.equiv, lift_comp,← p_pow_equiv]
+  have {x y :  HahnSeries.SummableFamily ℤ (𝒪[K] ⧸ (norm_le_Ideal sa))  ℤ} (rs : x = y): x.hsum =y.hsum :=by rw[rs]
+  refine this (HahnSeries.SummableFamily.ext_iff.mpr fun n => ?_)
+  simp only [Int.reduceNeg, Ideal_quot_map_lift, SummableFamily.comp, SummableFamily.self,
+    SummableFamily.coe_mk, PowerSeries.binomialSeries_nat, map_pow, map_add, map_one,
+    HahnSeries.SummableFamily.coe_mk, p_pow_series]
+
+
   sorry
 
-
+#check Comp.equiv
 lemma psi_only {x : Fin p → AdicSeries 𝒪[K]} (hp : ∑ i :Fin p , PowerSeries.binomialSeries 𝒪[K] (i.1 : ℤ) •
  varphi p (x i) = 0) :
   ∀ i , x i = 0 := by
@@ -347,7 +375,45 @@ lemma psi_only {x : Fin p → AdicSeries 𝒪[K]} (hp : ∑ i :Fin p , PowerSeri
     ext s
     have j: ((Ideal_quot_map l1) (y ⟨p - 1, Nat.sub_one_lt_of_lt l.2⟩)).coeff s = (∑ i : Fin p , PowerSeries.binomialSeries (𝒪[K] ⧸ (norm_le_Ideal l1)) (i.1 : ℤ) • (p_pow (K := K) p l1
   (Ideal_quot_map (K := K) l1 (y i)))).coeff (s * p + p - 1) := by
-      simp
+      simp only [HahnSeries.coeff_sum]
+      have :  ∑ i : Fin p , ((PowerSeries.binomialSeries (𝒪[K] ⧸ norm_le_Ideal l1) (i.1 : ℤ)  • p_pow p l1
+        ((Ideal_quot_map l1) (y i))).coeff (s * p + p - 1)) = ((PowerSeries.binomialSeries (𝒪[K] ⧸ norm_le_Ideal l1) ((p - 1 : ℕ): ℤ)  • p_pow p l1
+        ((Ideal_quot_map l1) (y ⟨p - 1, Nat.sub_one_lt_of_lt l.2⟩))).coeff (s * p + p - 1)) := by
+        refine Fintype.sum_eq_single (⟨p - 1, Nat.sub_one_lt_of_lt l.2⟩ : Fin p) fun ⟨s1,s2⟩ hs => ?_
+        simp at hs
+        have fb: s1 ≤ p - 2 :=by sorry
+        have (f : (𝒪[K] ⧸ norm_le_Ideal l1)⸨X⸩){s : ℤ}: PowerSeries.binomialSeries (𝒪[K] ⧸ norm_le_Ideal l1) s • f =
+         (PowerSeries.binomialSeries (𝒪[K] ⧸ norm_le_Ideal l1) s : (𝒪[K] ⧸ norm_le_Ideal l1)⸨X⸩)* f := by
+          rfl
+        simp only[this, HahnSeries.coeff_mul]
+        refine sum_eq_zero fun x hx => ?_
+        rcases (Int.lt_or_le x.1 0) with j1 | j2
+        rw[PowerSeries.coeff_coe]
+        simp[j1]
+        rcases (Int.lt_or_le x.1 (s1 + 1)) with j1 | j3
+        rw[PowerSeries.coeff_coe]
+        simp only [Int.not_lt_of_ge j2, ↓reduceIte, PowerSeries.binomialSeries_coeff]
+        have :=(Finset.mem_addAntidiagonal.mp hx).2.2
+        have : x.2 = s * p + p - 1 - x.1 := by
+          exact Eq.symm ((fun {b a c} ↦ Int.sub_eq_iff_eq_add'.mpr) (id (Eq.symm this)))
+        simp[p_pow, this]
+        intro hx
+        choose l sl using hx
+        have w:  p - 1 - x.1 = p*(l - s) := by sorry
+        have :  p - 1 - x.1 > 0 :=by sorry
+        have w: p - 1 - x.1 ≥ p :=by sorry
+        have : ¬ p - 1 - x.1 ≥ p :=by sorry
+        exact False.elim (this w)
+        rw[PowerSeries.coeff_coe]
+        simp only [Int.not_lt_of_ge j2, ↓reduceIte, PowerSeries.binomialSeries_coeff]
+        have : Ring.choose (s1 : ℤ) x.1.natAbs = 0 := by
+          simpa[Ring.choose_natCast s1 x.1.natAbs] using Nat.choose_eq_zero_iff.mpr (Int.ofNat_lt.mp (by simpa[Int.natAbs_of_nonneg j2]))
+        simp[this]
+      rw[this]
+      have (f : (𝒪[K] ⧸ norm_le_Ideal l1)⸨X⸩){s : ℤ}: PowerSeries.binomialSeries (𝒪[K] ⧸ norm_le_Ideal l1) s • f =
+        (PowerSeries.binomialSeries (𝒪[K] ⧸ norm_le_Ideal l1) s : (𝒪[K] ⧸ norm_le_Ideal l1)⸨X⸩)* f := by
+        rfl
+      simp only[this, HahnSeries.coeff_mul]
       sorry
 
     -- a difficulit step
