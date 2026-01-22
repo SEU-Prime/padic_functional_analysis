@@ -202,11 +202,7 @@ noncomputable def L1  (t : ℕ) : SummableFamily 𝒪[K] ℕ  where
     sorry
   Zero_AtBot' := sorry
 
-lemma IsUnit_padic1 {r : ℤ_[p]} (hs : IsUnit r): IsUnit (PowerSeries.binomialSeries 𝒪[K] r - 1 : AdicSeries 𝒪[K]) :=by
-  have : (PowerSeries.binomialSeries 𝒪[K] r - 1 : AdicSeries 𝒪[K]) = L0 (PowerSeries.binomialSeries 𝒪[K] r - 1 : 𝒪[K]⸨X⸩) := by
-    sorry
-  rw[this]
-  refine IsUnit.map L0 ?_
+lemma IsUnit_padic0 {r : ℤ_[p]} (hs : IsUnit r): IsUnit (PowerSeries.binomialSeries 𝒪[K] r - 1 : 𝒪[K]⸨X⸩) :=by
   refine HahnSeries.isUnit_of_isUnit_leadingCoeff_AddUnitOrder ?_ ?_
   have : (HahnSeries.ofPowerSeries ℤ ↥𝒪[K]) (PowerSeries.binomialSeries (↥𝒪[K]) r) - 1 ≠ 0 := by sorry
   rw[HahnSeries.leadingCoeff_eq]
@@ -220,31 +216,69 @@ lemma IsUnit_padic1 {r : ℤ_[p]} (hs : IsUnit r): IsUnit (PowerSeries.binomialS
   exact PadicInt.isUnit_iff.mp hs
   sorry
 
+
+lemma IsUnit_padic1 {r : ℤ_[p]} (hs : IsUnit r): IsUnit (PowerSeries.binomialSeries 𝒪[K] r - 1 : AdicSeries 𝒪[K]) :=by
+  have : (PowerSeries.binomialSeries 𝒪[K] r - 1 : AdicSeries 𝒪[K]) = L0 (PowerSeries.binomialSeries 𝒪[K] r - 1 : 𝒪[K]⸨X⸩) := by
+    sorry
+  rw[this]
+  refine IsUnit.map L0 (IsUnit_padic0 p hs)
+
+
 lemma IsUnit_Hascomp1 {f : AdicSeries 𝒪[K]} {a : ℤ_[p]} (ha : IsUnit a)
 : f.HasComp (IsUnit.unit (IsUnit_padic1 p ha)) := by
-  have {n1 : ℤ}(HN1 : n1 ≥ 0): ((IsUnit.unit (IsUnit_padic1 p ha)) ^ n1).1 = ((PowerSeries.binomialSeries 𝒪[K] a - 1 : AdicSeries 𝒪[K])) ^ n1.natAbs
+  have {n1 : ℤ}(HN1 : n1 ≥ 0): ((IsUnit.unit (IsUnit_padic1 p ha)) ^ n1).1 = (((PowerSeries.binomialSeries 𝒪[K] a - 1 ) ^ n1.natAbs : 𝒪[K]⟦X⟧): AdicSeries 𝒪[K])
    := by
     have : ((IsUnit.unit (IsUnit_padic1 p (K := K) ha)) ^ n1) = (IsUnit.unit ((IsUnit_padic1 p ha).pow n1.natAbs)) := by
       rw[IsUnit.unit_pow (IsUnit_padic1 p (K := K) ha)]
-      sorry
+      nth_rw 1 [Int.eq_natAbs_of_nonneg HN1]
+      exact rfl
     rw[this]
-    exact rfl
-  refine ⟨⟨fun n hn => ⟨n, fun n1 n2 => ?_⟩,fun s hs h kh => ?_⟩, NormedAddCommGroup.tendsto_atBot.mpr fun s hs => ?_⟩
+    simp
+  refine ⟨⟨fun n hn => ⟨n + 1 , fun n1 n2 => ?_⟩,fun s hs h kh => ?_⟩, NormedAddCommGroup.tendsto_atBot.mpr fun s hs => ?_⟩
   simp only [mul_eq_zero]
   refine Or.inr ?_
   rw[this]
-  sorry
-  exact Int.le_trans hn n2
+  simp only[PowerSeriesEmbadding, AlgHom.coe_mk, RingHom.coe_mk,
+   MonoidHom.coe_mk, OneHom.coe_mk, ite_eq_left_iff, not_lt, hn, forall_const]
+  refine PowerSeries.coeff_of_lt_order n.natAbs ?_
+  rw[PowerSeries.order_pow]
+  have : (PowerSeries.binomialSeries (𝒪[K]) a - 1).order = 1 := by
+    refine PowerSeries.order_eq.mpr ⟨fun i hi => ?_ ,fun i hi => ?_⟩
+    simp[show i = 1 by simpa using hi]
+    refine IsUnit.ne_zero ((PadicField.isUnit_iff K).mpr ?_)
+    simpa only[PadicField.norm_eq_int, norm_one, mul_one]
+    using PadicInt.isUnit_iff.mp ha
+    simp[Nat.eq_zero_of_le_zero (by simpa using hi)]
+  simp[this]
+  exact Int.natAbs_lt_natAbs_of_nonneg_of_lt hn n2
+  exact Int.le_trans (Int.le_add_one hn) n2
   rw[this]
-  sorry
-  sorry
-  sorry
+  simp [PowerSeriesEmbadding, AlgHom.coe_mk, RingHom.coe_mk,
+   MonoidHom.coe_mk, OneHom.coe_mk, hs]
+  exact Int.le_of_lt kh
+  obtain ⟨Q, hq⟩ := NormedAddCommGroup.tendsto_atBot.mp f.2 (s/2) (half_pos hs)
+  refine ⟨Q - 1 , fun x hx => ?_⟩
+  simp only [sub_zero]
+  refine Std.lt_of_le_of_lt (IsUltrametricDist.norm_tsum_le_of_forall_le fun i => ?_) (div_two_lt_of_pos hs)
+  rcases le_or_gt i Q with j1|j2
+  rw[← mul_one (s/2), norm_mul]
+  refine mul_le_mul_of_nonneg (Std.le_of_lt (by simpa using (hq i j1))) (PadicField.val_int_le_one K _)
+    (norm_nonneg _) (zero_le_one' ℝ)
+  have : ((IsUnit.unit (IsUnit_padic1 p (K := K) ha)) ^ i).1.coeff x  = 0 := by
+    have : ((IsUnit.unit (IsUnit_padic1 p (K := K) ha)) ^ i).1 =  L0 ((IsUnit.unit ((IsUnit_padic0 p ha))) ^ i).1 := by
+      sorry
+    rw[this]
+    simp[L0]
+    sorry
+  simp[this]
+  exact Std.le_of_lt (half_pos hs)
+
 
 noncomputable def SummableFamily.comp1 {a : ℤ_[p]} (ha : IsUnit a) (f : SummableFamily 𝒪[K] ℤ) :
 SummableFamily 𝒪[K] ℤ  where
   toFun n:= (f n) ∘ᵃ (IsUnit.unit (IsUnit_padic1 p ha))
   Summable g:= by
-    
+
     sorry
   Zero_AtBot' := sorry
 
