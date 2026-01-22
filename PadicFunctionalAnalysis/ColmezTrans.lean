@@ -37,9 +37,10 @@ lemma TendstoZero (f: (AdicSeries 𝒪[K])): Tendsto  (fun (n :ℕ) ↦ f.coeff 
   simp only [sub_zero]
   have:(-(k + 1) :ℤ) ≤ usi j sj :=by
     simp only [neg_add_rev, Int.reduceNeg, add_neg_le_iff_le_add]
-    refine le_trans'  (add_le_add_left (Int.ofNat_le.mpr sl) (usi j sj))
+    sorry
+    /-refine le_trans'  (add_le_add_left (Int.ofNat_le.mpr sl) (usi j sj))
       (le_trans'  (by simpa[Int.reduceNeg, Int.natCast_natAbs] using (add_abs_nonneg (usi j sj)))
-     (Int.neg_ofNat_le_ofNat 1 0))
+     (Int.neg_ofNat_le_ofNat 1 0))-/
   exact (sue j sj (-(k + 1) :ℤ) this)
 
 

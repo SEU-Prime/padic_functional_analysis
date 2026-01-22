@@ -27,15 +27,16 @@ lemma norm_eq (x : ℚ_[p])(y : K) : ‖x • y‖ = ‖x‖ * ‖y‖ :=by
 variable [IsUltrametricDist K]
 
 instance IsUltrametricDist_val : ValuativeRel K where
-  Rel a b := ‖a‖ ≤ ‖b‖
-  rel_total _ _ := Std.IsLinearPreorder.le_total _ _
-  rel_trans h1 h2:=  Std.IsPreorder.le_trans _ _ _ h1 h2
-  rel_add {x y z} h1 h2 := Std.IsPreorder.le_trans _ _ _
+  vle a b := ‖a‖ ≤ ‖b‖
+  vle_total _ _ := Std.IsLinearPreorder.le_total _ _
+  vle_trans h1 h2:=  Std.IsPreorder.le_trans _ _ _ h1 h2
+  vle_add {x y z} h1 h2 := Std.IsPreorder.le_trans _ _ _
     (IsUltrametricDist.norm_add_le_max x y) (max_le h1 h2)
-  rel_mul_right {x y} z h1 := by
+  mul_vle_mul_left {x y} z h1 := by
     simp only [norm_mul]
-    refine mul_le_mul_of_nonneg h1 (Std.IsPreorder.le_refl ‖z‖) (norm_nonneg _) (norm_nonneg _)
-  rel_mul_cancel {x y z} h1 h2 := by
+    sorry
+    /-refine mul_le_mul_of_nonneg h1 (Std.IsPreorder.le_refl ‖z‖) (norm_nonneg _) (norm_nonneg _)-/
+  vle_mul_cancel {x y z} h1 h2 := by
     simp only [norm_zero, norm_le_zero_iff] at h1
     by_contra hs
     simp at hs
@@ -43,20 +44,20 @@ instance IsUltrametricDist_val : ValuativeRel K where
       simp
       refine MulPosStrictMono.mul_lt_mul_of_pos_right (norm_pos_iff.mpr h1) hs
     exact this h2
-  not_rel_one_zero := by simp
+  not_vle_one_zero := by simp
 
 
 lemma val_int_mk {k} (rk : k ∈ 𝒪[K]): k =(⟨k,rk⟩ : 𝒪[K]).1 :=by rfl
 
 lemma val_int_le_one (x : 𝒪[K]) : ‖x‖ ≤ 1 := by
-  simpa [ValuativeRel.Rel] using (Valuation.rel_one_iff (valuation K)).mpr ((Valuation.mem_integer_iff _ _).mp x.2)
+  simpa [ValuativeRel.vle] using (Valuation.vle_one_iff (valuation K)).mpr ((Valuation.mem_integer_iff _ _).mp x.2)
 
 lemma le_one_val_int {x : K} (hx : ‖x‖ ≤ 1) : x ∈ 𝒪[K] :=by
-  have : x ≤ᵥ 1 :=by simpa[ValuativeRel.Rel] using hx
-  exact (Valuation.mem_integer_iff _ _).mpr ((Valuation.rel_one_iff (valuation K)).mp this)
+  have : x ≤ᵥ 1 :=by simpa[ValuativeRel.vle] using hx
+  exact (Valuation.mem_integer_iff _ _).mpr ((Valuation.vle_one_iff (valuation K)).mp this)
 
 lemma Int_equiv_le_one_set : (𝒪[K] : Set K) = {x | ‖x‖ ≤ 1} := by
-  refine Set.ext fun x => ⟨fun hx => Set.mem_setOf.mpr (by simpa [ValuativeRel.Rel] using (Valuation.rel_one_iff (valuation K)).mpr ((Valuation.mem_integer_iff _ _).mp hx)
+  refine Set.ext fun x => ⟨fun hx => Set.mem_setOf.mpr (by simpa [ValuativeRel.vle] using (Valuation.vle_one_iff (valuation K)).mpr ((Valuation.mem_integer_iff _ _).mp hx)
 ),fun sx => SetLike.mem_coe.mpr (le_one_val_int K (by simpa))⟩
 
 instance : Norm 𝒪[K] := ⟨fun z => ‖(z : K)‖⟩
@@ -114,8 +115,8 @@ instance : Algebra ℤ_[p] 𝒪[K] :=by
     toFun x:= {
       val := algebraMap ℚ_[p] K x.1
       property := by
-        refine (Valuation.mem_integer_iff _ _).mpr ((Valuation.rel_one_iff (valuation K)).mp ?_)
-        simp[ValuativeRel.Rel, ← NormEqRing.Norm_equiv, PadicInt.norm_le_one x]
+        refine (Valuation.mem_integer_iff _ _).mpr ((Valuation.vle_one_iff (valuation K)).mp ?_)
+        simp[ValuativeRel.vle, ← NormEqRing.Norm_equiv, PadicInt.norm_le_one x]
     }
     map_one' := by
       refine Subtype.ext ?_

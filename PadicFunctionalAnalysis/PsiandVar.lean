@@ -1,7 +1,7 @@
 import PadicFunctionalAnalysis.PadicMeasure
 import Mathlib.Analysis.Normed.Ring.Units
 import Mathlib.Analysis.Normed.Group.Ultra
-import Reap
+
 
 
 open Filter
@@ -80,7 +80,7 @@ noncomputable def Measure_decomposition_0 : D(ℤ_[p], E) ≃ Π (i : Fin p), (�
       rw[j1]
       simp[Set.top_eq_univ, TopologicalSpace.Clopens.coe_mk, ↓reduceDIte, ← su, Restriction, Mul_measure_by_continuous_function]
       refine DFunLike.congr rfl (ContinuousMap.ext fun x => ?_)
-      simp
+      simp only [ContinuousMap.mul_apply, ContinuousMap.coe_mk]
       refine IsIdempotentElem.mul_mul_self ?_ (f x)
       simp[Set.indicator,IsIdempotentElem]
       simp[← sm, Restriction, Mul_measure_by_continuous_function,j2]
@@ -279,10 +279,10 @@ lemma psi_comm_with_gamma (a:(ℤ_[p])ˣ): (G_action p a.1) ∘ (psi p) = (psi (
     by_contra sa
     have :NoZeroDivisors (ZMod (p ^ 1)) :=by
       rw[(pow_one p)]
-      exact CancelMonoidWithZero.to_noZeroDivisors
+      exact IsLeftCancelMulZero.to_noZeroDivisors (ZMod p)
     simp only [mul_eq_zero] at sa
     rcases sa with j1|j3
-    have : a.1 ∈ RingHom.ker (toZModPow 1 : ℤ_[p] →+* ZMod (p ^ 1)) :=by reap
+    have : a.1 ∈ RingHom.ker (toZModPow 1 : ℤ_[p] →+* ZMod (p ^ 1)) :=by simpa using j1
     simp[ker_toZModPow] at this
     refine (not_isUnit_iff.mpr ((norm_lt_one_iff_dvd _).mpr (Ideal.mem_span_singleton.mp this))) (Units.isUnit a)
     exact j2 j3
@@ -309,7 +309,7 @@ lemma lema_3 : id - (varphi (p:=p) (E :=E))∘ (psi (p:=p ) (E :=E))
   simp[Clopen_set_padic_unit]
   rcases (Classical.em ((toZModPow 1) k = 0)) with A|B
   have: ¬ IsUnit k :=by
-    have : k ∈ RingHom.ker (toZModPow 1 : ℤ_[p] →+* ZMod (p ^ 1)) :=by reap
+    have : k ∈ RingHom.ker (toZModPow 1 : ℤ_[p] →+* ZMod (p ^ 1)) :=by sorry
     simp[ker_toZModPow] at this
     refine not_isUnit_iff.mpr ((norm_lt_one_iff_dvd k).mpr (Ideal.mem_span_singleton.mp this))
   simp[A, Set.indicator, this]

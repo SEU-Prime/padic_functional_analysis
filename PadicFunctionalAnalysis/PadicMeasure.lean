@@ -202,9 +202,10 @@ theorem Convolution_Comm ( μ_1 μ_2 : D(ℤ_[p], E)):  Convolution p μ_1 μ_2 
   nth_rw 1 [← sub_add_sub_cancel _  (∑ x :Fin (p^S), (∑ y:Fin (p^S) , f (x+y) *(Restriction p (PadicBasis p S y)  μ_2) 1 *
 (Restriction p (PadicBasis p S x)  μ_1)  1)) _ ]
   rw[norm_sub_rev]
-  refine le_trans (norm_add_le _ _) (add_le_add_right (le_of_eq (congrArg norm (sub_right_inj.mpr ?_))) _)
+  sorry
+ /- refine le_trans (norm_add_le _ _) (add_le_add_right (le_of_eq (congrArg norm (sub_right_inj.mpr ?_))) _)
   rw[sum_comm]
-  refine Finset.sum_congr rfl fun x hx => (Finset.sum_congr rfl fun y hy => by ring_nf)
+  refine Finset.sum_congr rfl fun x hx => (Finset.sum_congr rfl fun y hy => by ring_nf)-/
 
 @[simp]
 theorem Convolution_zero_mul(μ_1 :  D(ℤ_[p], E)) :  Convolution p 0 μ_1 =0

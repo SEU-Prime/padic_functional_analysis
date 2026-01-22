@@ -10,7 +10,6 @@ package "padic_functional_analysis" where
   ]
 
 require "leanprover-community" / "mathlib"
-require "reap" from git "https://github.com/frenzymath/reap.git" @ "main"
 
 @[default_target]
 lean_lib «PadicFunctionalAnalysis» where
