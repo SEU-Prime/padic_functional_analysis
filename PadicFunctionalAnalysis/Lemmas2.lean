@@ -32,5 +32,8 @@ lemma IsUltrametricDist.Nonarchimedean {E :  Type*}[SeminormedAddCommGroup E]
       (IH hs fun b hb ↦ ht b (Finset.mem_insert_of_mem hb)))
   · simp_all
 
+lemma tsum_fun_zero {α : Type*} {β : Type*} [AddCommMonoid α] [TopologicalSpace α] {L : SummationFilter β}
+  {f : β → α} (hfg : ∀ (b : β), f b = 0) : ∑'[L] (b : β), f b = 0 := by
+  simpa using tsum_congr hfg
 
 end l1

@@ -194,13 +194,71 @@ def L0 : 𝒪[K]⸨X⸩ →+* AdicSeries 𝒪[K] where
   map_zero' := sorry
   map_add' := sorry
 
+#check hasSum_sum_of_ne_finset_zero
+
 
 noncomputable def L1  (t : ℕ) : SummableFamily 𝒪[K] ℕ  where
-  toFun n := ((-1) * ((PowerSeries.binomialSeries 𝒪[K] ((p : ℤ) ^ t) - 1 : AdicSeries 𝒪[K])
-  * single (- (p : ℤ) ^ n) 1 - 1)) ^ n
-  Summable g := by
+  toFun n := (-1) ^ n * ((PowerSeries.binomialSeries 𝒪[K] ((p : ℤ) ^ t) - 1 - (PowerSeries.X (R := 𝒪[K])) ^ (p ^ t) : 𝒪[K]⟦X⟧): AdicSeries 𝒪[K])
+  ^ n * (single (- ((p : ℤ) ^ t) ^ (n + 1)) 1)
+  Summable z := by
+    refine NonarchimedeanAddGroup.summable_of_tendsto_cofinite_zero ?_
+    rw[Nat.cofinite_eq_atTop, NormedAddCommGroup.tendsto_atTop]
+    intro s hs
+    obtain ⟨k, hk⟩ := PadicInt.exists_pow_neg_lt p hs
+    refine ⟨k , fun m hm => ?_⟩
+    have : ∃ f : 𝒪[K]⟦X⟧ , PowerSeries.binomialSeries 𝒪[K] ((p : ℤ) ^ t) - 1 - (PowerSeries.X) ^ (p ^ t) = p • f := by sorry
+    obtain ⟨f, hf⟩ := this
+    rw[hf]
+    simp only [nsmul_eq_mul, PowerSeriesEmbadding_mul, map_natCast, sub_zero ,
+     mul_pow , ←  mul_assoc , mul_comm, show (p : AdicSeries 𝒪[K]) ^ m = ((p ^ m : ℕ) : AdicSeries 𝒪[K]) by simp]
+    rw[mul_assoc ((p ^ m : ℕ) : AdicSeries 𝒪[K]) ((-1) ^ m)  _ , mul_assoc ((p ^ m : ℕ) : AdicSeries 𝒪[K]) _  _ , ← nsmul_eq_mul (p ^ m),
+    ← AdicSeries.single_zero_mul_eq_smul_nat, coeff_single_zero_mul]
+    simp only [norm_mul]
     sorry
+  Zero_AtBot' := by
+    sorry
+
+noncomputable def L2  (f : SummableFamily 𝒪[K] ℕ) : SummableFamily 𝒪[K] ℕ where
+  toFun n := f (n + 1)
+  Summable z := sorry
   Zero_AtBot' := sorry
+
+
+lemma L2_def {f : SummableFamily 𝒪[K] ℕ} (n : ℕ) : (L2 f) n = f (n + 1) := by rfl
+
+lemma L3 (f : SummableFamily 𝒪[K] ℕ)  : f.hsum = f 0 + (L2 f).hsum := by
+  ext n
+  refine Subtype.ext_iff.mp ?_
+  simp only [coeff_add, AdicSeries.SummableFamily.coeff_hsum, L2_def]
+  refine Summable.tsum_eq_zero_add (f.2 n)
+
+#check summable_mul_left_iff
+lemma varphi_inv (t : ℕ): (PowerSeries.binomialSeries 𝒪[K] ((p : ℤ_[p]) ^ t) - 1 : AdicSeries 𝒪[K]) * (L1 p (K := K) t).hsum  = 1 := by
+  have : (PowerSeries.binomialSeries 𝒪[K] ((p : ℤ_[p]) ^ t)  - 1 : AdicSeries 𝒪[K]) = (((Polynomial.X (R := 𝒪[K])) ^ (p ^ t) : 𝒪[K][X]) : AdicSeries 𝒪[K]) +
+  (((1 + Polynomial.X) ^ (p ^ t) - 1 - (Polynomial.X (R := 𝒪[K])) ^ (p ^ t) : 𝒪[K][X]): AdicSeries 𝒪[K])  := by
+    sorry
+  rw[this, add_mul]
+  nth_rw 1 [L3, mul_add, L1, SummableFamily.coe_mk]
+  simp only [pow_zero, mul_one, zero_add, pow_one,
+    one_mul, add_assoc]
+  have : (((Polynomial.X (R := 𝒪[K])) ^ (p ^ t) : 𝒪[K][X]) : AdicSeries 𝒪[K]) = single (p ^ t) 1 := by sorry
+  nth_rw 1 [this]
+  simp only [single_mul, add_neg_cancel, mul_one, Algebra_map_equiv, map_one, add_eq_left,
+  ← Poly_smul_equiv, AdicSeries.SummableFamily.smul_to_hsum, ← AdicSeries.SummableFamily.hsum_add]
+  refine AdicSeries.SummableFamily.hsum_equiv_zero 𝒪[K] _ (SummableFamily.ext_iff.mpr fun a => ?_)
+  simp only [SummableFamily.coe_add, Pi.add_apply, SummableFamily.coe_zero, Pi.zero_apply, SummableFamily.smul_to_hi,
+  L2, L1]
+  simp[Poly_smul_equiv]
+  have :  ((1 + (PowerSeriesEmbadding K) PowerSeries.X) ^ p ^ t - 1 - (PowerSeriesEmbadding K) PowerSeries.X ^ p ^ t)
+    = ((PowerSeriesEmbadding K) (PowerSeries.binomialSeries (𝒪[K]) ((p : ℤ_[p]) ^ t)) - 1 -   (PowerSeriesEmbadding K) PowerSeries.X ^ p ^ t)
+    := by sorry
+  rw[this]
+  have : (PowerSeriesEmbadding K) PowerSeries.X ^ p ^ t = single (p ^ t) 1 := sorry
+  rw[this]
+  sorry
+
+
+
 
 lemma IsUnit_padic0 {r : ℤ_[p]} (hs : IsUnit r): IsUnit (PowerSeries.binomialSeries 𝒪[K] r - 1 : 𝒪[K]⸨X⸩) :=by
   refine HahnSeries.isUnit_of_isUnit_leadingCoeff_AddUnitOrder ?_ ?_
@@ -274,32 +332,46 @@ lemma IsUnit_Hascomp1 {f : AdicSeries 𝒪[K]} {a : ℤ_[p]} (ha : IsUnit a)
   exact Std.le_of_lt (half_pos hs)
 
 
-noncomputable def SummableFamily.comp1 {a : ℤ_[p]} (ha : IsUnit a) (f : SummableFamily 𝒪[K] ℤ) :
-SummableFamily 𝒪[K] ℤ  where
-  toFun n:= (f n) ∘ᵃ (IsUnit.unit (IsUnit_padic1 p ha))
-  Summable g:= by
+/-lemma L2 {a : ℤ_[p]} (ha : IsUnit a) (f : AdicSeries 𝒪[K]) :
+‖f ∘ᵃ (IsUnit.unit (IsUnit_padic1 p ha))‖ ≤ ‖f‖ :=
+  sorry
+
+
+noncomputable def SummableFamily.comp1 {a : ℤ_[p]} (ha : IsUnit a) (f : SummableFamily 𝒪[K] ℤ)
+: SummableFamily 𝒪[K] ℤ  where
+  toFun n := (f n) ∘ᵃ (IsUnit.unit (IsUnit_padic1 p ha))
+  Summable := sorry
+  Zero_AtBot' := by
+    sorry
+
+
+
+def SummableFamily.self (f : AdicSeries 𝒪[K]) : SummableFamily 𝒪[K] ℤ where
+  toFun n := single n (f.coeff n)
+  Summable z := by
 
     sorry
   Zero_AtBot' := sorry
 
-def SummableFamily.self (f : AdicSeries 𝒪[K]) : SummableFamily 𝒪[K] ℤ where
-    toFun n := single n (f.coeff n)
-    Summable g := by
-      sorry
-    Zero_AtBot' := sorry
-
-
-lemma Self.equiv (f : AdicSeries 𝒪[K]) : (SummableFamily.self f).hsum = f :=by sorry
+lemma Self.equiv (f : AdicSeries 𝒪[K]) : (SummableFamily.self f).hsum = f :=by
+  simp[SummableFamily.self, AdicSeries.SummableFamily.hsum]
+  ext g
+  simp
+  rw[← coeff_single_same g (f.coeff g)]
+  refine tsum_eq_single g fun j hj => ?_
+  exact coeff_single_of_ne (id (Ne.symm hj))
 
 lemma Comp.equiv1 {a : ℤ_[p]} (ha : IsUnit a) (f : AdicSeries 𝒪[K])
 : (SummableFamily.comp1 _ ha (SummableFamily.self f)).hsum
  =  f ∘ᵃ (IsUnit.unit (IsUnit_padic1 p ha)) := by
   ext n
   refine Subtype.ext_iff.mp ?_
-  simp [comp, IsUnit_Hascomp1,  SummableFamily.hsum]
+  simp [comp, SummableFamily.hsum]
   unfold SummableFamily.self SummableFamily.comp1
   simp[SummableFamily.coe_mk,single, comp,IsUnit_Hascomp1 p ha]
   sorry
+-/
+
 
 lemma binomialmul {a : ℤ_[p]} (ha : IsUnit a) (b : ℤ_[p]): (PowerSeries.binomialSeries 𝒪[K] b - 1) ∘ᶠ
  (PowerSeries.binomialSeries 𝒪[K] a - 1) =  (PowerSeries.binomialSeries 𝒪[K] (a * b) - 1) := by sorry
@@ -317,7 +389,7 @@ lemma IsUnit_padic2 {r : ℤ_[p]} (hr : IsUnit r) (s : ℤ_[p]) (hs : IsUnit (Po
   rw[this]
   refine inv_comp hs (IsUnit_Hascomp1 p hr) (IsUnit_Hascomp1 p hr)
 
-lemma IsUnit_padic (r : ℤ_[p]): IsUnit (PowerSeries.binomialSeries 𝒪[K] r - 1 : AdicSeries 𝒪[K]) :=by
+lemma IsUnit_padic (r : ℤ_[p]): IsUnit (PowerSeries.binomialSeries 𝒪[K] r - 1 : AdicSeries 𝒪[K]) := by
   rcases (Or.symm (Decidable.lt_or_eq_of_le (PadicInt.norm_le_one r))) with j1|j2
   have : IsUnit r := by exact PadicInt.isUnit_iff.mpr j1
   have : (PowerSeries.binomialSeries 𝒪[K] r - 1 : AdicSeries 𝒪[K]) = L0 (PowerSeries.binomialSeries 𝒪[K] r - 1 : 𝒪[K]⸨X⸩) := by
@@ -339,12 +411,13 @@ lemma IsUnit_padic (r : ℤ_[p]): IsUnit (PowerSeries.binomialSeries 𝒪[K] r -
 
 
 lemma IsUnit_Hascomp {f : AdicSeries 𝒪[K]} (a : ℤ_[p]) : f.HasComp (IsUnit.unit (IsUnit_padic p a)) := by
+
   sorry
 
-noncomputable def SummableFamily.comp (a : ℤ_[p]) (f : SummableFamily 𝒪[K] ℤ) :
+/-noncomputable def SummableFamily.comp (a : ℤ_[p]) (f : SummableFamily 𝒪[K] ℤ) :
 SummableFamily 𝒪[K] ℤ  where
-  toFun n:= (f n) ∘ᵃ (IsUnit.unit (IsUnit_padic p a))
-  Summable := sorry
+  toFun n := (f n) ∘ᵃ (IsUnit.unit (IsUnit_padic p a))
+  Summable t := sorry
   Zero_AtBot' := sorry
 
 
@@ -371,11 +444,54 @@ lemma Compplus.equiv (a b: ℤ_[p]) (f : AdicSeries 𝒪[K]) : (SummableFamily.c
 
 lemma G_action_equiv (a b :ℤ_[p])  {f : AdicSeries 𝒪[K]} :
 (f ∘ᵃ (IsUnit.unit (IsUnit_padic p b))) ∘ᵃ (IsUnit.unit (IsUnit_padic p a)) =
-  f ∘ᵃ (IsUnit.unit (IsUnit_padic p (a * b))) :=by
+  f ∘ᵃ (IsUnit.unit (IsUnit_padic p (a * b))) := by
   rw [← Compplus.equiv , ← Comp.equiv]
   refine AdicSeries.SummableFamily.hsum_equiv 𝒪[K] ℤ (SummableFamily.ext _ _ fun a1 => ?_)
   simp [SummableFamily.self, SummableFamily.comp]
+
   sorry
+-/
+lemma G_action_equiv (a b :ℤ_[p])  {f : AdicSeries 𝒪[K]} :
+(f ∘ᵃ (IsUnit.unit (IsUnit_padic p b))) ∘ᵃ (IsUnit.unit (IsUnit_padic p a)) =
+  f ∘ᵃ (IsUnit.unit (IsUnit_padic p (a * b))) := by
+  ext n
+  simp[comp, IsUnit_Hascomp]
+  have (m : ℤ): ((IsUnit.unit (IsUnit_padic p (K := K) (a * b))) ^ m).1.coeff n = ∑' (k : ℤ) ,
+   (((IsUnit.unit (IsUnit_padic p (K := K) b)) ^ m).1.coeff k) *
+    (((IsUnit.unit (IsUnit_padic p (K := K) a)) ^ k).1.coeff n):= by sorry
+  simp[this]
+  have (a_1 : ℤ):
+     (∑' (k : ℤ), f.coeff k * ((IsUnit.unit (IsUnit_padic p (K := K) b)) ^ k).1.coeff a_1) *
+    ((IsUnit.unit (IsUnit_padic p (K := K) a)) ^ a_1).1.coeff n =  ∑' (k : ℤ) ,
+    f.coeff k * ((IsUnit.unit (IsUnit_padic p (K := K) b)) ^ k).1.coeff a_1 *
+    ((IsUnit.unit (IsUnit_padic p (K := K) a)) ^ a_1).1.coeff n
+     := by
+      rw[Summable.tsum_mul_right]
+      sorry
+  simp only[this]
+  have :
+  ∑' (a_1 : ℤ) ,∑' (k : ℤ) ,
+    f.coeff k * ((IsUnit.unit (IsUnit_padic p (K := K) b)) ^ k).1.coeff a_1 *
+    ((IsUnit.unit (IsUnit_padic p (K := K) a)) ^ a_1).1.coeff n =
+  ∑' (k : ℤ) , ∑' (a_1 : ℤ) ,
+    f.coeff k * ((IsUnit.unit (IsUnit_padic p (K := K) b)) ^ k).1.coeff a_1 *
+    ((IsUnit.unit (IsUnit_padic p (K := K) a)) ^ a_1).1.coeff n
+  := by
+    refine Summable.tsum_comm ?_
+    rw [NonarchimedeanAddGroup.summable_iff_tendsto_cofinite_zero]
+    sorry
+  simp[this]
+  have (k : ℤ) :
+    ∑' (a_1 : ℤ) ,
+    f.coeff k * ((IsUnit.unit (IsUnit_padic p (K := K) b)) ^ k).1.coeff a_1 *
+    ((IsUnit.unit (IsUnit_padic p (K := K) a)) ^ a_1).1.coeff n =
+    f.coeff k * ∑' (a_1 : ℤ) , ((IsUnit.unit (IsUnit_padic p (K := K) b)) ^ k).1.coeff a_1 *
+    ((IsUnit.unit (IsUnit_padic p (K := K) a)) ^ a_1).1.coeff n := by
+      rw[← Summable.tsum_mul_left]
+      refine tsum_congr (fun p => by ring_nf)
+      sorry
+  simp only[this]
+
 
 noncomputable def G_action :ℤ_[p] →* ((AdicSeries 𝒪[K]) →ₐ[𝒪[K]] (AdicSeries 𝒪[K])) where
   toFun a:= {
@@ -484,17 +600,8 @@ lemma p_pow_surj {a : ℝ} (sa : a > 0) : Function.Injective  (p_pow (K:=K) p sa
 lemma p_pow_zero {a : ℝ} (sa : a > 0) : p_pow (K := K) p sa 0 =0 :=by sorry
 lemma p_pow_trans{f : AdicSeries 𝒪[K]}(sa : (p : ℝ)^(-1 : ℤ) *‖f‖ > 0): Ideal_quot_map (K := K) sa (varphi p f) = (p_pow (K := K) p sa
   (Ideal_quot_map (K := K) sa f)) := by
-  simp[varphi, G_action,← Comp.equiv, lift_comp,← p_pow_equiv]
-  have {x y :  HahnSeries.SummableFamily ℤ (𝒪[K] ⧸ (norm_le_Ideal sa))  ℤ} (rs : x = y): x.hsum =y.hsum :=by rw[rs]
-  refine this (HahnSeries.SummableFamily.ext_iff.mpr fun n => ?_)
-  simp only [Int.reduceNeg, Ideal_quot_map_lift, SummableFamily.comp, SummableFamily.self,
-    SummableFamily.coe_mk, PowerSeries.binomialSeries_nat, map_pow, map_add, map_one,
-    HahnSeries.SummableFamily.coe_mk, p_pow_series]
-
-
   sorry
 
-#check Comp.equiv
 lemma psi_only {x : Fin p → AdicSeries 𝒪[K]} (hp : ∑ i :Fin p , PowerSeries.binomialSeries 𝒪[K] (i.1 : ℤ) •
  varphi p (x i) = 0) :
   ∀ i , x i = 0 := by

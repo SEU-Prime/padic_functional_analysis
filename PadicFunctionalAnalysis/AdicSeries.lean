@@ -32,7 +32,7 @@ import PadicFunctionalAnalysis.PadicField
 -/
 
 
-open Finset Function Filter Metric PowerSeries
+open Finset Function Filter Metric PowerSeries Polynomial
 open ValuativeRel Valued.integer
 
 open scoped WithZero
@@ -120,7 +120,7 @@ theorem coeff_single_same (a : ℤ) (r : K) : (single a r).coeff a = r := by
 
 @[simp]
 theorem coeff_single_of_ne (h : b ≠ a) : (single a r).coeff b = 0 := by
-  unfold single Pi.single update
+  unfold single Pi.single Function.update
   simp only [ZeroHom.coe_mk]
   exact (Ne.dite_eq_right_iff fun h_1 a ↦ h h_1).mpr h
 
@@ -342,7 +342,7 @@ def single.linearMap (a :ℤ) : 𝒪[K] →ₗ[ℤ_[p]] (AdicSeries 𝒪[K]) :=
       ext b
       simp only [ZeroHom.toFun_eq_coe, AddMonoidHom.toZeroHom_coe,
       addMonoidHom_apply_coeff, RingHom.id_apply, coeff_smul']
-      unfold Pi.single update
+      unfold Pi.single Function.update
       simp only [eq_rec_constant, Pi.zero_apply, dite_eq_ite, smul_ite, smul_zero]
       }
 
@@ -500,7 +500,7 @@ theorem coeff_mul_comm {x y : (AdicSeries 𝒪[K])} {a} :
 theorem coeff_single_mul_add {r : 𝒪[K]} {a b} {x: (AdicSeries 𝒪[K])}
 : (single b r * x).coeff (a + b) = r * x.coeff a := by
   simp only[coeff_mul]
-  unfold single Pi.single update
+  unfold single Pi.single Function.update
   simp only [ eq_rec_constant, Pi.zero_apply, dite_eq_ite, ZeroHom.coe_mk,
   ite_mul, zero_mul,Set.top_eq_univ]
   have :Function.support  (fun a : (Set.univ.addAntidiagonal Set.univ (a+b)) ↦
@@ -533,7 +533,11 @@ theorem single_zero_mul_eq_smul {r} {x: AdicSeries 𝒪[K]} :
   rw[coeff_single_zero_mul]
   rfl
 
-
+@[simp]
+theorem single_zero_mul_eq_smul_nat {r : ℕ} {x: AdicSeries 𝒪[K]} :
+    single 0 (r : 𝒪[K]) * x = r • x := by
+  rw[single_zero_mul_eq_smul]
+  exact Nat.cast_smul_eq_nsmul (↥𝒪[K]) r x
 
 @[simp]
 theorem single_mul {r s : 𝒪[K]} {a b} :
@@ -772,7 +776,7 @@ theorem Algebra_map_equiv_Z_p {e : ℤ_[p]}: single 0 (algebraMap _ 𝒪[K] e) =
   simp only [RingHom.coe_mk, MonoidHom.coe_mk, OneHom.coe_mk]
   ext n
   refine Subtype.ext_iff.mp ?_
-  simp [single, Pi.single ,update , coeff_smul', coeff_one, smul_ite, smul_zero]
+  simp [single, Pi.single ,Function.update , coeff_smul', coeff_one, smul_ite, smul_zero]
   refine ite_congr rfl (fun s => ?_) (congrFun rfl)
   refine Subtype.ext ?_
   sorry
@@ -930,10 +934,10 @@ def PowerSeriesEmbadding : 𝒪[K]⟦X⟧ →ₐ[𝒪[K]] AdicSeries 𝒪[K] whe
     simp [h1, ↓reduceIte]
     simp only [h2, ↓reduceIte]
   commutes' t1 :=by
-    simp only [algebraMap_eq,← Algebra_map_equiv, single]
+    simp only [PowerSeries.algebraMap_eq,← Algebra_map_equiv, single]
     ext n
     refine Subtype.ext_iff.mp ?_
-    simp[Pi.single, update]
+    simp[Pi.single, Function.update]
     sorry
 
 @[simp]
@@ -972,5 +976,22 @@ instance : IsScalarTower ℤ_[p] 𝒪[K] (AdicSeries 𝒪[K]) where
 
 end PowerSeriesEmbadding
 
+
+section Polymap
+
+variable (p : ℕ) [hp : Fact (Nat.Prime p)] (K : Type*) [NontriviallyNormedField K] [Algebra ℚ_[p] K] [NormEqRing ℚ_[p] K]
+[IsUltrametricDist K] [CompleteSpace K]
+
+instance : Algebra 𝒪[K][X] (AdicSeries 𝒪[K]) :=RingHom.toAlgebra ((PowerSeriesEmbadding K).toRingHom.comp
+  Polynomial.coeToPowerSeries.ringHom)
+
+instance : Coe 𝒪[K][X] (AdicSeries 𝒪[K]) := ⟨(PowerSeriesEmbadding K).toRingHom.comp Polynomial.coeToPowerSeries.ringHom⟩
+
+lemma Poly_Power_equiv (f : 𝒪[K][X]) : ((f : 𝒪[K]⟦X⟧) : (AdicSeries 𝒪[K])) =  f := by
+  simp
+
+lemma Poly_smul_equiv (f : 𝒪[K][X]) (g : AdicSeries 𝒪[K]) : f • g = (f : (AdicSeries 𝒪[K])) * g := by sorry
+
+end Polymap
 
 end AdicSeries

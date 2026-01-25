@@ -1,13 +1,13 @@
 import PadicFunctionalAnalysis.AdicSeries
 
 
-open Finset Function Filter Metric AdicSeries
+open Finset Function Filter Metric AdicSeries Polynomial
 open ValuativeRel Valued.integer
 open Pointwise
 
 noncomputable section
 
-
+set_option maxHeartbeats 100000000000
 namespace AdicSeries
 
 section
@@ -15,7 +15,7 @@ section
 structure SummableFamily (K) [NormedCommRing K] (α : Type*) where
   toFun : α → AdicSeries K
   Summable : ∀ g : ℤ , Summable  (fun a  => (toFun a).coeff g)
-  Zero_AtBot' := Tendsto (fun g  =>  ∑' a , (toFun a).coeff g) (atBot) (nhds 0)
+  Zero_AtBot' : Tendsto (fun g  =>  ∑' a , (toFun a).coeff g) (atBot) (nhds 0)
 
 end
 
@@ -68,20 +68,6 @@ theorem coe_zero : ((0 : SummableFamily R α) : α → AdicSeries R) = 0 :=
 theorem zero_apply {a : α} : (0 : SummableFamily R α) a = 0 :=
   rfl
 
-section SMul
-
-
-variable (p : ℕ) [hp : Fact (Nat.Prime p)] (K : Type*) [NontriviallyNormedField K]
-  [Algebra ℚ_[p] K] [NormEqRing ℚ_[p] K] [IsUltrametricDist K] (β)
-
-instance : SMul ℤ_[p] (SummableFamily 𝒪[K] β) :=
-  ⟨fun r t =>
-    { toFun := r • t
-      Summable := sorry
-      Zero_AtBot' := sorry } ⟩
-
-end SMul
-
 
 
 /-- The infinite sum of a `SummableFamily` of Hahn series. -/
@@ -89,8 +75,10 @@ def hsum (s : SummableFamily R α) : AdicSeries R := AdicSeries.mk (fun g =>  �
 
 
 @[simp]
-theorem coeff_hsum {s : SummableFamily R α} {g : ℕ} : s.hsum.coeff g = ∑' i, (s i).coeff g := by
+theorem coeff_hsum {s : SummableFamily R α} {g : ℤ} : s.hsum.coeff g = ∑' i, (s i).coeff g := by
   simp[hsum]
+
+
 
 @[simp]
 theorem hsum_zero : (0 : SummableFamily R α).hsum = 0 := by
@@ -113,3 +101,47 @@ theorem coeff_hsum_eq_sum_of_subset {s : SummableFamily R α} {g : ℕ}
 @[simp]
 theorem hsum_equiv  {s j : SummableFamily R α} (e : s = j) : s.hsum = j.hsum := by
   rw[e]
+
+@[simp]
+theorem hsum_equiv_zero  {s : SummableFamily R α} (e : s = 0) : s.hsum = 0 := by
+  rw[e]
+  simp
+
+section SMul
+
+
+variable (p : ℕ) [hp : Fact (Nat.Prime p)] (K : Type*) [NontriviallyNormedField K]
+ [Algebra ℚ_[p] K] [NormEqRing ℚ_[p] K] [IsUltrametricDist K] (β)
+
+instance : SMul ℤ_[p] (SummableFamily 𝒪[K] β) :=
+  ⟨fun r t =>
+    { toFun := r • t
+      Summable := sorry
+      Zero_AtBot' := sorry } ⟩
+
+
+variable [CompleteSpace K]
+
+
+#check summable_sum
+instance : SMul 𝒪[K][X] (SummableFamily 𝒪[K] β) :=
+  ⟨fun r t =>
+    { toFun := r • t
+      Summable g := by
+        simp
+        have {a} : r • t a = (r : AdicSeries 𝒪[K]) * t a := by rfl
+        simp only [this, AlgHom.toRingHom_eq_coe, RingHom.coe_comp, RingHom.coe_coe, comp_apply,
+          coeToPowerSeries.ringHom_apply, coeff_mul]
+        have {a} : ∑' (a_1 : (Set.addAntidiagonal ⊤ ⊤ g)), ((PowerSeriesEmbadding K) r).coeff (a_1).1.1 * (t a).coeff (a_1).1.2
+          = ∑ i ∈ Polynomial.support r , ((PowerSeriesEmbadding K) r).coeff i * (t a).coeff (g - i) := by
+          sorry
+        simp only[this]
+        refine summable_sum fun i hi => ?_
+        exact (t.2 (g - (i : ℤ))).mul_left _
+      Zero_AtBot' := sorry } ⟩
+
+lemma smul_to_hi (f : 𝒪[K][X]) (h : (SummableFamily 𝒪[K] β)) {i} : (f • h) i =f • h i := by rfl
+
+lemma smul_to_hsum (f : 𝒪[K][X]) (h : (SummableFamily 𝒪[K] β)) : f • h.hsum = (f • h).hsum := by sorry
+
+end SMul
