@@ -762,6 +762,14 @@ lemma psi_equiv  {x y : Fin p → AdicSeries 𝒪[K]} {f : AdicSeries 𝒪[K]} (
 
 
 lemma varphi_equiv : varphi p (single (-1) 1) = (L1 p (K := K) 1).hsum := by sorry
+
+lemma psi_exist00 : ∃ z : Fin p → AdicSeries 𝒪[K] , 1  =
+ ∑ i :Fin p , PowerSeries.binomialSeries 𝒪[K] (i.1 : ℤ) • varphi p (z i) := sorry
+
+lemma psi_exist01 : ∃! z : Fin p → AdicSeries 𝒪[K] , 1  =
+ ∑ i :Fin p , PowerSeries.binomialSeries 𝒪[K] (i.1 : ℤ) • varphi p (z i) := sorry
+
+
 lemma psi_exist1 : single (-1) (1 : 𝒪[K]) = ∑ i :Fin p , PowerSeries.binomialSeries 𝒪[K] (i.1 : ℤ) •
 varphi p (single (-1) 1) := by
   simp only[← sum_smul, Int.reduceNeg, PowerSeries.binomialSeries_nat]
@@ -786,6 +794,86 @@ single (-1) 1 = ∑ i :Fin p , PowerSeries.binomialSeries 𝒪[K] (i.1 : ℤ) �
   refine ⟨fun i => single (-1) 1 , ⟨by simpa using psi_exist1 p, fun y hy => ?_ ⟩⟩
   simp only at hy
   refine _root_.funext fun t => (psi_equiv p hy (psi_exist1 p (K := K)) t)
+
+lemma psi_mul  {x y : Fin p → AdicSeries 𝒪[K]} {f g: AdicSeries 𝒪[K]} (hx : f = ∑ i :Fin p , PowerSeries.binomialSeries 𝒪[K] (i.1 : ℤ) •
+ varphi p (x i) ) (hy :  g = ∑ i :Fin p , PowerSeries.binomialSeries 𝒪[K] (i.1 : ℤ) •
+ varphi p (y i) ): ∃ z : Fin p → AdicSeries 𝒪[K] , f * g  = ∑ i :Fin p , PowerSeries.binomialSeries 𝒪[K] (i.1 : ℤ) • varphi p (z i) :=by
+  sorry
+
+lemma single_psi_mul (n : ℕ)  :∃ z : Fin p → AdicSeries 𝒪[K] , single (- n : ℤ) (1 : 𝒪[K]) =  ∑ i :Fin p ,
+ PowerSeries.binomialSeries 𝒪[K] (i.1 : ℤ) • varphi p (z i) := by
+  induction' n with d hd
+  simp only [CharP.cast_eq_zero, neg_zero, Algebra_map_equiv, map_one]
+  exact psi_exist00 p
+  simp only [Nat.cast_add, Nat.cast_one, neg_add_rev, Int.reduceNeg]
+  rw[show single (-1 + -↑d) (1 : 𝒪[K]) = single (-1) 1 * single (-d : ℤ) 1 by simp only [Int.reduceNeg,
+    single_mul, mul_one]]
+  obtain ⟨m , hm⟩ := hd
+  refine psi_mul p (psi_exist1 p) hm
+
+def AdicSeries_to_PS (f :  AdicSeries 𝒪[K]) : 𝒪[K]⟦X⟧ :=  PowerSeries.mk (fun n => f.coeff n)
+
+
+variable[CharZero K]
+lemma psi_exsit30 (f : 𝒪[K]⟦X⟧): ∃! x : Fin p → AdicSeries 𝒪[K] ,
+f = ∑ i :Fin p , PowerSeries.binomialSeries 𝒪[K] (i.1 : ℤ) • varphi p (x i) :=by
+  obtain ⟨u , ⟨su1, su2⟩⟩ := PowerSeries.psi_exsit p K f
+  refine ⟨fun i => u i , ?_⟩
+  sorry
+
+lemma psi_exsit31 (f : 𝒪[K]⟦X⟧): ∃! x : Fin p → AdicSeries 𝒪[K] ,
+f = ∑ i :Fin p , PowerSeries.binomialSeries 𝒪[K] (i.1 : ℤ) • varphi p (x i) :=by
+  sorry
+
+
+#check Nat.choose
+noncomputable def Nat_Composition (f :  AdicSeries 𝒪[K]) : SummableFamily 𝒪[K] ℕ where
+  toFun
+    |  0 => AdicSeries_to_PS f
+    |  n + 1 => single (- n) (f.coeff (- n))
+  Summable := sorry
+  Zero_AtBot' := sorry
+
+noncomputable def Composition_psi (f :  AdicSeries 𝒪[K]) (i : Fin p) : SummableFamily 𝒪[K] ℕ where
+  toFun
+    |  0 => (psi_exsit31 p (AdicSeries_to_PS f)).choose i
+    |  n + 1 => f.coeff (- n) • (single_psi_mul p n).choose i
+  Summable := sorry
+  Zero_AtBot' := sorry
+
+lemma L5 (f :  AdicSeries 𝒪[K]) : (Nat_Composition f).hsum = f := sorry
+
+
+noncomputable def Composition_psi_varphi (f :  AdicSeries 𝒪[K]) (i : Fin p) : SummableFamily 𝒪[K] ℕ where
+  toFun
+    |  0 => varphi p ((psi_exsit31 p (AdicSeries_to_PS f)).choose i)
+    |  n + 1 => varphi p ( f.coeff (- n) • (single_psi_mul p n).choose i)
+  Summable := sorry
+  Zero_AtBot' := sorry
+
+lemma L4 (f :  AdicSeries 𝒪[K]) (i : Fin p) : varphi p ((Composition_psi p f i).hsum) =
+(Composition_psi_varphi p f i).hsum := by
+  rw[L3, L3 (Composition_psi_varphi p f i) , Composition_psi_varphi , Composition_psi]
+  simp[L2]
+  ext n
+  simp only [varphi, LMap, comp, PowerSeries.binomialSeries_nat, map_pow, map_add, map_one,
+    AlgHom.coe_mk, RingHom.coe_mk, MonoidHom.coe_mk, OneHom.coe_mk, SummableFamily.coeff_hsum,
+    SummableFamily.coe_mk, coeff_smul, smul_eq_mul, smul_dite, smul_zero, SetLike.coe_eq_coe]
+  simp only[IsUnit_Hascomp p (r := p) (K := K) (Ne.symm (NeZero.ne' _)), ↓reduceDIte,  coeff_smul,
+    smul_eq_mul]
+  sorry
+
+
+lemma psi_exsit_0 (f : AdicSeries 𝒪[K]): ∃ x : Fin p → AdicSeries 𝒪[K] ,
+f = ∑ i :Fin p , PowerSeries.binomialSeries 𝒪[K] (i.1 : ℤ) • varphi p (x i) :=by
+  refine ⟨fun i => (Composition_psi p f i).hsum , ?_⟩
+  simp only[L4]
+  have  (i : ℕ) (f : AdicSeries 𝒪[K]): PowerSeries.binomialSeries 𝒪[K] (i : ℤ) • f =
+    ((1 : 𝒪[K][X]) + Polynomial.X) ^ i • f  := sorry
+  simp only [this, AdicSeries.SummableFamily.smul_to_hsum, ← AdicSeries.SummableFamily.hsum_sum]
+  nth_rw 1 [ ← L5 f]
+  refine AdicSeries.SummableFamily.hsum_equiv _ _ ?_
+  sorry
 
 
 lemma psi_exsit (f : AdicSeries 𝒪[K]): ∃! x : Fin p → AdicSeries 𝒪[K] ,

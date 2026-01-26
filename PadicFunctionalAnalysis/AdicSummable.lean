@@ -94,6 +94,18 @@ theorem hsum_add {s t : SummableFamily R α} : (s + t).hsum = s.hsum + t.hsum :=
   exact s.Summable g
   exact t.Summable g
 
+instance : AddCommMonoid (SummableFamily R α) where
+  add_assoc := sorry
+  zero_add := sorry
+  add_zero := sorry
+  nsmul := sorry
+  nsmul_zero := sorry
+  nsmul_succ := sorry
+  add_comm := sorry
+
+theorem hsum_sum {n : ℕ}{s : Fin n → SummableFamily R α} : (∑ i : Fin n , s i).hsum = ∑ i : Fin n , (s i).hsum := by
+  sorry
+
 theorem coeff_hsum_eq_sum_of_subset {s : SummableFamily R α} {g : ℕ}
  : s.hsum.coeff g = ∑' i, (s i).coeff g := by
   simp
