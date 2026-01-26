@@ -102,6 +102,13 @@ noncomputable def G_action :
     simp only [this, comp_X]
   map_mul' _ _ := by ext _ ; simp[G_action_equiv]
 
+noncomputable def Gal_action :
+(ℤ_[p])ˣ →* (𝒪[K]⟦X⟧ →ₐ[𝒪[K]] 𝒪[K]⟦X⟧) where
+  toFun c:= G_action p _ c.1
+  map_one' :=by simp
+  map_mul' _ _ := by simp
+
+
 
 noncomputable def varphi : 𝒪[K]⟦X⟧ →ₐ[𝒪[K]] 𝒪[K]⟦X⟧ := (G_action p _ p)
 

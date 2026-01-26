@@ -744,6 +744,10 @@ def single_zero.ringMap  : 𝒪[K] →+* (AdicSeries 𝒪[K]) :=
 
       }
 
+instance : NoZeroDivisors (AdicSeries 𝒪[K]) := by
+  sorry
+
+
 instance :Algebra 𝒪[K] (AdicSeries 𝒪[K]) :=by
   refine Algebra.ofModule ?_ ?_
   intro a b c

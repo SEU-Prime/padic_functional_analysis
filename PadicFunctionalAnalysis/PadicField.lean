@@ -145,6 +145,11 @@ lemma norm_eq_int  (x : ℤ_[p])(y : 𝒪[K]) : ‖x • y‖ = ‖x‖ * ‖y�
   refine Or.symm (Or.inr (?_))
   exact Eq.symm (NormEqRing.Norm_equiv _)
 
+instance :  Module.IsTorsionFree ℤ_[p] 𝒪[K] := by
+  refine Module.isTorsionFree_iff_smul_eq_zero.mpr fun r k hrk => ?_
+  simpa[hrk] using (norm_eq_int _ _ r k)
+
+
 instance : IsBoundedSMul ℤ_[p] 𝒪[K] where
   dist_smul_pair' l1 l2 l3 := sorry
   dist_pair_smul' := sorry
