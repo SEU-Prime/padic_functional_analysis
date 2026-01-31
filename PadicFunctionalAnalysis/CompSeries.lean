@@ -15,8 +15,10 @@ open scoped PowerSeries LaurentSeries
 
 namespace AdicSeries
 -- ∀ d, ∃ N, ∀ n, N ≤ n → (coeff n f) * coeff d (g^n) = 0
+
+
 def HasComp  (f : AdicSeries 𝒪[K]) (g : (AdicSeries 𝒪[K])ˣ): Prop :=
-(( ∀ d ≥ 0, ∃ N, ∀ n, N ≤ n → f.coeff n * (g ^ n).1.coeff d = 0) ∧ (∀ d < 0 , ∀ n, 0 < n → f.coeff n * (g ^ n).1.coeff d = 0)) ∧
+(∀ n : ℤ , Summable (fun a => f.coeff a * ((g ^ a).1).coeff n) ) ∧
 (Tendsto (fun n ↦ ∑' (a : ℤ), f.coeff a * ((g ^ a).1).coeff n) atBot (nhds 0))
 
 
@@ -60,211 +62,56 @@ lemma Summable_of_Z {f g : ℤ → 𝒪[K]} (hf : Tendsto f atBot (nhds 0))
     (norm_nonneg _) Real.zero_lt_one
 
 
-lemma coeff_summable (f : AdicSeries 𝒪[K]) (g : (AdicSeries 𝒪[K])ˣ) (d : ℤ) (fg : f.HasComp g) :
-Summable fun (n : ℤ) =>  f.coeff n * (g ^ n).1.coeff d := by
-  have (n : ℤ) : f.coeff n * (g ^ n).1.coeff d = (if n < 0 then f.coeff n else 1) * (if n ≥ 0 then f.coeff n • (g ^ n).1.coeff d
-   else (g ^ n).1.coeff d) := by
-     rcases le_or_gt 0 n with j1|j2
-     simp[j1]
-     simp[j2]
-  simp only[this]
-  simp only [smul_eq_mul]
-  refine Summable_of_Z (NormedAddCommGroup.tendsto_atBot.mpr fun s hs => ?_)
-    (NormedAddCommGroup.tendsto_atTop.mpr fun s hs => ?_)
-  obtain ⟨k, hk⟩ := NormedAddCommGroup.tendsto_atBot.mp f.2 s hs
-  refine ⟨min (-1) k , fun m hm => ?_⟩
-  simp at hm
-  simp only [Int.lt_of_le_sub_one (b := 0) hm.1, ↓reduceIte, sub_zero]
-  simpa using hk m hm.2
-  rcases le_or_gt 0 d with j1|j2
-  obtain ⟨t,ht⟩:= fg.1.1 d j1
-  refine ⟨max 0 t, fun n hn => ?_⟩
-  simp only [sup_le_iff] at hn
-  simpa [ge_iff_le, hn.1, ↓reduceIte, ht n hn.2, sub_self, norm_zero]
-  refine ⟨1, fun n hn => ?_⟩
-  have : n ≥ 0 := by exact Int.le_of_lt hn
-  simpa [ge_iff_le, this, ↓reduceIte, sub_zero, fg.1.2 d j2 n hn]
-
-
 theorem add_HasComp {f₁ f₂ : AdicSeries 𝒪[K]} {g : (AdicSeries 𝒪[K])ˣ}
 (h₁ : f₁.HasComp g) (h₂ : f₂.HasComp g) :
     (f₁ + f₂).HasComp g := by
-  obtain ⟨⟨N1, S1⟩, L1⟩ := h₁
-  obtain ⟨⟨N2, S2⟩, L2⟩ := h₂
-  refine ⟨⟨fun d nd => ?_, fun d nd n hn => ?_⟩,?_⟩
-  obtain ⟨K1, hk1⟩ := N1 d nd
-  obtain ⟨K2, hk2⟩ := N2 d nd
-  refine ⟨max K1 K2, fun t ht => ?_⟩
-  simp at ht
-  simp[RightDistribClass.right_distrib, hk1 t ht.1, hk2 t ht.2]
-  simp[RightDistribClass.right_distrib, S1 d nd n hn, S2 d nd n hn]
-  have (n : ℤ) : ∑' (a : ℤ), (f₁ + f₂).coeff a * ((g ^ a).1).coeff n = ∑' (a : ℤ), f₁.coeff a * ((g ^ a).1).coeff n
-    + ∑' (a : ℤ), f₂.coeff a * ((g ^ a).1).coeff n := by
-    simp[RightDistribClass.right_distrib]
-    refine Summable.tsum_add (coeff_summable f₁ g n ⟨⟨N1, S1⟩, L1⟩) (coeff_summable f₂ g n ⟨⟨N2, S2⟩, L2⟩)
-  simpa only[this, add_zero] using L1.add L2
+  obtain ⟨N1, L1⟩ := h₁
+  obtain ⟨N2, L2⟩ := h₂
+  refine ⟨fun n => ?_ , ?_⟩
+  · simpa [add_mul] using (N1 n).add (N2 n)
+  · simpa only[← coeff_add , ← add_mul, ← Summable.tsum_add (N1 _) (N2 _), add_zero] using L1.add L2
 
 theorem add_comp {f₁ f₂ : AdicSeries 𝒪[K]} {g : (AdicSeries 𝒪[K])ˣ} (h₁ : f₁.HasComp g) (h₂ : f₂.HasComp g) :
     (f₁ + f₂) ∘ᵃ g =f₁ ∘ᵃ g + f₂ ∘ᵃ g  :=by
     ext n
-    simp[comp,h₁,h₂,add_HasComp h₁ h₂,add_mul, (Summable.tsum_add (coeff_summable _ _ _ h₁)
-    (coeff_summable _ _ _ h₂))]
+    simp[comp,h₁,h₂,add_HasComp h₁ h₂,add_mul, (Summable.tsum_add (h₁.1 _) (h₂.1 _))]
 
-theorem one_HasComp {g : (AdicSeries 𝒪[K])ˣ} : (1 : ( AdicSeries 𝒪[K])).HasComp g := by
-  have l1 {n} : ∑' (a : ℤ), (if a = 0 then coeff ((g ^ a).1) n else 0) =
-    ∑ a ∈ {( 0 : ℤ)}, if a = 0 then coeff ((g ^ a).1) n else 0 := by
-    refine tsum_eq_sum fun b hb => (by simp at hb ; simp[hb])
-  refine ⟨⟨fun s hs=> ⟨1 , fun n hn => ?_⟩, fun d hd n hn => ?_⟩ , NormedAddCommGroup.tendsto_atBot.mpr fun s hs => ⟨-1 , fun n hi => ?_⟩⟩
-  simp only [coeff_one, show ¬n = 0 by exact Int.ne_of_gt hn, ↓reduceIte, zero_mul]
-  simp [coeff_one, show ¬n = 0 by exact Int.ne_of_gt hn]
-  simp
-  have : ¬ n = 0 :=by
-    refine Int.ne_of_lt (Int.lt_of_le_sub_one hi)
-  simp[this, hs]
+theorem one_hascomp {g : (AdicSeries 𝒪[K])ˣ}  :
+  (1 : AdicSeries 𝒪[K]).HasComp g  :=by
+   refine ⟨fun n => ?_ ,?_ ⟩
+   simp[coeff_one]
+   sorry
+   simp
+   sorry
 
-theorem one_comp {g : (AdicSeries 𝒪[K])ˣ} : (1 : AdicSeries 𝒪[K]) ∘ᵃ g = 1 := by
-  ext n
-  have l1 {n}: ∑' (a : ℤ), (if a = 0 then coeff ((g ^ a).1) n else 0) =
-    ∑ a ∈ {( 0 :ℤ)}, if a = 0 then coeff ((g ^ a).1) n else 0 :=by
-    refine tsum_eq_sum fun b hb => (by simp at hb ; simp[hb])
-  simp[comp, one_HasComp, l1]
+theorem one_comp {g : (AdicSeries 𝒪[K])ˣ}   :
+    1 ∘ᵃ g = 1  :=by
+    ext n
+    simp [coeff_comp one_hascomp, coeff_one]
 
-theorem zero_HasComp {g : (AdicSeries 𝒪[K])ˣ} : (0 : AdicSeries 𝒪[K]).HasComp g :=
-⟨⟨fun d => by simp, fun s hs =>by simp⟩, by simp⟩
-
-theorem zero_comp {g : (AdicSeries 𝒪[K])ˣ} : (0 : AdicSeries 𝒪[K]) ∘ᵃ g = 0 := by simp[comp, zero_HasComp] ; rfl
-
-lemma uniform_stable_of_HasComp {f : AdicSeries 𝒪[K]} {g : (AdicSeries 𝒪[K])ˣ}(hfg : f.HasComp g) {n : ℤ} (hn : n ≥ 0):
-    ∃ N ≥ 0 , ∀ d m : ℤ, d ≤ n → N ≤ m → f.coeff m * (g ^ m).1.coeff d = 0  := by
-  have : ((range n.natAbs.succ).image (fun (d : ℕ) ↦ (hfg.1.1 d (Int.natCast_nonneg d)).choose)).Nonempty :=by
-      refine image_nonempty.mpr (Finset.nonempty_range_add_one)
-  use max (Finset.max' (H := this)) 1
-  refine ⟨by simp only [mul_eq_zero, Nat.succ_eq_add_one, ge_iff_le, le_sup_iff, zero_le_one, or_true],
-  fun d m hm sm => ?_⟩
-  simp only[sup_le_iff, max'_le_iff, mem_image, mem_range,
-    forall_exists_index, and_imp, forall_apply_eq_imp_iff₂] at sm
-  rcases (le_or_gt 0 d) with j1|j2
-  have := (hfg.1.1 d.natAbs (Int.natCast_nonneg d.natAbs)).choose_spec
-  rw[←Int.natAbs_of_nonneg j1]
-  refine this m (sm.1 d.natAbs (Int.ofNat_lt.mp ?_))
-  simp[Int.natAbs_of_nonneg j1,Int.natAbs_of_nonneg hn, Int.le_iff_lt_add_one.mp hm]
-  refine hfg.1.2 d j2 m ?_
-  have := sm.2
-  exact this
-
-theorem mul_HasComp {f₁ f₂ : AdicSeries 𝒪[K]} {g : (AdicSeries 𝒪[K])ˣ}
-(h₁ : f₁.HasComp g) (h₂ : f₂.HasComp g) : (f₁ * f₂).HasComp g := by
-  refine ⟨⟨fun d sd => ?_,fun d hd w hs => ?_⟩, ?_⟩
-  obtain ⟨N₁,hN₁⟩ := uniform_stable_of_HasComp h₁ sd
-  obtain ⟨N₂,hN₂⟩ := uniform_stable_of_HasComp h₂ sd
-  use N₁ + N₂
-  intro n hm
-  rw [coeff_mul, ← Summable.tsum_mul_right]
-  have  (i :(Set.addAntidiagonal ⊤ ⊤ n)) : f₁.coeff i.1.1 * f₂.coeff i.1.2 * ((g ^ n).1).coeff d = 0 := by
-  /-dsimp at hij ⊢
-  rw [←hij, pow_add, coeff_mul, mul_sum]-/
-    sorry
-  simp[this]
-  sorry
-  rw [coeff_mul, ← Summable.tsum_mul_right]
-  sorry
-  sorry
-  sorry
-
-theorem mul_comp {f₁ f₂ : AdicSeries 𝒪[K]} {g : (AdicSeries 𝒪[K])ˣ}
-(h₁ : f₁.HasComp g) (h₂ : f₂.HasComp g) : (f₁ * f₂) ∘ᵃ g = f₁ ∘ᵃ g * f₂ ∘ᵃ g := by
-  simp only [comp, mul_HasComp h₁ h₂, ↓reduceDIte, coeff_mul, h₁, h₂]
-  ext n
-  simp
-  sorry
-
-theorem inv_comp {f : AdicSeries 𝒪[K]} {g : (AdicSeries 𝒪[K])ˣ} (hf : IsUnit f)
-(h₁ : f.HasComp g) (h₂ : (IsUnit.unit hf)⁻¹.1.HasComp g) : IsUnit (f ∘ᵃ g) :=  isUnit_iff_exists_inv.mpr
- ⟨((IsUnit.unit hf)⁻¹.1 ∘ᵃ g) , by simp[← mul_comp h₁ h₂, one_comp]⟩
 
 
 def L0 : 𝒪[K]⸨X⸩ →+* AdicSeries 𝒪[K] where
   toFun := fun
     | x => {
-      coeff := x.1
-      Zero_AtBot' := sorry
+      coeff := x.coeff
+      Zero_AtBot' := isPWO_to_ZeroAtBot _ x.isPWO_support'
     }
-  map_one' := sorry
-  map_mul' := sorry
-  map_zero' := sorry
-  map_add' := sorry
-
-#check hasSum_sum_of_ne_finset_zero
-
-
-noncomputable def L1  (t : ℕ) : SummableFamily 𝒪[K] ℕ  where
-  toFun n := (-1) ^ n * ((PowerSeries.binomialSeries 𝒪[K] ((p : ℤ) ^ t) - 1 - (PowerSeries.X (R := 𝒪[K])) ^ (p ^ t) : 𝒪[K]⟦X⟧): AdicSeries 𝒪[K])
-  ^ n * (single (- ((p : ℤ) ^ t) ^ (n + 1)) 1)
-  Summable z := by
-    refine NonarchimedeanAddGroup.summable_of_tendsto_cofinite_zero ?_
-    rw[Nat.cofinite_eq_atTop, NormedAddCommGroup.tendsto_atTop]
-    intro s hs
-    obtain ⟨k, hk⟩ := PadicInt.exists_pow_neg_lt p hs
-    refine ⟨k , fun m hm => ?_⟩
-    have : ∃ f : 𝒪[K]⟦X⟧ , PowerSeries.binomialSeries 𝒪[K] ((p : ℤ) ^ t) - 1 - (PowerSeries.X) ^ (p ^ t) = p • f := by sorry
-    obtain ⟨f, hf⟩ := this
-    rw[hf]
-    simp only [nsmul_eq_mul, PowerSeriesEmbadding_mul, map_natCast, sub_zero ,
-     mul_pow , ←  mul_assoc , mul_comm, show (p : AdicSeries 𝒪[K]) ^ m = ((p ^ m : ℕ) : AdicSeries 𝒪[K]) by simp]
-    rw[mul_assoc ((p ^ m : ℕ) : AdicSeries 𝒪[K]) ((-1) ^ m)  _ , mul_assoc ((p ^ m : ℕ) : AdicSeries 𝒪[K]) _  _ , ← nsmul_eq_mul (p ^ m),
-    ← AdicSeries.single_zero_mul_eq_smul_nat, coeff_single_zero_mul]
-    simp only [norm_mul]
+  map_one' := by
+    ext n
+    simp [coeff_one]
+  map_mul' x y := by
     sorry
-  Zero_AtBot' := by
-    sorry
+  map_zero' := by
+    ext n
+    simp
+  map_add' x y := by
+    ext n
+    simp
 
-noncomputable def L2  (f : SummableFamily 𝒪[K] ℕ) : SummableFamily 𝒪[K] ℕ where
-  toFun n := f (n + 1)
-  Summable z := sorry
-  Zero_AtBot' := sorry
 
-
-lemma L2_def {f : SummableFamily 𝒪[K] ℕ} (n : ℕ) : (L2 f) n = f (n + 1) := by rfl
-
-lemma L3 (f : SummableFamily 𝒪[K] ℕ)  : f.hsum = f 0 + (L2 f).hsum := by
-  ext n
-  refine Subtype.ext_iff.mp ?_
-  simp only [coeff_add, AdicSeries.SummableFamily.coeff_hsum, L2_def]
-  refine Summable.tsum_eq_zero_add (f.2 n)
-
-#check summable_mul_left_iff
-lemma varphi_inv (t : ℕ): (PowerSeries.binomialSeries 𝒪[K] ((p : ℤ_[p]) ^ t) - 1 : AdicSeries 𝒪[K]) * (L1 p (K := K) t).hsum  = 1 := by
-  have : (PowerSeries.binomialSeries 𝒪[K] ((p : ℤ_[p]) ^ t)  - 1 : AdicSeries 𝒪[K]) = (((Polynomial.X (R := 𝒪[K])) ^ (p ^ t) : 𝒪[K][X]) : AdicSeries 𝒪[K]) +
-  (((1 + Polynomial.X) ^ (p ^ t) - 1 - (Polynomial.X (R := 𝒪[K])) ^ (p ^ t) : 𝒪[K][X]): AdicSeries 𝒪[K])  := by
-    sorry
-  rw[this, add_mul]
-  nth_rw 1 [L3, mul_add, L1, SummableFamily.coe_mk]
-  simp only [pow_zero, mul_one, zero_add, pow_one,
-    one_mul, add_assoc]
-  have : (((Polynomial.X (R := 𝒪[K])) ^ (p ^ t) : 𝒪[K][X]) : AdicSeries 𝒪[K]) = single (p ^ t) 1 := by sorry
-  nth_rw 1 [this]
-  simp only [single_mul, add_neg_cancel, mul_one, Algebra_map_equiv, map_one, add_eq_left,
-  ← Poly_smul_equiv, AdicSeries.SummableFamily.smul_to_hsum, ← AdicSeries.SummableFamily.hsum_add]
-  refine AdicSeries.SummableFamily.hsum_equiv_zero 𝒪[K] _ (SummableFamily.ext_iff.mpr fun a => ?_)
-  simp only [SummableFamily.coe_add, Pi.add_apply, SummableFamily.coe_zero, Pi.zero_apply, SummableFamily.smul_to_hi,
-  L2, L1]
-  simp[Poly_smul_equiv]
-  have :  ((1 + (PowerSeriesEmbadding K) PowerSeries.X) ^ p ^ t - 1 - (PowerSeriesEmbadding K) PowerSeries.X ^ p ^ t)
-    = ((PowerSeriesEmbadding K) (PowerSeries.binomialSeries (𝒪[K]) ((p : ℤ_[p]) ^ t)) - 1 -   (PowerSeriesEmbadding K) PowerSeries.X ^ p ^ t)
-    := by sorry
-  rw[this]
-  have : (PowerSeriesEmbadding K) PowerSeries.X ^ p ^ t = single (p ^ t) 1 := sorry
-  rw[this]
+lemma is_Unit_ppow {t : ℕ} (ht : t ≥ 1):  IsUnit  (PowerSeries.binomialSeries 𝒪[K] ((p : ℤ_[p]) ^ t) - 1 : AdicSeries 𝒪[K]) :=
   sorry
-
-lemma is_Unit_ppow (t : ℕ):  IsUnit  (PowerSeries.binomialSeries 𝒪[K] ((p : ℤ_[p]) ^ t) - 1 : AdicSeries 𝒪[K]) := by
-  refine isUnit_iff_exists.mpr ⟨(L1 p (K := K) t).hsum , ⟨varphi_inv p t, by simpa only [mul_comm] using (varphi_inv p (K := K) t)⟩⟩
-
-lemma is_Unit_def (t : ℕ):  (IsUnit.unit (is_Unit_ppow p (K := K) t))⁻¹.1 = (L1 p (K := K) t).hsum := by
-  refine Units.inv_eq_of_mul_eq_one_left ?_
-  have : (IsUnit.unit (is_Unit_ppow p (K := K) t)).1 = (PowerSeries.binomialSeries 𝒪[K]
-    ((p : ℤ_[p]) ^ t) - 1 : AdicSeries 𝒪[K]) := by rfl
-  simpa only [this , mul_comm] using (varphi_inv p (K := K) t)
 
 
 lemma IsUnit_padic0 {r : ℤ_[p]} (hs : IsUnit r): IsUnit (PowerSeries.binomialSeries 𝒪[K] r - 1 : 𝒪[K]⸨X⸩) :=by
@@ -291,7 +138,56 @@ lemma IsUnit_padic1 {r : ℤ_[p]} (hs : IsUnit r): IsUnit (PowerSeries.binomialS
 
 lemma IsUnit_Hascomp1 {f : AdicSeries 𝒪[K]} {a : ℤ_[p]} (ha : IsUnit a)
 : f.HasComp (IsUnit.unit (IsUnit_padic1 p ha)) := by
+  refine ⟨fun n => AdicSeries.Summable_of_Z (f.2) ((NormedAddCommGroup.tendsto_atTop.mpr fun s hs => ⟨max 1 (n + 1), fun t ht => ?_⟩)) ,
+  ((NormedAddCommGroup.tendsto_atBot.mpr fun s hs => ?_))⟩
   have {n1 : ℤ}(HN1 : n1 ≥ 0): ((IsUnit.unit (IsUnit_padic1 p ha)) ^ n1).1 = (((PowerSeries.binomialSeries 𝒪[K] a - 1 ) ^ n1.natAbs : 𝒪[K]⟦X⟧): AdicSeries 𝒪[K])
+   := by
+    have : ((IsUnit.unit (IsUnit_padic1 p (K := K) ha)) ^ n1) = (IsUnit.unit ((IsUnit_padic1 p ha).pow n1.natAbs)) := by
+      rw[IsUnit.unit_pow (IsUnit_padic1 p (K := K) ha)]
+      nth_rw 1 [Int.eq_natAbs_of_nonneg HN1]
+      exact rfl
+    rw[this]
+    simp
+  simp at ht
+  simp only [this (Int.le_of_lt ht.1), sub_zero, gt_iff_lt]
+  simp only[PowerSeriesEmbadding, AlgHom.coe_mk, RingHom.coe_mk,
+   MonoidHom.coe_mk, OneHom.coe_mk]
+  rcases Decidable.em (n < 0) with j1|j2
+  simpa[j1] using hs
+  simp only [j2, ↓reduceIte]
+  have : (PowerSeries.coeff n.natAbs) ((PowerSeries.binomialSeries (𝒪[K]) a - 1) ^ t.natAbs) = 0 := by
+    refine PowerSeries.coeff_of_lt_order n.natAbs ?_
+    rw[PowerSeries.order_pow]
+    have : (PowerSeries.binomialSeries (𝒪[K]) a - 1).order = 1 := by
+      refine PowerSeries.order_eq.mpr ⟨fun i hi => ?_ ,fun i hi => ?_⟩
+      simp[show i = 1 by simpa using hi]
+      refine IsUnit.ne_zero ((IsUnit.mem_submonoid_iff a).mp ha)
+      simp[Nat.eq_zero_of_le_zero (by simpa using hi)]
+    simp[this]
+    refine Int.natAbs_lt_natAbs_of_nonneg_of_lt (by simpa using j2) ht.2
+  simpa[this]
+  obtain ⟨Q, hq⟩ := NormedAddCommGroup.tendsto_atBot.mp f.2 (s/2) (half_pos hs)
+  refine ⟨Q - 1 , fun x hx => ?_⟩
+  simp only [sub_zero]
+  refine Std.lt_of_le_of_lt (IsUltrametricDist.norm_tsum_le_of_forall_le fun i => ?_) (div_two_lt_of_pos hs)
+  rcases le_or_gt i Q with j1|j2
+  rw[← mul_one (s/2), norm_mul]
+  refine mul_le_mul_of_nonneg (Std.le_of_lt (by simpa using (hq i j1))) (PadicField.val_int_le_one K _)
+    (norm_nonneg _) (zero_le_one' ℝ)
+  have : ((IsUnit.unit (IsUnit_padic1 p (K := K) ha)) ^ i).1.coeff x  = 0 := by
+    have : ((IsUnit.unit (IsUnit_padic1 p (K := K) ha)) ^ i).1 =  L0 ((IsUnit.unit ((IsUnit_padic0 p ha))) ^ i).1 := by
+      sorry
+    rw[this]
+    simp[L0]
+    sorry
+  simp[this]
+  exact Std.le_of_lt (half_pos hs)
+
+
+
+
+
+ /- have {n1 : ℤ}(HN1 : n1 ≥ 0): ((IsUnit.unit (IsUnit_padic1 p ha)) ^ n1).1 = (((PowerSeries.binomialSeries 𝒪[K] a - 1 ) ^ n1.natAbs : 𝒪[K]⟦X⟧): AdicSeries 𝒪[K])
    := by
     have : ((IsUnit.unit (IsUnit_padic1 p (K := K) ha)) ^ n1) = (IsUnit.unit ((IsUnit_padic1 p ha).pow n1.natAbs)) := by
       rw[IsUnit.unit_pow (IsUnit_padic1 p (K := K) ha)]
@@ -334,8 +230,152 @@ lemma IsUnit_Hascomp1 {f : AdicSeries 𝒪[K]} {a : ℤ_[p]} (ha : IsUnit a)
     simp[L0]
     sorry
   simp[this]
-  exact Std.le_of_lt (half_pos hs)
+  exact Std.le_of_lt (half_pos hs)-/
+instance : NonarchimedeanRing 𝒪[K] where
+  continuous_add := by
+    simpa using (continuous_add : Continuous fun p : 𝒪[K] × 𝒪[K] => p.1 + p.2)
+  continuous_mul := by
+    simpa using (continuous_mul : Continuous fun p : 𝒪[K] × 𝒪[K] => p.1 * p.2)
+  continuous_neg := by
+    simpa using (continuous_neg : Continuous fun x : 𝒪[K] => -x)
+  is_nonarchimedean := by
+    simpa using (NonarchimedeanAddGroup.is_nonarchimedean (G := 𝒪[K]))
 
+#check Summable.tsum_sigma
+
+def AdicSeries_to_PS (f :  AdicSeries 𝒪[K]) : 𝒪[K]⟦X⟧ :=  PowerSeries.mk (fun n => f.coeff n)
+
+
+noncomputable def Nat_Composition (f :  AdicSeries 𝒪[K]) : SummableFamily 𝒪[K] ℕ where
+  toFun
+    |  0 => AdicSeries_to_PS f
+    |  n + 1 => single (- n) (f.coeff (- n))
+  Summable := sorry
+  Zero_AtBot' := sorry
+
+
+
+lemma IsUnit_mul1 {f g : AdicSeries 𝒪[K]} {a : ℤ_[p]} (ha : IsUnit a)
+: (f * g) ∘ᵃ (IsUnit.unit (IsUnit_padic1 p ha)) = f ∘ᵃ (IsUnit.unit (IsUnit_padic1 p ha)) * g ∘ᵃ (IsUnit.unit (IsUnit_padic1 p ha))  := by
+  ext n
+  simp only [comp, IsUnit_Hascomp1 _ ha, ↓reduceDIte, coeff_mul, SetLike.coe_eq_coe]
+  have {x y} := tsum_mul_tsum_of_nonarchimedean ((IsUnit_Hascomp1 p (f := f) ha).1 x)
+    ((IsUnit_Hascomp1 p (f := g) ha).1 y)
+  simp only[tsum_mul_tsum_of_nonarchimedean ((IsUnit_Hascomp1 p (f := f) ha).1 _)
+    ((IsUnit_Hascomp1 p (f := g) ha).1 _)]
+  rw[Summable.tsum_comm]
+  simp only [Set.top_eq_univ, ← Summable.tsum_mul_right _ (Summable_of_addAntidiagonal K _ f.2 g.2)]
+  have {b : ℤ × ℤ}: ∑' c : (Set.univ.addAntidiagonal Set.univ n) , f.coeff b.1 *
+   (((IsUnit.unit (IsUnit_padic1 p ha))^ b.1).1.coeff c.1.1) *  (g.coeff b.2 *
+    (((IsUnit.unit (IsUnit_padic1 p ha))^ b.2).1.coeff c.1.2)) = f.coeff b.1 *  g.coeff b.2
+    *  (((IsUnit.unit (IsUnit_padic1 p ha))^ (b.1 + b.2) ).1.coeff n) := by
+    let u := IsUnit.unit (IsUnit_padic1 p (K := K) ha)
+    have hsum :
+        ∑' c : (Set.univ.addAntidiagonal Set.univ n),
+            f.coeff b.1 * ((u ^ b.1).1.coeff c.1.1) * (g.coeff b.2 * (u ^ b.2).1.coeff c.1.2)
+          = f.coeff b.1 * g.coeff b.2 *
+              ∑' c : (Set.univ.addAntidiagonal Set.univ n),
+                ((u ^ b.1).1.coeff c.1.1) * ((u ^ b.2).1.coeff c.1.2) := by
+      classical
+      have hsumm :
+          Summable (fun c : (Set.univ.addAntidiagonal Set.univ n) =>
+            ((u ^ b.1).1.coeff c.1.1) * ((u ^ b.2).1.coeff c.1.2)) :=
+        Summable_of_addAntidiagonal K _ ((u ^ b.1).1).2 ((u ^ b.2).1).2
+      calc
+        ∑' c : (Set.univ.addAntidiagonal Set.univ n),
+            f.coeff b.1 * ((u ^ b.1).1.coeff c.1.1) * (g.coeff b.2 * (u ^ b.2).1.coeff c.1.2)
+            =
+            ∑' c : (Set.univ.addAntidiagonal Set.univ n),
+              (f.coeff b.1 * g.coeff b.2) *
+                (((u ^ b.1).1.coeff c.1.1) * ((u ^ b.2).1.coeff c.1.2)) := by
+              refine tsum_congr ?_
+              intro c
+              simp [mul_assoc, mul_left_comm]
+        _ = (f.coeff b.1 * g.coeff b.2) *
+              ∑' c : (Set.univ.addAntidiagonal Set.univ n),
+                ((u ^ b.1).1.coeff c.1.1) * ((u ^ b.2).1.coeff c.1.2) := by
+              simpa using
+                (Summable.tsum_mul_left (a := f.coeff b.1 * g.coeff b.2) hsumm)
+        _ = f.coeff b.1 * g.coeff b.2 *
+              ∑' c : (Set.univ.addAntidiagonal Set.univ n),
+                ((u ^ b.1).1.coeff c.1.1) * ((u ^ b.2).1.coeff c.1.2) := by
+              simp [mul_assoc]
+    have hcoeff :
+        ∑' c : (Set.univ.addAntidiagonal Set.univ n),
+            ((u ^ b.1).1.coeff c.1.1) * ((u ^ b.2).1.coeff c.1.2)
+          = ((u ^ b.1).1 * (u ^ b.2).1).coeff n := by
+      simp [coeff_mul]
+    have hz :
+        (u ^ b.1).1 * (u ^ b.2).1 = (u ^ (b.1 + b.2)).1 := by
+      have hz' : (u ^ b.1 * u ^ b.2 : (AdicSeries 𝒪[K])ˣ) = u ^ (b.1 + b.2) := by
+        simpa using (zpow_add u b.1 b.2).symm
+      simpa using congrArg Units.val hz'
+    calc
+      ∑' c : (Set.univ.addAntidiagonal Set.univ n),
+          f.coeff b.1 * ((u ^ b.1).1.coeff c.1.1) * (g.coeff b.2 * (u ^ b.2).1.coeff c.1.2)
+          = f.coeff b.1 * g.coeff b.2 *
+              ∑' c : (Set.univ.addAntidiagonal Set.univ n),
+                ((u ^ b.1).1.coeff c.1.1) * ((u ^ b.2).1.coeff c.1.2) := hsum
+      _ = f.coeff b.1 * g.coeff b.2 * ((u ^ b.1).1 * (u ^ b.2).1).coeff n := by
+        sorry
+      _ = f.coeff b.1 * g.coeff b.2 * ((u ^ (b.1 + b.2)).1.coeff n) := by
+        simp
+        sorry
+  simp only [this]
+  let u := IsUnit.unit (IsUnit_padic1 p (K := K) ha)
+  let e : (Σ a : ℤ, Set.univ.addAntidiagonal Set.univ a) ≃ ℤ × ℤ :=
+    { toFun := fun s => s.2.1
+      invFun := fun b => ⟨b.1 + b.2, ⟨b, by simp⟩⟩
+      left_inv := by
+        rintro ⟨a, ⟨b, hb⟩⟩
+        simp
+        simp at hb
+        refine ⟨hb,?_ ⟩
+        refine (Subtype.heq_iff_coe_eq fun x => ?_).mpr rfl
+        simp[hb]
+      right_inv := by
+        intro b
+        rfl }
+  have hsum :
+      ∑' b : ℤ × ℤ, f.coeff b.1 * g.coeff b.2 * ((u ^ (b.1 + b.2)).1.coeff n)
+        = ∑' s : Σ a : ℤ, Set.univ.addAntidiagonal Set.univ a,
+            f.coeff s.2.1.1 * g.coeff s.2.1.2 * ((u ^ s.1).1.coeff n) := by
+      sorry
+      /-classical
+      simpa [e] using
+        (e.tsum_eq (fun b : ℤ × ℤ =>
+          f.coeff b.1 * g.coeff b.2 * ((u ^ (b.1 + b.2)).1.coeff n))).symm-/
+  have hsum' :
+      ∑' s : Σ a : ℤ, Set.univ.addAntidiagonal Set.univ a,
+          f.coeff s.2.1.1 * g.coeff s.2.1.2 * ((u ^ s.1).1.coeff n)
+        = ∑' a : ℤ, ∑' c : (Set.univ.addAntidiagonal Set.univ a),
+            f.coeff c.1.1 * g.coeff c.1.2 * ((u ^ a).1.coeff n) := by
+        sorry
+      /-
+      simpa using (Summable.tsum_sigma (fun a =>
+        Summable.mul_right ((u ^ a).1.coeff n)
+          (Summable_of_addAntidiagonal K _ f.2 g.2)))-/
+  have hsum'' :
+      ∑' a : ℤ, ∑' c : (Set.univ.addAntidiagonal Set.univ a),
+          f.coeff c.1.1 * g.coeff c.1.2 * ((u ^ a).1.coeff n)
+        = ∑' a : ℤ, (∑' c : (Set.univ.addAntidiagonal Set.univ a),
+            f.coeff c.1.1 * g.coeff c.1.2) * ((u ^ a).1.coeff n) := by
+      refine tsum_congr ?_
+      intro a
+      simpa [mul_comm, mul_left_comm, mul_assoc] using
+        (Summable.tsum_mul_right ((u ^ a).1.coeff n)
+          (Summable_of_addAntidiagonal K _ f.2 g.2))
+  rw[hsum, hsum', hsum'']
+  rw [NonarchimedeanAddGroup.summable_iff_tendsto_cofinite_zero]
+
+  sorry
+
+
+
+lemma IsUnit_toUnit1 {f : AdicSeries 𝒪[K]} (hf : IsUnit f) {a : ℤ_[p]} (ha : IsUnit a)
+: IsUnit (f ∘ᵃ (IsUnit.unit (IsUnit_padic1 p ha))) := by
+  refine IsUnit.of_mul_eq_one (((IsUnit.unit hf)⁻¹.1 ∘ᵃ (IsUnit.unit (IsUnit_padic1 p ha)))) ?_
+  simp[← IsUnit_mul1 p ha, one_comp]
 
 /-lemma L2 {a : ℤ_[p]} (ha : IsUnit a) (f : AdicSeries 𝒪[K]) :
 ‖f ∘ᵃ (IsUnit.unit (IsUnit_padic1 p ha))‖ ≤ ‖f‖ :=
@@ -378,6 +418,8 @@ lemma Comp.equiv1 {a : ℤ_[p]} (ha : IsUnit a) (f : AdicSeries 𝒪[K])
 -/
 
 
+
+
 lemma binomialmul {a : ℤ_[p]} (ha : IsUnit a) (b : ℤ_[p]): (PowerSeries.binomialSeries 𝒪[K] b - 1) ∘ᶠ
  (PowerSeries.binomialSeries 𝒪[K] a - 1) =  (PowerSeries.binomialSeries 𝒪[K] (a * b) - 1) := by sorry
   /-rw [← Compplus.equiv , ← Comp.equiv _ (a * b) _]
@@ -392,9 +434,7 @@ lemma IsUnit_padic2 {r : ℤ_[p]} (hr : IsUnit r) {s : ℤ_[p]} (hs : IsUnit (Po
   have : (PowerSeries.binomialSeries 𝒪[K] (s * r) - 1 : AdicSeries 𝒪[K]) = (PowerSeries.binomialSeries
    𝒪[K] s - 1 : AdicSeries 𝒪[K]) ∘ᵃ (IsUnit.unit (IsUnit_padic1 p hr)) := by sorry
   rw[this]
-  refine inv_comp hs (IsUnit_Hascomp1 p hr) (IsUnit_Hascomp1 p hr)
-
-
+  refine IsUnit_toUnit1 p hs hr
 
 lemma IsUnit_padic {r : ℤ_[p]} (hr : r ≠ 0) : IsUnit (PowerSeries.binomialSeries 𝒪[K] r - 1 : AdicSeries 𝒪[K]) := by
   rcases (Or.symm (Decidable.lt_or_eq_of_le (PadicInt.norm_le_one r))) with j1|j2
@@ -415,7 +455,8 @@ lemma IsUnit_padic {r : ℤ_[p]} (hr : r ≠ 0) : IsUnit (PowerSeries.binomialSe
   simp only[PadicField.norm_eq_int, j1, norm_one, mul_one]
   exact AddGroup.isAddUnit ((HahnSeries.ofPowerSeries ℤ ↥𝒪[K]) (PowerSeries.binomialSeries (↥𝒪[K]) r) - 1).order
   rw[PadicInt.unitCoeff_spec hr, mul_comm]
-  refine IsUnit_padic2  _ (Units.isUnit (PadicInt.unitCoeff hr)) (is_Unit_ppow p r.valuation)
+  have : r.valuation ≥ 1 := by sorry
+  refine IsUnit_padic2  _ (Units.isUnit (PadicInt.unitCoeff hr)) (is_Unit_ppow p this)
 
 lemma IsUnit_Hascomp {f : AdicSeries 𝒪[K]} {r : ℤ_[p]} (hr : r ≠ 0) :
   f.HasComp (IsUnit.unit (IsUnit_padic p hr)) := by
@@ -761,7 +802,7 @@ lemma psi_equiv  {x y : Fin p → AdicSeries 𝒪[K]} {f : AdicSeries 𝒪[K]} (
 
 
 
-lemma varphi_equiv : varphi p (single (-1) 1) = (L1 p (K := K) 1).hsum := by sorry
+lemma varphi_equiv : varphi p (single (-1) 1) = (L1 p (K := K) (t := 1) (by simp)).hsum := by sorry
 
 lemma psi_exist00 : ∃ z : Fin p → AdicSeries 𝒪[K] , 1  =
  ∑ i :Fin p , PowerSeries.binomialSeries 𝒪[K] (i.1 : ℤ) • varphi p (z i) := sorry
@@ -811,7 +852,7 @@ lemma single_psi_mul (n : ℕ)  :∃ z : Fin p → AdicSeries 𝒪[K] , single (
   obtain ⟨m , hm⟩ := hd
   refine psi_mul p (psi_exist1 p) hm
 
-def AdicSeries_to_PS (f :  AdicSeries 𝒪[K]) : 𝒪[K]⟦X⟧ :=  PowerSeries.mk (fun n => f.coeff n)
+
 
 
 variable[CharZero K]
@@ -826,14 +867,6 @@ f = ∑ i :Fin p , PowerSeries.binomialSeries 𝒪[K] (i.1 : ℤ) • varphi p (
   sorry
 
 
-#check Nat.choose
-noncomputable def Nat_Composition (f :  AdicSeries 𝒪[K]) : SummableFamily 𝒪[K] ℕ where
-  toFun
-    |  0 => AdicSeries_to_PS f
-    |  n + 1 => single (- n) (f.coeff (- n))
-  Summable := sorry
-  Zero_AtBot' := sorry
-
 noncomputable def Composition_psi (f :  AdicSeries 𝒪[K]) (i : Fin p) : SummableFamily 𝒪[K] ℕ where
   toFun
     |  0 => (psi_exsit31 p (AdicSeries_to_PS f)).choose i
@@ -841,7 +874,7 @@ noncomputable def Composition_psi (f :  AdicSeries 𝒪[K]) (i : Fin p) : Summab
   Summable := sorry
   Zero_AtBot' := sorry
 
-lemma L5 (f :  AdicSeries 𝒪[K]) : (Nat_Composition f).hsum = f := sorry
+
 
 
 noncomputable def Composition_psi_varphi (f :  AdicSeries 𝒪[K]) (i : Fin p) : SummableFamily 𝒪[K] ℕ where

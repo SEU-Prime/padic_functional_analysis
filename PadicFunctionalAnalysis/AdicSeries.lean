@@ -810,6 +810,12 @@ theorem norm_mul_le (a b : AdicSeries 𝒪[K]): ‖a * b‖ ≤ ‖a‖ * ‖b�
   simpa[← AdicSeries_norm_mk] using BoundedContinuousFunction.norm_coe_le_norm (norm_mk _ b) i.1.2
 
 
+@[simp]
+theorem norm_le_one (a : AdicSeries 𝒪[K]): ‖a‖ ≤ 1 :=by
+  simp only [AdicSeries_norm_eq]
+  refine BoundedContinuousFunction.norm_le_of_nonempty.mpr fun s => PadicField.val_int_le_one K ((norm_mk K a) s)
+
+
 theorem ISPWO : {x : ℤ| x ≥ 0}.IsPWO :=by
  refine Set.IsWF.isPWO  (BddBelow.isWF (bddBelow_def.mpr ?_))
  use 0
