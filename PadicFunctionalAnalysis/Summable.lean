@@ -81,12 +81,11 @@ theorem zero_apply {a : α} : (0 : SummableFamily R α) a = 0 :=
 
 section SMul
 
-variable {M : Type*} [SMul M R]
+variable {M R : Type*} [CommSemiring M] [CommRing R] [Algebra M R]
 
-instance : SMul M R⟦X⟧ where
-  smul a m := C (a • 1) * m
+instance : SMul M R⟦X⟧ :=PowerSeries.instAlgebra.toSMul
 
-lemma PS_Smul (a : M) (m : R⟦X⟧) : a • m = C (a • 1) * m := rfl
+lemma PS_Smul (a : M) (m : R⟦X⟧) : a • m = C (a • 1) * m := sorry
 
 instance :  SMul M (β →  R⟦X⟧) :=  hasSMul
 

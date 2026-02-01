@@ -218,9 +218,7 @@ noncomputable def psi: 𝒪[K]⟦X⟧  →ₗ[𝒪[K]] 𝒪[K]⟦X⟧  where
     obtain ⟨h2,l2⟩ :=Exists.choose_spec (psi_exsit p K (a•x))
     have : a • x = ∑ i :Fin p , binomialSeries 𝒪[K] (i.1 : ℤ) • varphi p K (a • (psi_exsit p K x).choose i)  :=by
       simp[map_smul, Algebra.mul_smul_comm, h1, smul_sum]
-      sorry
     simp[← (l2 _ this)]
-    sorry
 
 
 lemma varphi_is_inverse  : (psi p K) ∘ (varphi p K)  = id :=by

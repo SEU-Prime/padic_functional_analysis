@@ -171,4 +171,33 @@ theorem coeff_Summable_tsum {ι : Type*} [AddCommMonoid ι] [TopologicalSpace ι
   simpa[coeff.addMonoidHom] using (Summable.map_tsum hf (coeff.addMonoidHom
   (K := 𝒪[K]) n) (continuous_coeff _))
 
+instance : IsTopologicalSemiring (AdicSeries 𝒪[K]) where
+    continuous_mul := by
+      -- Submultiplicative norm bound for `AdicSeries`.
+      have hmul : ∀ a b : AdicSeries 𝒪[K], ‖a * b‖ ≤ ‖a‖ * ‖b‖ := by
+        exact fun a b ↦ norm_mul_le K a b
+      refine continuous_iff_continuousAt.2 ?_
+      intro x
+      refine tendsto_iff_norm_sub_tendsto_zero.2 ?_
+      have hbound :
+          ∀ e : AdicSeries 𝒪[K] × AdicSeries 𝒪[K],
+            ‖e.1 * e.2 - x.1 * x.2‖ ≤ ‖e.1‖ * ‖e.2 - x.2‖ + ‖e.1 - x.1‖ * ‖x.2‖ := by
+        intro e
+        calc
+          ‖e.1 * e.2 - x.1 * x.2‖ = ‖e.1 * (e.2 - x.2) + (e.1 - x.1) * x.2‖ := by
+            ring_nf
+          _ ≤ ‖e.1‖ * ‖e.2 - x.2‖ + ‖e.1 - x.1‖ * ‖x.2‖ := by
+            exact norm_add_le_of_le (norm_mul_le K _ _) (norm_mul_le K _ _)
+      refine squeeze_zero (fun e => norm_nonneg _) hbound ?_
+      convert
+        ((continuous_fst.tendsto x).norm.mul
+              ((continuous_snd.tendsto x).sub tendsto_const_nhds).norm).add
+          (((continuous_fst.tendsto x).sub tendsto_const_nhds).norm.mul tendsto_const_nhds)
+      simp
+    toContinuousAdd :=
+      instNonarchimedeanAddGroupSubtypeMemSubringIntegerValueGroupWithZeroValuation.toContinuousAdd
+
+instance : T2Space (AdicSeries 𝒪[K]) := by
+  infer_instance
+
 end AdicSeries
