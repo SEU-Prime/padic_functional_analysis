@@ -167,5 +167,4 @@ instance completeSpace : CompleteSpace 𝒪[K] :=
   have : IsClosed (𝒪[K] : Set K) :=by simpa[Int_equiv_le_one_set] using isClosed_le continuous_norm continuous_const
   this.completeSpace_coe
 
-
 #check NormedCommRing

@@ -64,6 +64,10 @@ lemma Has_Sum (f : AdicSeries 𝒪[K]): Summable (fun n : ℕ => single (- n - 1
 lemma Has_Sum' (f : AdicSeries 𝒪[K]): ∑' n : ℕ , single (- n - 1) (f.coeff (- n - 1)) = f - ToPS f
  := by
   sorry
+  
+lemma Has_Sum_2 (f : AdicSeries 𝒪[K]): f = ToPS f + ∑' n : ℕ , single (- n - 1) (f.coeff (- n - 1))
+ :=by
+  simp[Has_Sum']
 
 def HasComp  (f : AdicSeries 𝒪[K]) (g : 𝒪[K]⟦X⟧): Prop :=
 (IsUnit (g : AdicSeries 𝒪[K])) ∧ (PowerSeries.HasComp (ToPS f) g)
@@ -530,87 +534,3 @@ noncomputable def G_action : (ℤ_[p])ˣ  →* ((AdicSeries 𝒪[K]) →ₐ[𝒪
     simp
     refine IsUnit_padic p (Ne.symm (NeZero.ne' y.1))
     refine IsUnit_padic p (Ne.symm (NeZero.ne' x.1))
-
-
-noncomputable def varphi :(AdicSeries 𝒪[K])  →ₐ[𝒪[K]]
- (AdicSeries 𝒪[K]) := (LMap p (r := p) (Ne.symm (NeZero.ne' _)))
-
-
-lemma varphi_norm_le (f : AdicSeries 𝒪[K]) : ‖f‖ = ‖varphi p f‖  := by sorry
-
-lemma varphi_Injective  :Function.Injective  (varphi p  (K := K)) := by
-  refine (injective_iff_map_eq_zero' (varphi p)).mpr fun a  =>  ⟨fun ha => (AdicSeries_norm_eq_zero K).mp  ?_,
-   fun ha => (AdicSeries_norm_eq_zero K).mp  ?_⟩
-  rw[← AdicSeries_norm_eq,varphi_norm_le p, ha]
-  simp only [norm_zero]
-  rw[← AdicSeries_norm_eq, ←varphi_norm_le p, ha]
-  simp only [norm_zero]
-
-
-def norm_le_Ideal {a : ℝ} (sa : a > 0): Ideal 𝒪[K] where
-  carrier :={ x | ‖x‖ ≤ a }
-  add_mem' {b c} hb hc := by
-    simp_all only [Set.mem_setOf_eq]
-    refine le_trans' (max_le hb hc) (IsUltrametricDist.norm_add_le_max b c)
-  zero_mem' := by simp ; exact Std.le_of_lt sa
-  smul_mem' c {x} hx:= by
-    simp_all only [Set.mem_setOf_eq, smul_eq_mul, norm_mul]
-    sorry
-
-def Ideal_quot_map {a : ℝ} (sa : a > 0) : (AdicSeries 𝒪[K]) →+* (𝒪[K] ⧸ (norm_le_Ideal sa)) ⸨X⸩ where
-  toFun  x:= {
-    coeff n:= x.coeff n
-    isPWO_support' := by
-      sorry
-  }
-  map_one' := sorry
-  map_mul' := sorry
-  map_zero' := sorry
-  map_add' := sorry
-
-
-noncomputable def ker_equiv {a : ℝ} (sa : a > 0): RingHom.ker (Ideal_quot_map (K := K) sa) =
-((norm_le_Ideal (K := K) sa).map (algebraMap _ (AdicSeries 𝒪[K]))) := sorry
-
-def p_pow {a : ℝ} (sa : a > 0): (𝒪[K] ⧸ (norm_le_Ideal sa)) ⸨X⸩
-→ (𝒪[K] ⧸ (norm_le_Ideal sa)) ⸨X⸩ := fun
-  | .mk coeff isPWO_support' => {
-    coeff n := if (p: ℤ) ∣ n then (coeff (n/(p: ℤ))) else 0
-    isPWO_support' := sorry
-  }
-
-noncomputable def p_pow_series {a : ℝ} (sa : a > 0)(x : (𝒪[K] ⧸ (norm_le_Ideal sa)) ⸨X⸩) :
- HahnSeries.SummableFamily ℤ (𝒪[K] ⧸ (norm_le_Ideal sa))
- ℤ where
-  toFun n := HahnSeries.single (p*n) (x.coeff (p * n))
-  isPWO_iUnion_support' := sorry
-  finite_co_support' g := sorry
-
-lemma p_pow_equiv {a : ℝ} (sa : a > 0)(x : (𝒪[K] ⧸ (norm_le_Ideal sa)) ⸨X⸩) : (p_pow_series p sa x).hsum =
-  p_pow (K := K) p sa x :=by sorry
-
-noncomputable def Ideal_quot_map_lift {a : ℝ} (sa : a > 0) : SummableFamily 𝒪[K] ℤ →
- HahnSeries.SummableFamily ℤ (𝒪[K] ⧸ (norm_le_Ideal sa))  ℤ := fun
-   | .mk toFun Summable Zero_AtBot' => {
-     toFun n := Ideal_quot_map (K := K) sa (toFun n)
-     isPWO_iUnion_support' := sorry
-     finite_co_support' := sorry
-   }
-lemma lift_comp {a : ℝ} (sa : a > 0) (x : SummableFamily 𝒪[K] ℤ) :  Ideal_quot_map (K := K) sa (x.hsum) =
-  (Ideal_quot_map_lift (K := K) sa x).hsum := by sorry
-
-lemma p_pow_surj {a : ℝ} (sa : a > 0) : Function.Injective  (p_pow (K:=K) p sa) := sorry
-lemma p_pow_zero {a : ℝ} (sa : a > 0) : p_pow (K := K) p sa 0 =0 :=by sorry
-lemma p_pow_trans{f : AdicSeries 𝒪[K]}(sa : (p : ℝ)^(-1 : ℤ) *‖f‖ > 0): Ideal_quot_map (K := K) sa (varphi p f) = (p_pow (K := K) p sa
-  (Ideal_quot_map (K := K) sa f)) := by
-  sorry
-
-lemma psi_only {x : Fin p → AdicSeries 𝒪[K]} (hp : ∑ i :Fin p , PowerSeries.binomialSeries 𝒪[K] (i.1 : ℤ) •
- varphi p (x i) = 0) :
-  ∀ i , x i = 0 := by
-  sorry
-
-lemma psi_equiv  {x y : Fin p → AdicSeries 𝒪[K]} {f : AdicSeries 𝒪[K]} (hx : f = ∑ i :Fin p , PowerSeries.binomialSeries 𝒪[K] (i.1 : ℤ) •
- varphi p (x i) ) (hy :  f = ∑ i :Fin p , PowerSeries.binomialSeries 𝒪[K] (i.1 : ℤ) •
- varphi p (y i) ) : ∀ i , x i = y i := by
-  sorry
