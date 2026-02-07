@@ -407,6 +407,20 @@ theorem AdicSeries_norm_le (n : ℤ) (f : AdicSeries 𝒪[K]) : ‖f.coeff n‖ 
   exact BoundedContinuousFunction.norm_coe_le_norm f.norm_mk n
 
 @[simp]
+theorem AdicSeries_norm_eq_single {a} {b : 𝒪[K]}: ‖single a b‖ = ‖b‖ :=by
+  apply le_antisymm
+  simp only [AdicSeries_norm_eq]
+  refine BoundedContinuousFunction.norm_le_of_nonempty.mpr fun x => ?_
+  simp only [AdicSeries_norm_mk, AdicSeries.coeff_single]
+  rcases eq_or_ne x a with j1 | j2
+  simp[j1]
+  simp[j2]
+  nth_rw 1 [show b = (single a b).coeff a by simp only [coeff_single_same]]
+  refine AdicSeries_norm_le K _ _
+
+
+
+@[simp]
 theorem AdicSeries_norm_eq_zero  {s : AdicSeries 𝒪[K]} : ‖norm_mk _ s‖ = 0 ↔ s = 0 :=by
  constructor
  intro g

@@ -21,8 +21,7 @@ lemma ToPS_single {a : 𝒪[K]} (n):  ToPS (single n a) = if n ≥ 0 then a • 
   simp[ToPS, coeff_single, j1]
   ext s
   refine Subtype.ext_iff.mp ?_
-  simp only[show (PowerSeries.coeff s) (a • (PowerSeries.X : 𝒪[K]⟦X⟧) ^ n.natAbs) =
-  a • (PowerSeries.coeff s) (PowerSeries.X ^ n.natAbs) by sorry, PowerSeries.coeff_X_pow,
+  simp only[map_smul, smul_eq_mul, PowerSeries.coeff_X_pow,
   PowerSeries.coeff_mk, smul_eq_mul, mul_ite, mul_one, mul_zero]
   refine Eq.symm (ite_cond_congr (Nat.ToInt.eq_eq rfl (Int.natAbs_of_nonneg j1)))
   simp[j2]
@@ -31,40 +30,126 @@ lemma ToPS_single {a : 𝒪[K]} (n):  ToPS (single n a) = if n ≥ 0 then a • 
   refine Subtype.ext_iff.mp ?_
   simp only [ToPS, AddMonoidHom.coe_mk, ZeroHom.coe_mk, coeff_single, PowerSeries.coeff_mk,
     map_zero]
-  have : ¬ s = n := by sorry
+  have : ¬ s = n := by
+    by_contra ja
+    rw[← ja] at j2
+    have : ¬  (s : ℤ) < 0 := by exact Int.not_ofNat_neg s
+    exact Ne.elim (fun a ↦ this j2) ja
   simp[this]
 
-lemma ToPS_equal  (f : 𝒪[K]⟦X⟧):  ToPS f = f := sorry
+lemma ToPS_equal  (f : 𝒪[K]⟦X⟧):  ToPS f = f := by
+  ext n
+  simp[ToPS]
+  exact SetLike.coe_eq_coe.mp rfl
+
+
 
 
 lemma ToPS_single_le_zero {a : 𝒪[K]} {n} (hn : n ≥ 0) (f : 𝒪[K]⟦X⟧):  ToPS (single n a * (f : AdicSeries _)) =
   a • PowerSeries.X ^ n.natAbs * f
   := by
-  sorry
+  ext m
+  refine Subtype.ext_iff.mp ?_
+  have l1 := coeff_mul_single_add K (r := a) (a := m - n) (b := n) (x := (f : AdicSeries _))
+  simp only [sub_add_cancel] at l1
+  rcases le_or_gt n ↑m with j1 |j2
+-- coeff_X_pow_mul
+  have l2 := PowerSeries.coeff_X_pow_mul f n.natAbs (m - n).natAbs
+  have : (m - n).natAbs + n.natAbs = m := by
+    refine Int.ofNat_inj.mp ?_
+    simp[Int.natAbs_of_nonneg (Int.sub_nonneg_of_le j1), Int.natAbs_of_nonneg hn]
+  simp[this] at l2
+  simp only [ToPS, AddMonoidHom.coe_mk, ZeroHom.coe_mk,
+    PowerSeries.coeff_mk, Algebra.smul_mul_assoc, map_smul, smul_eq_mul, mul_comm (single n a) _,
+    l1 , l2]
+  rw[mul_comm a _]
+  simp only [PowerSeriesEmbadding, AlgHom.coe_mk, RingHom.coe_mk, MonoidHom.coe_mk, OneHom.coe_mk,
+    sub_neg, show ¬ m < n by simp[j1], ↓reduceIte]
+  simp only [ToPS, AddMonoidHom.coe_mk, ZeroHom.coe_mk, PowerSeries.coeff_mk,
+  Algebra.smul_mul_assoc, map_smul, smul_eq_mul, mul_comm (single n a) _ , l1]
+  rw[mul_comm a _]
+  have : ¬ n.natAbs ≤ m := by
+    simp
+    refine Int.ofNat_lt.mp ?_
+    simp[Int.natAbs_of_nonneg hn, j2]
+  simp only [PowerSeriesEmbadding, AlgHom.coe_mk, RingHom.coe_mk, MonoidHom.coe_mk, OneHom.coe_mk,
+    sub_neg, j2, ↓reduceIte, zero_mul,PowerSeries.coeff_X_pow_mul', this]
 
 lemma ToPS_single_nle_zero {n} (hn : n < 0) (f : 𝒪[K]⟦X⟧):  ToPS (single n 1 * (f : AdicSeries _)) =
  PowerSeries.mk (fun m => f.coeff (m + n.natAbs))
   := by
-  sorry
+  ext m
+  refine Subtype.ext_iff.mp ?_
+  have l1 := coeff_mul_single_add K (r := 1) (a := m - n) (b := n) (x := (f : AdicSeries _))
+  simp only [sub_add_cancel, mul_one] at l1
+  simp only [ToPS, AddMonoidHom.coe_mk, ZeroHom.coe_mk,  PowerSeries.coeff_mk, mul_comm (single n _) _,
+  l1]
+  have : m - n = (m + n.natAbs : ℕ) := by
+    simp only [Nat.cast_add]
+    refine Int.sub_eq_iff_eq_add.mpr ?_
+    simp [add_assoc, Int.ofNat_natAbs_of_nonpos (Int.le_of_lt hn)]
+  rw[this]
+  exact SetLike.coe_eq_coe.mp rfl
 
 lemma ToPS_nle_zero_equal {n} (hn : n < 0) (f : 𝒪[K]⟦X⟧):  ToPS (f : AdicSeries 𝒪[K]) =
 ToPS (single n 1 * (f : AdicSeries 𝒪[K])) * PowerSeries.X ^ n.natAbs +
- ∑ i ∈ range n.natAbs , PowerSeries.coeff i f • (PowerSeries.X)^ i   := sorry
+ ∑ i ∈ range n.natAbs , PowerSeries.coeff i f • (PowerSeries.X)^ i   := by
+  ext m
+  refine Subtype.ext_iff.mp ?_
+  simp only [ToPS_equal, ToPS_single_nle_zero hn, map_add, map_sum, map_smul, smul_eq_mul,
+  PowerSeries.coeff_mul_X_pow']
+  rcases  Decidable.em (n.natAbs ≤ m) with j1 | j2
+  simp[j1]
+  refine sum_eq_zero fun j sj => ?_
+  simp[PowerSeries.coeff_X_pow]
+  intro s
+  simp at sj
+  rw[← s] at sj
+  exact Function.notMem_support.mp fun a ↦ (Nat.not_lt.mpr j1) sj
+  simp[j2, PowerSeries.coeff_X_pow]
+
+
 
 lemma X_Pow_comp_equal {i} {a : 𝒪[K]} {g : 𝒪[K]⟦X⟧}:  (a • (PowerSeries.X) ^ i) ∘ᶠ g =  a • g ^ i := sorry
 
-lemma one_X_Pow_comp {i}  {g : 𝒪[K]⟦X⟧}:  ((PowerSeries.X) ^ i) ∘ᶠ g =  g ^ i := sorry
+lemma one_X_Pow_comp {i}  {g : 𝒪[K]⟦X⟧}:  ((PowerSeries.X) ^ i) ∘ᶠ g =  g ^ i := by
+
+  sorry
 
 lemma Has_Sum (f : AdicSeries 𝒪[K]): Summable (fun n : ℕ => single (- n - 1) (f.coeff (- n - 1)))
  := by
   refine (NonarchimedeanAddGroup.summable_of_tendsto_cofinite_zero (G := AdicSeries 𝒪[K]) ?_)
   simp only [Nat.cofinite_eq_atTop, NormedAddCommGroup.tendsto_atTop]
-  sorry
+  intro s hs
+  obtain ⟨N, HN⟩ := NormedAddCommGroup.tendsto_atBot.mp f.2 s hs
+  refine ⟨N.natAbs, fun h sh => ?_⟩
+  simp only[sub_zero, AdicSeries_norm_eq_single]
+  simp only [ge_iff_le, sub_zero] at HN
+  refine HN _ ?_
+  have sh' : (N.natAbs : ℤ) ≤ (h : ℤ) := by
+    exact_mod_cast sh
+  have hneg : -(h : ℤ) ≤ -(N.natAbs : ℤ) := by
+    exact neg_le_neg sh'
+  have hneg' : (-(h : ℤ) - 1) ≤ (-(N.natAbs : ℤ) - 1) := by
+    exact sub_le_sub_right hneg 1
+  have hneg'' : (-(N.natAbs : ℤ) - 1) ≤ (-(N.natAbs : ℤ)) := by
+    exact sub_le_self _ (by decide : (0 : ℤ) ≤ 1)
+  have hN' : (-(N.natAbs : ℤ)) ≤ N := by
+    cases N  with
+    | ofNat n =>
+        simp
+    | negSucc n =>
+        simp
+        have :Int.negSucc n + 1 = - (n : ℤ):= by simp only [Int.negSucc_add_one_eq_neg_ofNat_iff]
+        rw[← (Int.add_sub_cancel (Int.negSucc n) 1), this]
+        ring_nf
+        exact Int.le_refl (-1)
+  exact le_trans (le_trans hneg' hneg'') hN'
 
 lemma Has_Sum' (f : AdicSeries 𝒪[K]): ∑' n : ℕ , single (- n - 1) (f.coeff (- n - 1)) = f - ToPS f
  := by
   sorry
-  
+
 lemma Has_Sum_2 (f : AdicSeries 𝒪[K]): f = ToPS f + ∑' n : ℕ , single (- n - 1) (f.coeff (- n - 1))
  :=by
   simp[Has_Sum']

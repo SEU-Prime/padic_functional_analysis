@@ -31,16 +31,20 @@ lemma varphi_norm_le (f : AdicSeries 𝒪[K]) : ‖f‖ = ‖varphi p f‖  := b
   rcases (lt_or_eq_of_le' (norm_nonneg f)) with j1 | j2
   apply le_antisymm
   simp
-  have l (s : ℝ) (hs : s > 0) (hg : s ≤ ‖norm_mk K f‖ ) : ∃ a : ℤ  , ‖norm_mk K f a‖ ≥  ‖norm_mk K f‖ - s := by
+  have l {s : ℝ} (hs : s > 0) (hg : s ≤ ‖norm_mk K f‖ ) : ∃ a : ℤ  , ‖norm_mk K f a‖ ≥  ‖norm_mk K f‖ - s := by
     by_contra ha
     simp only [ge_iff_le, not_exists, not_le] at ha
     exact (iff_false_intro (Std.not_le.mpr hs)).mp (by simpa using ((BoundedContinuousFunction.norm_le (sub_nonneg_of_le hg)).mpr
       (fun x : ℤ  => Std.le_of_lt (ha x))))
   by_contra ha
   simp at ha
-  have {x : ℤ} := by exact Std.lt_of_le_of_lt (BoundedContinuousFunction.norm_coe_le_norm _ x) ha  
-
-
+  obtain ⟨a , hg⟩ := l (half_pos j1) (half_le_self (norm_nonneg _))
+  have {x : ℤ} := by exact Std.lt_of_le_of_lt (BoundedContinuousFunction.norm_coe_le_norm _ a) ha
+  have : ‖(norm_mk K ((varphi p) f)) a‖ = ‖norm_mk K f a‖ := by
+    simp only [AdicSeries_norm_mk, varphi, LMap]
+    simp only [AlgHom.coe_mk, RingHom.coe_mk, MonoidHom.coe_mk, OneHom.coe_mk, coeff_comp (IsUnit_HasComp p (Ne.symm (NeZero.ne' _)))]
+    refine norm_eq_of_norm_sub_lt_right ?_
+    sorry
   sorry
   simp only[varphi, LMap,AlgHom.coe_mk, RingHom.coe_mk, MonoidHom.coe_mk,
     OneHom.coe_mk]
@@ -118,7 +122,100 @@ lemma psi_only {x : Fin p → AdicSeries 𝒪[K]} (hp : ∑ i :Fin p , PowerSeri
   ∀ i , x i = 0 := by
   sorry
 
+
+
 lemma psi_equiv  {x y : Fin p → AdicSeries 𝒪[K]} {f : AdicSeries 𝒪[K]} (hx : f = ∑ i :Fin p , PowerSeries.binomialSeries 𝒪[K] (i.1 : ℤ) •
  varphi p (x i) ) (hy :  f = ∑ i :Fin p , PowerSeries.binomialSeries 𝒪[K] (i.1 : ℤ) •
  varphi p (y i) ) : ∀ i , x i = y i := by
+  have : ∑ i : Fin p , PowerSeries.binomialSeries 𝒪[K] (i.1 : ℤ) • varphi p (x i - y i) = 0 := by
+    simp only [map_sub, smul_sub,sum_sub_distrib , hx.symm , hy.symm , sub_self]
+  refine fun i => ?_
+  calc
+  _ = (x i - y i) + y i := by simp
+  _ = 0 + y i := by simp[psi_only p this i]
+  _ = _ := by simp
+
+
+
+lemma varphi_equiv : varphi p (single (-1) 1) = ((single (-((p : ℤ))) (1 : 𝒪[K])) * (∑' i : ℕ ,  ((-1) * ((PowerSeries.binomialSeries 𝒪[K] ((p : ℤ_[p])) - 1  - (PowerSeries.X (R := 𝒪[K])) ^ p : 𝒪[K]⟦X⟧) : AdicSeries 𝒪[K]) * (single (-((p : ℤ))) (1 : 𝒪[K]))) ^ i)) := by sorry
+
+
+
+lemma psi_exist1 (a : 𝒪[K]): single (-1) a = ∑ i :Fin p , PowerSeries.binomialSeries 𝒪[K] (i.1 : ℤ) •
+varphi p (single (-1) a) := by
+  simp only[← sum_smul, Int.reduceNeg, PowerSeries.binomialSeries_nat]
+  have M (a : 𝒪[K]⟦X⟧) (b c : AdicSeries 𝒪[K]) (ha : a ≠ 0 ) (habc  : a • b  =  a • c) :  b = c := by
+     have : a • (b - c) = 0 := by simp[smul_sub, habc]
+     simp[PowerSeries_Smul] at this
+     rcases this with j1 | j2
+     sorry
+     sorry
+  have : (PowerSeries.X) * (∑ i :Fin p , ((1 : 𝒪[K]⟦X⟧) + PowerSeries.X ) ^ i.1) = ((1 : 𝒪[K]⟦X⟧) + PowerSeries.X ) ^ p - 1
+    := by sorry
+  refine M (PowerSeries.X (R := 𝒪[K])) _ _ PowerSeries.X_ne_zero ?_
+  simp[smul_smul, this]
+  nth_rw 1 [PowerSeries_Smul]
+  have : (PowerSeriesEmbadding K) PowerSeries.X = single 1 1 := by sorry
+  simp[this , varphi_equiv]
   sorry
+
+lemma psi_mul  {x y : Fin p → AdicSeries 𝒪[K]} {f g: AdicSeries 𝒪[K]} (hx : f = ∑ i :Fin p , PowerSeries.binomialSeries 𝒪[K] (i.1 : ℤ) •
+ varphi p (x i) ) (hy :  g = ∑ i :Fin p , PowerSeries.binomialSeries 𝒪[K] (i.1 : ℤ) •
+ varphi p (y i) ): ∃ z : Fin p → AdicSeries 𝒪[K] , f * g  = ∑ i :Fin p , PowerSeries.binomialSeries 𝒪[K] (i.1 : ℤ) • varphi p (z i) :=by
+  sorry
+
+lemma single_psi_mul_one_cases (n : ℕ)  : ∃ z : Fin p → AdicSeries 𝒪[K] , single (- n - 1 : ℤ) (1 : 𝒪[K]) =  ∑ i :Fin p , PowerSeries.binomialSeries 𝒪[K] (i.1 : ℤ) • varphi p (z i) := by
+  sorry
+
+lemma single_psi_mul (a : 𝒪[K]) (n : ℕ)  :∃ z : Fin p → AdicSeries 𝒪[K] , single (- n - 1 : ℤ) a =  ∑ i :Fin p , PowerSeries.binomialSeries 𝒪[K] (i.1 : ℤ) • varphi p (z i) := by
+  obtain ⟨m , hm⟩ := single_psi_mul_one_cases p (K := K) n
+  refine ⟨fun d => a • m d , ?_⟩
+  sorry
+
+
+
+variable[CharZero K]
+
+lemma psi_exsit_0 (f : AdicSeries 𝒪[K]): ∃ x : Fin p → AdicSeries 𝒪[K] ,
+f = ∑ i :Fin p , PowerSeries.binomialSeries 𝒪[K] (i.1 : ℤ) • varphi p (x i) :=by
+  obtain ⟨u , ⟨su1, su2⟩⟩ := PowerSeries.psi_exsit p K (ToPS f)
+  have l (n : ℕ) := single_psi_mul p (f.coeff (- n - 1)) n
+  choose l1 hl1 using l
+  refine ⟨fun i => u i + ∑' (j : ℕ) , l1 j i , ?_⟩
+  simp only [map_add, smul_add]
+  sorry
+
+
+lemma psi_exsit (f : AdicSeries 𝒪[K]): ∃! x : Fin p → AdicSeries 𝒪[K] ,
+f = ∑ i :Fin p , PowerSeries.binomialSeries 𝒪[K] (i.1 : ℤ) • varphi p (x i) :=by
+  sorry
+
+
+
+
+noncomputable def psi: (AdicSeries 𝒪[K])  →ₗ[𝒪[K]] (AdicSeries 𝒪[K])  where
+   toFun x := (psi_exsit p x).choose 0
+   map_add' x y:=by
+    obtain ⟨h1,l1⟩ :=Exists.choose_spec (psi_exsit p x)
+    obtain ⟨h2,l2⟩ :=Exists.choose_spec (psi_exsit p y)
+    obtain ⟨h3,l3⟩ :=Exists.choose_spec (psi_exsit p (x+y))
+    have : x + y = ∑ i :Fin p , PowerSeries.binomialSeries 𝒪[K] (i.1 : ℤ) • varphi p (((psi_exsit p x).choose i) +
+     ((psi_exsit p y).choose i)) :=by simpa[h1, h2, map_add, LeftDistribClass.left_distrib] using Eq.symm sum_add_distrib
+    rw[← (l3 _ this) ]
+   map_smul' a x:= by
+    obtain ⟨h1,l1⟩ :=Exists.choose_spec (psi_exsit p x)
+    obtain ⟨h2,l2⟩ :=Exists.choose_spec (psi_exsit p (a•x))
+    have : a • x = ∑ i :Fin p , PowerSeries.binomialSeries 𝒪[K] (i.1 : ℤ) •
+     varphi p (a • (psi_exsit p x).choose i)  :=by
+      simp[map_smul,  h1, smul_sum]
+      refine sum_congr rfl fun s hs => ?_
+      sorry
+    simp[← (l2 _ this)]
+
+lemma varphi_is_inverse  : (psi p (K:=K)) ∘ (varphi p (K:=K))  = id :=by
+  refine Eq.symm (funext fun f => ?_)
+  simp[id_eq, psi]
+  obtain ⟨h1,l1⟩ :=Exists.choose_spec (psi_exsit p (varphi p f))
+  have : (varphi p f) =∑ i :Fin p , PowerSeries.binomialSeries 𝒪[K] (i.1 : ℤ) •
+   varphi p (if i = 0 then f else 0) :=by sorry
+  simp[← (l1 _ this)]
