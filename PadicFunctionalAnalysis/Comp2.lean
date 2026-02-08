@@ -294,27 +294,59 @@ lemma Comp_X {f : AdicSeries 𝒪[K]}  : f ∘ᵃ PowerSeries.X  = f := by
     simp[l]
     refine PowerSeries.HasComp_of_constantCoeff_eq_zero (PowerSeries.constantCoeff_X)
   simp[comp, this]
-  have (i : ℕ): ((IsUnit.unit this.1)^ (- (i : ℤ) - 1)).1 = single (- (i : ℤ) - 1) 1 := by sorry
-  simp[this]
-  sorry
+  have (a : 𝒪[K])(i : ℕ): a • ((IsUnit.unit this.1)^ (- (i : ℤ) - 1)).1 = single (- (i : ℤ) - 1) a := by
+    have t: ((IsUnit.unit this.1)^ (- (i : ℤ) - 1)).1 = ((IsUnit.unit this.1)⁻¹).1 ^ (i + 1) := by
+      rw[← (Units.val_pow_eq_pow_val this.left.unit⁻¹ (i + 1))]
+      refine Units.val_inj.mpr ?_
+      simp
+      refine eq_inv_of_mul_eq_one_left ?_
+      simp[← (zpow_natCast this.left.unit _),← zpow_add]
 
-lemma PowerSeries_Comp {f g : 𝒪[K]⟦X⟧} (h : (f : AdicSeries 𝒪[K]).HasComp g) : f ∘ᵃ g = f ∘ᶠ g := sorry
+    have : (IsUnit.unit this.1)⁻¹.1 = single (-1) 1 := by
+      refine Units.inv_eq_of_mul_eq_one_right ?_
+      simp[l]
+    simp[t, this]
+    ring_nf
+  simp[this]
+  exact Eq.symm (Has_Sum_2 f)
+
+lemma PowerSeries_Comp {f g : 𝒪[K]⟦X⟧} (h : (f : AdicSeries 𝒪[K]).HasComp g) : f ∘ᵃ g = f ∘ᶠ g := by
+  simp[comp, h , ToPS_equal]
+  ext m
+  refine Subtype.ext_iff.mp ?_
+  simp[PowerSeriesEmbadding]
+  have (i : ℕ) : - (i : ℤ) <  1 := Int.neg_lt_of_neg_lt (Int.compare_eq_lt.mp rfl)
+  simp[this]
+
 
 theorem add_comp {f₁ f₂ : AdicSeries 𝒪[K]} {g : 𝒪[K]⟦X⟧} (h₁ : f₁.HasComp g) (h₂ : f₂.HasComp g) :
     (f₁ + f₂) ∘ᵃ g =f₁ ∘ᵃ g + f₂ ∘ᵃ g  :=by
-  simp[comp, h₁ , h₂ , add_HasComp]
-  sorry
+  simp[comp, h₁ , h₂ , add_HasComp, PowerSeries.add_comp h₁.2 h₂.2]
+  ring_nf
+  simp[add_assoc ((PowerSeriesEmbadding K) (ToPS f₁ ∘ᶠ g)
+   + (PowerSeriesEmbadding K) (ToPS f₂ ∘ᶠ g)) _ _]
+  rw[← Summable.tsum_add]
+  refine tsum_congr fun j => (Module.add_smul _ _ _)
+  simpa[neg_sub_comm] using Has_Sum_Comp h₁
+  simpa[neg_sub_comm] using Has_Sum_Comp h₂
 
 theorem sub_comp {f₁ f₂ : AdicSeries 𝒪[K]} {g : 𝒪[K]⟦X⟧} (h₁ : f₁.HasComp g) (h₂ : f₂.HasComp g) :
     (f₁ - f₂) ∘ᵃ g =f₁ ∘ᵃ g - f₂ ∘ᵃ g  :=by
-  simp[comp, h₁ , h₂ , sub_HasComp]
-  sorry
+  simp[comp, h₁ , h₂ , sub_HasComp, PowerSeries.sub_comp h₁.2 h₂.2]
+  ring_nf
+  simp
+  rw[← Summable.tsum_sub]
+  refine tsum_congr fun j => (sub_smul _ _ _)
+  simpa[neg_sub_comm] using Has_Sum_Comp h₁
+  simpa[neg_sub_comm] using Has_Sum_Comp h₂
 
 
 theorem one_hascomp {g : 𝒪[K]⟦X⟧} (sh : IsUnit (g : AdicSeries 𝒪[K]))  :
   (1 : AdicSeries 𝒪[K]).HasComp g  :=by
    refine ⟨sh ,?_ ⟩
-   have : ToPS 1 = (1 : 𝒪[K]⟦X⟧):= by sorry
+   have : ToPS 1 = (1 : 𝒪[K]⟦X⟧):= by
+    ext n
+    simp[ToPS]
    rw[this]
    exact PowerSeries.one_HasComp
 
@@ -325,9 +357,8 @@ theorem one_comp {g : 𝒪[K]⟦X⟧} (sh : IsUnit (g : AdicSeries 𝒪[K])) :
     simp [coeff_comp ,one_hascomp sh, coeff_one]
 
 
-
-theorem zero_comp {g : 𝒪[K]⟦X⟧} : 0 ∘ᵃ g = 0 :=by sorry
-
+theorem zero_comp {g : 𝒪[K]⟦X⟧} : 0 ∘ᵃ g = 0 :=by
+  simp[comp]
 
 def L0 : 𝒪[K]⸨X⸩ →+* AdicSeries 𝒪[K] where
   toFun := fun
@@ -357,7 +388,24 @@ theorem denseRange_L0 : DenseRange (L0 : 𝒪[K]⸨X⸩ →+* AdicSeries 𝒪[K]
   intro x
   rw [Metric.mem_closure_range_iff]
   intro ε hε
-  sorry
+  obtain ⟨j , hj⟩ := NormedAddCommGroup.tendsto_atBot.mp x.2 (ε/2) (half_pos hε)
+  refine ⟨⟨fun n => if n > j then x.coeff n else 0, ?_⟩, ?_⟩
+  refine Set.IsWF.isPWO (BddBelow.isWF ?_)
+  refine bddBelow_def.mpr ⟨j, fun t ht => ?_⟩
+  simp at ht
+  exact Int.le_of_lt ht.1
+  refine  Std.lt_of_le_of_lt ?_ (div_two_lt_of_pos hε)
+  simp only [dist, gt_iff_lt, AdicSeries_norm_eq]
+  refine BoundedContinuousFunction.norm_le_of_nonempty.mpr fun l => ?_
+  simp only [AdicSeries_map_sub, BoundedContinuousFunction.coe_sub, Pi.sub_apply,
+    AdicSeries_norm_mk, L0, RingHom.coe_mk, MonoidHom.coe_mk, OneHom.coe_mk]
+  rcases (Decidable.em (l > j)) with t1|t2
+  simp[t1]
+  exact Std.le_of_lt (half_pos hε)
+  simp only [t2, ↓reduceIte]
+  simp at t2
+  exact Std.le_of_lt (hj l t2)
+
 
 theorem has_comp_nil {f : AdicSeries 𝒪[K]} {g : 𝒪[K]⟦X⟧} (hg1 : PowerSeries.constantCoeff g = 0)
 (hg2 : (IsUnit (g : AdicSeries 𝒪[K]))) :
@@ -382,7 +430,9 @@ lemma single_comp_norm {g : 𝒪[K]⟦X⟧} (hg : (IsUnit (g : AdicSeries 𝒪[K
   rcases Decidable.em (n ≥ 0) with j1|j2
   simp only [l2, ↓reduceDIte, ToPS_single, ge_iff_le, j1, ↓reduceIte, l1, PowerSeries.coe_comp_eq_sum_range]
   have : ∑ i ∈ range ((a • (Polynomial.X (R := 𝒪[K])) ^ n.natAbs).natDegree + 1),
-    PowerSeries.C ((a • X ^ n.natAbs).coeff i) * g ^ i =  a • g ^ n.natAbs := by sorry
+    PowerSeries.C ((a • X ^ n.natAbs).coeff i) * g ^ i =  a • g ^ n.natAbs := by
+    simp
+    sorry
   simp only[this]
   have (i : ℕ) : (single n a).coeff (- i - 1) = 0 := by sorry
   sorry

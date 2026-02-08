@@ -611,6 +611,7 @@ theorem single_mul {r s : 𝒪[K]} {a b} :
    _= 0 :=by simp only [Set.top_eq_univ, tsum_zero]
   exact Eq.symm (coeff_single_of_ne l2)
 
+
 variable [CompleteSpace K]
 
 lemma Summable_of_addAntidiagonal (n : ℤ) {f g : ℤ → 𝒪[K]} (hf : Tendsto f atBot (nhds 0))
@@ -815,6 +816,23 @@ theorem Algebra_map_equiv_Z_p {e : ℤ_[p]}: single 0 (algebraMap _ 𝒪[K] e) =
   refine Subtype.ext ?_
   sorry
 
+
+@[simp]
+theorem single_pow {r  : 𝒪[K]} {a} {b : ℕ} :
+    (single a r) ^ b = single (a * b) (r ^ b) := by
+  induction b with
+  | zero =>
+      simp
+  | succ b ih =>
+      simp [pow_succ, ih]
+      ring_nf
+
+
+@[simp]
+theorem single_smul {r t: 𝒪[K]} {a}  :
+    t • (single a r) = single a (t • r) := by
+  ext n
+  simp[coeff_single]
 
 end Mul
 
