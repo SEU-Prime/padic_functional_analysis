@@ -387,18 +387,18 @@ theorem AdicSeries_eq_zero_iff {s}: norm_mk _ s  = (0 : BoundedContinuousFunctio
 
 
 @[simp]
-theorem AdicSeries_map_add {s t : AdicSeries 𝒪[K]} :norm_mk _ (s + t)  =norm_mk _ s
+theorem AdicSeries_map_add {s t : AdicSeries 𝒪[K]} :norm_mk _ (s + t) = norm_mk _ s
 + norm_mk _ t:=by rfl
 
 @[simp]
-theorem AdicSeries_map_sub {s t : AdicSeries 𝒪[K]} :norm_mk _ (s-t)  =norm_mk _ s -
+theorem AdicSeries_map_sub {s t : AdicSeries 𝒪[K]} :norm_mk _ (s - t) = norm_mk _ s -
 norm_mk _ t := Eq.symm (Mathlib.Tactic.Ring.sub_pf rfl rfl)
 
 @[simp]
-theorem AdicSeries_norm_eq {s : AdicSeries 𝒪[K]} : ‖s‖  =‖norm_mk _ s‖:=by rfl
+theorem AdicSeries_norm_eq {s : AdicSeries 𝒪[K]} : ‖s‖ = ‖norm_mk _ s‖:=by rfl
 
 @[simp]
-theorem AdicSeries_norm_zero : ‖(0:AdicSeries 𝒪[K])‖  =0 :=by
+theorem AdicSeries_norm_zero : ‖(0 : AdicSeries 𝒪[K])‖ = 0 :=by
   simp only [AdicSeries_norm_eq, AdicSeries_zero, norm_zero]
 
 @[simp]
@@ -418,6 +418,22 @@ theorem AdicSeries_norm_eq_single {a} {b : 𝒪[K]}: ‖single a b‖ = ‖b‖ 
   nth_rw 1 [show b = (single a b).coeff a by simp only [coeff_single_same]]
   refine AdicSeries_norm_le K _ _
 
+@[simp]
+theorem AdicSeries_smul  {a : 𝒪[K]} (f : AdicSeries 𝒪[K]): ‖a • f‖ = ‖a‖ * ‖f‖ :=by
+  apply le_antisymm
+  simp only [AdicSeries_norm_eq]
+  refine BoundedContinuousFunction.norm_le_of_nonempty.mpr fun x => ?_
+  simp only [AdicSeries_norm_mk, coeff_smul, smul_eq_mul, norm_mul]
+  refine mul_le_mul (by simp) (by simpa using AdicSeries_norm_le K x f) (norm_nonneg _) (norm_nonneg _)
+  rcases (Decidable.lt_or_eq_of_le' (norm_nonneg a)) with j1 | j2
+  refine (le_mul_inv_iff₀' j1).mp ?_
+  nth_rw 1 [AdicSeries_norm_eq]
+  refine BoundedContinuousFunction.norm_le_of_nonempty.mpr fun x => ?_
+  simp only [AdicSeries_norm_mk]
+  refine (le_mul_inv_iff₀' j1).mpr ?_
+  rw[← norm_mul, ← smul_eq_mul, ← coeff_smul]
+  exact AdicSeries_norm_le K x (a • f)
+  simp[norm_eq_zero.mp j2]
 
 
 @[simp]

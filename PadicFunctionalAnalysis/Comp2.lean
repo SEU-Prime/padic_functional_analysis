@@ -148,7 +148,29 @@ lemma Has_Sum (f : AdicSeries 𝒪[K]): Summable (fun n : ℕ => single (- n - 1
 
 lemma Has_Sum' (f : AdicSeries 𝒪[K]): ∑' n : ℕ , single (- n - 1) (f.coeff (- n - 1)) = f - ToPS f
  := by
-  sorry
+  ext m
+  refine Subtype.ext_iff.mp ?_
+  simp only [coeff_Summable_tsum (Has_Sum f), PowerSeriesEmbadding, ToPS, AddMonoidHom.coe_mk, ZeroHom.coe_mk, AlgHom.coe_mk,
+    RingHom.coe_mk, MonoidHom.coe_mk, OneHom.coe_mk, PowerSeries.coeff_mk
+    , coeff_sub', Pi.sub_apply]
+  rcases Decidable.em (m < 0) with j1 | j2
+  have : ∑' n : ℕ , (single (- n - 1) (f.coeff (- n - 1))).coeff m =  ∑ n ∈ {(m + 1).natAbs} , (single (- n - 1) (f.coeff (- n - 1))).coeff m
+   := by
+    refine tsum_eq_sum' fun j hj => ?_
+    simp[coeff_single] at hj
+    simp[hj.1]
+  simp only [j1, ↓reduceIte, sub_zero, this , sum_singleton]
+  simp [Int.ofNat_natAbs_of_nonpos j1]
+  simp[j2, ↓reduceIte, Int.ofNat_natAbs_of_nonneg (by simpa using j2)]
+  rw[← tsum_zero (β := ℕ) (L := SummationFilter.unconditional ℕ)]
+  refine tsum_congr fun b => ?_
+  have : ¬ m = - b - 1 := by
+    by_contra ga
+    have : ¬ - (b : ℤ) ≥ 1 := by
+      simp only [ge_iff_le, not_le]
+      refine Int.neg_lt_of_neg_lt (Int.compare_eq_lt.mp rfl)
+    simp[ga, this] at j2
+  simp[this]
 
 lemma Has_Sum_2 (f : AdicSeries 𝒪[K]): f = ToPS f + ∑' n : ℕ , single (- n - 1) (f.coeff (- n - 1))
  :=by
@@ -167,7 +189,37 @@ noncomputable def comp (f : AdicSeries 𝒪[K]) (g : 𝒪[K]⟦X⟧)
 scoped infixr:90 " ∘ᵃ " => AdicSeries.comp
 
 lemma Has_Sum_Comp {f : AdicSeries 𝒪[K]} {g : 𝒪[K]⟦X⟧} (h : f.HasComp g) : Summable
-(fun i : ℕ => (f.coeff (- i - 1)) • ((IsUnit.unit h.1)^ (- (i : ℤ) - 1)).1) := sorry
+(fun i : ℕ => (f.coeff (- i - 1)) • ((IsUnit.unit h.1)^ (- (i : ℤ) - 1)).1) := by
+  refine (NonarchimedeanAddGroup.summable_of_tendsto_cofinite_zero (G := AdicSeries 𝒪[K]) ?_)
+  simp only [Nat.cofinite_eq_atTop, NormedAddCommGroup.tendsto_atTop]
+  intro s hs
+  obtain ⟨N, HN⟩ := NormedAddCommGroup.tendsto_atBot.mp f.2 s hs
+  refine ⟨N.natAbs, fun h sh => ?_⟩
+  simp only[sub_zero, AdicSeries_smul]
+  rw[← mul_one s]
+  refine mul_lt_mul_of_nonneg_of_pos ?_ (norm_le_one K _) (norm_nonneg _) (by simp)
+  simp only [ge_iff_le, sub_zero] at HN
+  refine HN _ ?_
+  have sh' : (N.natAbs : ℤ) ≤ (h : ℤ) := by
+    exact_mod_cast sh
+  have hneg : -(h : ℤ) ≤ -(N.natAbs : ℤ) := by
+    exact neg_le_neg sh'
+  have hneg' : (-(h : ℤ) - 1) ≤ (-(N.natAbs : ℤ) - 1) := by
+    exact sub_le_sub_right hneg 1
+  have hneg'' : (-(N.natAbs : ℤ) - 1) ≤ (-(N.natAbs : ℤ)) := by
+    exact sub_le_self _ (by decide : (0 : ℤ) ≤ 1)
+  have hN' : (-(N.natAbs : ℤ)) ≤ N := by
+    cases N  with
+    | ofNat n =>
+        simp
+    | negSucc n =>
+        simp
+        have :Int.negSucc n + 1 = - (n : ℤ):= by simp only [Int.negSucc_add_one_eq_neg_ofNat_iff]
+        rw[← (Int.add_sub_cancel (Int.negSucc n) 1), this]
+        ring_nf
+        exact Int.le_refl (-1)
+  exact le_trans (le_trans hneg' hneg'') hN'
+
 
 
 @[simp]
@@ -220,7 +272,31 @@ theorem sub_HasComp {f₁ f₂ : AdicSeries 𝒪[K]} {g : 𝒪[K]⟦X⟧}
   simp
   refine PowerSeries.sub_HasComp h₁.2 h₂.2
 
-lemma Comp_X {f : AdicSeries 𝒪[K]}  : f ∘ᵃ PowerSeries.X  = f := sorry
+lemma Comp_X {f : AdicSeries 𝒪[K]}  : f ∘ᵃ PowerSeries.X  = f := by
+  have l: (PowerSeriesEmbadding K) PowerSeries.X = single 1 1 := by
+    ext n
+    refine Subtype.ext_iff.mp ?_
+    have {n}:=PowerSeries.coeff_X_pow (R := 𝒪[K]) n 1
+    simp at this
+    simp[coeff_single ,PowerSeriesEmbadding, this]
+    rcases Decidable.em (n < 0) with j1|j2
+    simp[j1]
+    by_contra hs
+    simp[hs] at j1
+    simp[j2]
+    have : n = n.natAbs   := by refine (Int.natAbs_of_nonneg (by simpa using j2)).symm
+    refine ite_cond_congr ?_
+    nth_rw 2 [this]
+    exact Nat.ToInt.eq_eq rfl rfl
+  have : f.HasComp PowerSeries.X := by
+    refine ⟨?_, ?_ ⟩
+    refine IsUnit.of_mul_eq_one (single (-1) 1) ?_
+    simp[l]
+    refine PowerSeries.HasComp_of_constantCoeff_eq_zero (PowerSeries.constantCoeff_X)
+  simp[comp, this]
+  have (i : ℕ): ((IsUnit.unit this.1)^ (- (i : ℤ) - 1)).1 = single (- (i : ℤ) - 1) 1 := by sorry
+  simp[this]
+  sorry
 
 lemma PowerSeries_Comp {f g : 𝒪[K]⟦X⟧} (h : (f : AdicSeries 𝒪[K]).HasComp g) : f ∘ᵃ g = f ∘ᶠ g := sorry
 
