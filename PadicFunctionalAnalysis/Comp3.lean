@@ -70,7 +70,7 @@ def norm_le_Ideal {a : ℝ} (sa : a > 0): Ideal 𝒪[K] where
     sorry
 
 def Ideal_quot_map {a : ℝ} (sa : a > 0) : (AdicSeries 𝒪[K]) →+* (𝒪[K] ⧸ (norm_le_Ideal sa)) ⸨X⸩ where
-  toFun  x:= {
+  toFun x := {
     coeff n:= x.coeff n
     isPWO_support' := by
       sorry
@@ -87,14 +87,14 @@ noncomputable def ker_equiv {a : ℝ} (sa : a > 0): RingHom.ker (Ideal_quot_map 
 def p_pow {a : ℝ} (sa : a > 0): (𝒪[K] ⧸ (norm_le_Ideal sa)) ⸨X⸩
 → (𝒪[K] ⧸ (norm_le_Ideal sa)) ⸨X⸩ := fun
   | .mk coeff isPWO_support' => {
-    coeff n := if (p: ℤ) ∣ n then (coeff (n/(p: ℤ))) else 0
+    coeff n := if (p: ℤ) ∣ n then (coeff (n / (p: ℤ))) else 0
     isPWO_support' := sorry
   }
 
-noncomputable def p_pow_series {a : ℝ} (sa : a > 0)(x : (𝒪[K] ⧸ (norm_le_Ideal sa)) ⸨X⸩) :
+noncomputable def p_pow_series {a : ℝ} (sa : a > 0) (x : (𝒪[K] ⧸ (norm_le_Ideal sa)) ⸨X⸩) :
  HahnSeries.SummableFamily ℤ (𝒪[K] ⧸ (norm_le_Ideal sa))
  ℤ where
-  toFun n := HahnSeries.single (p*n) (x.coeff (p * n))
+  toFun n := HahnSeries.single (p * n) (x.coeff (p * n))
   isPWO_iUnion_support' := sorry
   finite_co_support' g := sorry
 

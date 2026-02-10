@@ -659,13 +659,14 @@ lemma CompUnit {f : AdicSeries 𝒪[K]} {g : 𝒪[K]⟦X⟧} (hf : IsUnit f) (hg
   exact hg2
 
 
-lemma smul_comp {a : 𝒪[K]} {g : 𝒪[K]⟦X⟧}{f : AdicSeries 𝒪[K]} (hg : f.HasComp g) :
+lemma smul_comp {a : 𝒪[K]} {g : 𝒪[K]⟦X⟧}{f : AdicSeries 𝒪[K]}  (hg1 : PowerSeries.constantCoeff g = 0)
+(hg2 : (IsUnit (g : AdicSeries 𝒪[K]))) :
 (a • f) ∘ᵃ g = a • (f ∘ᵃ g) := by
-  sorry
+  simp only[← single_zero_mul_eq_smul, mul_comp hg1 hg2, single_comp_norm hg2]
+  simp only [Algebra_map_equiv, zpow_zero, Units.val_one, mul_one]
 
-
-lemma single_doublecomp_norm {g1 g2 : 𝒪[K]⟦X⟧} (hg1 : PowerSeries.constantCoeff g1 = 0)
-(hg2 : PowerSeries.constantCoeff g2 = 0) (kg1 : (IsUnit (g1 : AdicSeries 𝒪[K]))) (kg2 : (IsUnit (g2 : AdicSeries 𝒪[K])))
+lemma single_doublecomp_norm {g1 g2 : 𝒪[K]⟦X⟧} (hg2 : PowerSeries.constantCoeff g2 = 0)
+(kg1 : (IsUnit (g1 : AdicSeries 𝒪[K]))) (kg2 : (IsUnit (g2 : AdicSeries 𝒪[K])))
 (n : ℤ) {a}:(single n a ∘ᵃ g1) ∘ᵃ g2 = a • ((IsUnit.unit (CompUnit kg1 hg2 kg2)) ^ n).1 := by
   rcases le_or_gt 0 n with j1 | j2
   simp[single_comp_norm kg1]
@@ -675,7 +676,7 @@ lemma single_doublecomp_norm {g1 g2 : 𝒪[K]⟦X⟧} (hg1 : PowerSeries.constan
   have :  (((IsUnit.unit (CompUnit kg1 hg2 kg2)) ^ n).1) = (g1 ∘ᵃ g2 )^ n.natAbs  := by
     rw[Int.eq_natAbs_of_nonneg j1]
     exact coeff_inj.mp rfl
-  rw[l, this,← map_smul, PowerSeries_Comp (by exact has_comp_nil hg2 kg2), PowerSeries_Comp (by exact has_comp_nil hg2 kg2),
+  rw[l, this,← map_smul, PowerSeries_Comp (has_comp_nil hg2 kg2), PowerSeries_Comp (has_comp_nil hg2 kg2),
   ← map_pow, ← map_smul]
   refine AlgHom.congr_arg (PowerSeriesEmbadding K) ?_
   have (f : 𝒪[K]⟦X⟧): a • f = C a * f := by
@@ -685,11 +686,30 @@ lemma single_doublecomp_norm {g1 g2 : 𝒪[K]⟦X⟧} (hg1 : PowerSeries.constan
   rw[PowerSeries.mul_comp (PowerSeries.HasComp_of_constantCoeff_eq_zero hg2)
   (PowerSeries.HasComp_of_constantCoeff_eq_zero hg2), PowerSeries.C_comp, PowerSeries.pow_comp
   (PowerSeries.HasComp_of_constantCoeff_eq_zero hg2)]
-  simp only[single_comp_norm kg1, smul_comp ⟨kg2, (PowerSeries.HasComp_of_constantCoeff_eq_zero hg2)⟩]
-  sorry
-
-
-
+  simp only[single_comp_norm kg1, smul_comp hg2 kg2]
+  have q1 : ((kg1.unit ^ n.natAbs).1) ∘ᵃ g2 =  ((IsUnit.unit (CompUnit kg1 hg2 kg2)) ^ n.natAbs).1
+   := by
+    simp only[Units.val_pow_eq_pow_val, IsUnit.unit_spec, PowerSeries_Comp (has_comp_nil hg2 kg2), ← map_pow]
+    refine AlgHom.congr_arg (PowerSeriesEmbadding K) (PowerSeries.pow_comp (PowerSeries.HasComp_of_constantCoeff_eq_zero hg2))
+  have q2 :  ((kg1.unit ^ n.natAbs).1) ∘ᵃ g2 * ((kg1.unit ^ n).1) ∘ᵃ g2 = 1 := by
+    have : ((kg1.unit ^ n.natAbs).1)= (kg1.unit ^ (n.natAbs : ℤ)).1 := by
+      exact Units.val_inj.mpr rfl
+    rw[← mul_comp, this, ← Units.val_mul, ← zpow_add, Int.ofNat_natAbs_of_nonpos (Int.le_of_lt j2)]
+    simp only [neg_add_cancel, zpow_zero, Units.val_one]
+    exact one_comp kg2
+    exact hg2
+    exact kg2
+  have q3 : ((IsUnit.unit (CompUnit kg1 hg2 kg2)) ^ n.natAbs).1 * ((IsUnit.unit (CompUnit kg1 hg2 kg2)) ^ n).1 = 1 := by
+    simp[← Units.val_mul,← zpow_natCast , Int.ofNat_natAbs_of_nonpos (Int.le_of_lt j2)]
+  rw[← q1] at q3
+  have {a b c : AdicSeries 𝒪[K]} (ha : a * b = 1) (hb : a * c = 1) : b = c := by
+    have ja : IsUnit a :=by exact IsUnit.of_mul_eq_one b ha
+    have q1 :  b = ja.unit⁻¹.1 :=by
+      exact Eq.symm (Units.inv_eq_of_mul_eq_one_right ha)
+    have q2 :  c = ja.unit⁻¹.1 :=by
+      exact Eq.symm (Units.inv_eq_of_mul_eq_one_right hb)
+    simp[q1, q2]
+  rw[this q2 q3]
 
 
 lemma single_mul_doublecomp {x g1 g2 : 𝒪[K]⟦X⟧} (hg1 : PowerSeries.constantCoeff g1 = 0)
@@ -697,16 +717,45 @@ lemma single_mul_doublecomp {x g1 g2 : 𝒪[K]⟦X⟧} (hg1 : PowerSeries.consta
   (L0 ((HahnSeries.single y (1 : 𝒪[K])) * (x : 𝒪[K]⸨X⸩)) ∘ᵃ g1) ∘ᵃ g2
   - ((IsUnit.unit (CompUnit kg1 hg2 kg2)) ^ y).1 * ((x ∘ᶠ g1) ∘ᶠ g2: AdicSeries 𝒪[K]) = 0
   := by
-  sorry
-
-
+  have := single_doublecomp_norm hg2 kg1 kg2 (a := 1)
+  simp[single_comp_norm kg1] at this
+  rw[sub_eq_zero.mp (single_mul_comp hg1 kg1 _), mul_comp hg2 kg2, PowerSeries_Comp (has_comp_nil hg2 kg2),
+  this, sub_self]
 
 
 lemma L0_doublecomp {x : 𝒪[K]⸨X⸩} {g1 g2 : 𝒪[K]⟦X⟧} (hg1 : PowerSeries.constantCoeff g1 = 0)
 (hg2 : PowerSeries.constantCoeff g2 = 0) (kg1 : (IsUnit (g1 : AdicSeries 𝒪[K])))
 (kg2 : (IsUnit (g2 : AdicSeries 𝒪[K]))) :  ((L0 x) ∘ᵃ g1) ∘ᵃ g2 - ((L0 x) ∘ᵃ (g1 ∘ᶠ g2)) = 0
   := by
-  sorry
+  have h12 : IsUnit ((PowerSeriesEmbadding K) (g1 ∘ᶠ g2)) := by
+    rw[←  PowerSeries_Comp (has_comp_nil hg2 kg2)]
+    exact CompUnit kg1 hg2 kg2
+  rw[← LaurentSeries.single_order_mul_powerSeriesPart x, sub_eq_zero.mp (single_mul_doublecomp
+   hg1 hg2 kg1 kg2 (HahnSeries.order x)), map_mul, mul_comp , L0_image, single_comp_norm h12,
+   one_smul]
+  have : L0 ((HahnSeries.ofPowerSeries ℤ ↥𝒪[K]) x.powerSeriesPart) = PowerSeriesEmbadding _ x.powerSeriesPart :=by
+    ext n
+    refine Subtype.ext_iff.mp ?_
+    simp only [L0, RingHom.coe_mk, MonoidHom.coe_mk, OneHom.coe_mk, PowerSeriesEmbadding,
+      AlgHom.coe_mk]
+    exact PowerSeries.coeff_coe x.powerSeriesPart n
+  have s {f}: ((PowerSeriesEmbadding K) f).HasComp (g1 ∘ᶠ g2) := by
+    refine ⟨?_, ?_⟩
+    rw[← PowerSeries_Comp (has_comp_nil hg2 kg2)]
+    exact CompUnit kg1 hg2 kg2
+    refine PowerSeries.HasComp_of_isNilpotent_constantCoeff ?_
+    rw[PowerSeries.constantCoeff_comp hg2, hg1, isNilpotent_iff_eq_zero]
+  rw[this,PowerSeries_Comp s, (PowerSeries.comp_assoc (PowerSeries.HasComp_of_constantCoeff_eq_zero hg1)
+     (isNilpotent_iff_eq_zero.mpr hg2))]
+  have {a b c : AdicSeries 𝒪[K]} (hb : a = b) : a * c - b * c = 0 := by
+    simp[hb]
+  refine this (Units.val_inj.mpr ?_)
+  have {a b : (AdicSeries 𝒪[K])ˣ} (hb : a = b) {n : ℤ} : a ^ n = b ^ n := by
+    rw[hb]
+  refine this (Eq.symm (IsUnit.unit.congr_simp (Eq.symm (PowerSeries_Comp (has_comp_nil hg2 kg2))) h12))
+  rw[PowerSeries.constantCoeff_comp hg2, hg1]
+  rw[← PowerSeries_Comp (has_comp_nil hg2 kg2)]
+  exact CompUnit kg1 hg2 kg2
 
 lemma doublecomp {x : AdicSeries 𝒪[K]} {g1 g2 : 𝒪[K]⟦X⟧} (hg1 : PowerSeries.constantCoeff g1 = 0)
 (hg2 : PowerSeries.constantCoeff g2 = 0) (kg1 : (IsUnit (g1 : AdicSeries 𝒪[K])))
@@ -789,7 +838,8 @@ lemma IsUnit_pow_mul {t : ℕ} (ht : t ≥ 1): ((PowerSeries.binomialSeries 𝒪
   simp[u]
   rw[sub_mul ((PowerSeriesEmbadding K) PowerSeries.X ^ p ^ t) _ _ ,← sub_add 1 _ _]
   simp only [right_eq_add]
-  have : (PowerSeriesEmbadding K) PowerSeries.X ^ p ^ t = single (p ^ t) 1 := by sorry
+  have : (PowerSeriesEmbadding K) PowerSeries.X ^ p ^ t = single (p ^ t) 1 := by
+    sorry
   simp[this]
 
 lemma IsUnit_pow_t {t : ℕ} (ht : t ≥ 1)  : IsUnit ((PowerSeries.binomialSeries 𝒪[K] ((p : ℤ_[p]) ^ t) - 1
