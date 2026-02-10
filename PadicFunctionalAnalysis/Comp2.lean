@@ -414,6 +414,10 @@ theorem has_comp_nil {f : AdicSeries 𝒪[K]} {g : 𝒪[K]⟦X⟧} (hg1 : PowerS
 
 lemma single_comp_norm {g : 𝒪[K]⟦X⟧} (hg : (IsUnit (g : AdicSeries 𝒪[K]))) (n : ℤ) {a}
 : single n a ∘ᵃ g = a • ((IsUnit.unit hg) ^ n).1 := by
+  have :Decidable (a = 0) := by exact Classical.propDecidable (a = 0)
+  rcases (Decidable.em (a = 0)) with j1 | j2
+  simp[j1]
+  exact zero_comp
   have l1 : a • (PowerSeries.X (R := 𝒪[K])) ^ n.natAbs = (a • (Polynomial.X (R := 𝒪[K]))
   ^ n.natAbs : 𝒪[K][X]):= by
     simp[Polynomial.coe_pow, coe_X]
@@ -431,14 +435,37 @@ lemma single_comp_norm {g : 𝒪[K]⟦X⟧} (hg : (IsUnit (g : AdicSeries 𝒪[K
   simp only [l2, ↓reduceDIte, ToPS_single, ge_iff_le, j1, ↓reduceIte, l1, PowerSeries.coe_comp_eq_sum_range]
   have : ∑ i ∈ range ((a • (Polynomial.X (R := 𝒪[K])) ^ n.natAbs).natDegree + 1),
     PowerSeries.C ((a • X ^ n.natAbs).coeff i) * g ^ i =  a • g ^ n.natAbs := by
+    simp[smul_eq_C_mul a, natDegree_C_mul_X_pow _ _ j2]
+    refine PowerSeries.ext fun t => ?_
     simp
-    sorry
   simp only[this]
-  have (i : ℕ) : (single n a).coeff (- i - 1) = 0 := by sorry
-  sorry
+  have (i : ℕ) : (single n a).coeff (- i - 1) = 0 := by
+    simp[coeff_single]
+    intro ha
+    simp[← ha] at j1
+    have : ¬ 1 ≤ - (i : ℤ) := by
+      refine Int.not_le.mpr ?_
+      refine Int.neg_lt_of_neg_lt ?_
+      exact Int.compare_eq_lt.mp rfl
+    exact not_neZero.mp fun a ↦ this j1
+  simp only[this,zero_smul,tsum_zero, add_zero, map_smul, map_pow ]
+  have : ((IsUnit.unit hg) ^ n).1 = g ^ n.natAbs := by
+    rw[Int.eq_natAbs_of_nonneg j1]
+    exact coeff_inj.mp rfl
+  simp[this]
   simp only [l2, ↓reduceDIte, ToPS_single, ge_iff_le, j2, ↓reduceIte, PowerSeries.zero_comp,
    map_zero, zero_add]
-  sorry
+  simp at j2
+  have :   ∑' (i : ℕ), ((single n) a).coeff (-(i : ℤ)- 1) • ((IsUnit.unit hg) ^ (-(i : ℤ)- 1)).1 =
+   ∑ i ∈ {(n + 1).natAbs}, ((single n) a).coeff (-(i : ℤ)- 1) • ((IsUnit.unit hg) ^ (-(i : ℤ)- 1)).1 := by
+    refine tsum_eq_sum fun j sh => ?_
+    simp at sh
+    have : ¬ - (j : ℤ) - 1 = n := by
+      by_contra ha
+      simp[← ha] at sh
+    simp only[coeff_single, this, ↓reduceIte, zero_smul]
+  simp only[this, sum_singleton, Int.sub_eq_iff_eq_add.mpr (Eq.symm (Int.eq_neg_natAbs_of_nonpos j2)),
+  coeff_single_same]
 
 
 
@@ -482,10 +509,29 @@ lemma single_mul_comp  {x g : 𝒪[K]⟦X⟧} (hg1 : PowerSeries.constantCoeff g
     PowerSeries.mul_comp (PowerSeries.HasComp_of_constantCoeff_eq_zero hg1)
         (PowerSeries.HasComp_of_constantCoeff_eq_zero hg1),
     PowerSeriesEmbadding_mul]
-  have : (PowerSeriesEmbadding K) (((1 : 𝒪[K]) • PowerSeries.X ^ y.natAbs) ∘ᶠ g) = ((IsUnit.unit hg2) ^ y).1 := sorry
+  have : (PowerSeriesEmbadding K) (((1 : 𝒪[K]) • PowerSeries.X ^ y.natAbs) ∘ᶠ g) = ((IsUnit.unit hg2) ^ y).1 := by
+    have l1 : (1 : 𝒪[K])  • (PowerSeries.X (R := 𝒪[K])) ^ y.natAbs =  (C (1 : 𝒪[K]) * (Polynomial.X (R := 𝒪[K]))
+        ^ y.natAbs : 𝒪[K][X]) := by
+      simp[Polynomial.coe_pow, coe_X]
+    simp only[l1, PowerSeries.coe_comp_eq_sum_range, natDegree_C_mul_X_pow _ (1 : 𝒪[K]) (by simp)]
+    simp
+    rw[Int.eq_natAbs_of_nonneg j1]
+    exact coeff_inj.mp rfl
   rw[this, add_sub_cancel_left]
-  have (i : ℕ) : ((single y) 1 * (PowerSeriesEmbadding K) x).coeff (-i - 1) = 0 := by sorry
-  simp[this]
+  have v (i : ℕ) : ((single y) 1 * (PowerSeriesEmbadding K) x).coeff (-i - 1) = 0 := by
+    have := coeff_single_mul_add K (r := 1) (a := - i - 1 - y) (b := y) (x := (PowerSeriesEmbadding K) x)
+    simp only [sub_add_cancel] at this
+    rw[this]
+    simp only [PowerSeriesEmbadding, AlgHom.coe_mk, RingHom.coe_mk, MonoidHom.coe_mk, OneHom.coe_mk,
+      sub_neg, Order.sub_one_lt_iff, mul_ite, mul_zero, one_mul, ite_eq_left_iff, not_le]
+    intro j
+    have : ¬ y < - (i : ℤ ) := by
+      simp
+      refine Int.add_nonneg_iff_neg_le'.mp ?_
+      refine Int.add_nonneg ?_ j1
+      exact Int.natCast_nonneg i
+    refine False.elim (Ne.elim (fun a ↦ this j) hg1)
+  simp[v]
   simp at j2
   have := ToPS_nle_zero_equal j2 x
   simp only [comp, has_comp_nil hg1 hg2, ↓reduceDIte]
@@ -497,7 +543,9 @@ lemma single_mul_comp  {x g : 𝒪[K]⟦X⟧} (hg1 : PowerSeries.constantCoeff g
     (PowerSeries.HasComp_of_constantCoeff_eq_zero hg1), map_add, left_distrib, PowerSeries.mul_comp
      (PowerSeries.HasComp_of_constantCoeff_eq_zero hg1) (PowerSeries.HasComp_of_constantCoeff_eq_zero hg1),
      one_X_Pow_comp, map_mul]
-  have : (g ^ y.natAbs : 𝒪[K]⟦X⟧) = ((IsUnit.unit hg2) ^ (-y)).1 :=sorry
+  have : (g ^ y.natAbs : 𝒪[K]⟦X⟧) = ((IsUnit.unit hg2) ^ (-y)).1 := by
+    simp only [map_pow, ← (Int.ofNat_natAbs_of_nonpos (Int.le_of_lt j2))]
+    exact coeff_inj.mp rfl
   rw[this, mul_comm _ ((IsUnit.unit hg2) ^ (-y)).1, ← mul_assoc _ ((IsUnit.unit hg2) ^ (-y)).1 _]
   simp only [ zpow_neg, Units.mul_inv, one_mul, add_sub_add_left_eq_sub]
   rw[PowerSeries.sum_comp, map_sum]
@@ -505,16 +553,43 @@ lemma single_mul_comp  {x g : 𝒪[K]⟦X⟧} (hg1 : PowerSeries.constantCoeff g
   refine sub_eq_zero_of_eq ?_
   have :  ∑' (i : ℕ), ((single y) 1 * (PowerSeriesEmbadding K) x).coeff (-i - 1) •
   ((IsUnit.unit hg2) ^ (-(i : ℤ) - 1)).1 = ∑ i ∈ range y.natAbs , ((single y) 1 * (PowerSeriesEmbadding K) x).coeff (-i - 1) •
-  ((IsUnit.unit hg2) ^ (-(i : ℤ) - 1)).1 := by sorry
+  ((IsUnit.unit hg2) ^ (-(i : ℤ) - 1)).1 := by
+    refine tsum_eq_sum fun b hb => ?_
+    simp at hb
+    have := coeff_single_mul_add K (r := 1) (a := - b - 1 - y) (b := y) (x := (PowerSeriesEmbadding K) x)
+    simp only [sub_add_cancel, one_mul] at this
+    simp only[this]
+    simp only [PowerSeriesEmbadding, AlgHom.coe_mk, RingHom.coe_mk, MonoidHom.coe_mk, OneHom.coe_mk,
+      sub_neg, Order.sub_one_lt_iff]
+    have : - (b : ℤ) ≤ y := by
+      rw[Int.eq_neg_natAbs_of_nonpos (Int.le_of_lt j2)]
+      refine Int.neg_le_neg (Int.ofNat_le.mpr hb)
+    simp[this]
   nth_rw 1 [this, ← Finset.sum_range_reflect _ y.natAbs]
   refine Finset.sum_congr rfl fun t lt => ?_
   simp only [Algebra.mul_smul_comm]
   have : ((single y) 1 * (PowerSeriesEmbadding K) x).coeff (-((y.natAbs - 1 - t) : ℕ ) - 1) = (PowerSeries.coeff t) x
-    := by sorry
+    := by
+    have := coeff_single_mul_add K (r := 1) (a := - ((y.natAbs - 1 - t) : ℕ ) - 1 - y) (b := y) (x := (PowerSeriesEmbadding K) x)
+    simp only [sub_add_cancel, one_mul] at this
+    rw[this]
+    simp at lt
+    simp only[Nat.sub_sub]
+    have := Int.ofNat_sub (show y.natAbs ≥ (t + 1) by exact Order.add_one_le_iff.mpr lt)
+    rw[add_comm 1 t, this, (Int.ofNat_natAbs_of_nonpos (Int.le_of_lt j2))]
+    simp only [Nat.cast_add, Nat.cast_one, neg_sub]
+    ring_nf
+    exact SetLike.coe_eq_coe.mp rfl
   rw[this]
-  have : (PowerSeriesEmbadding K) (g ^ t) = ((IsUnit.unit hg2) ^ (t : ℤ)).1 := sorry
+  have : (PowerSeriesEmbadding K) (g ^ t) = ((IsUnit.unit hg2) ^ (t : ℤ)).1 := by
+    simp only [map_pow, zpow_natCast, Units.val_pow_eq_pow_val, IsUnit.unit_spec]
   rw[this, ← Units.val_mul, ← zpow_add]
-  have : y + t = (-((y.natAbs - 1 - t) : ℕ ) - 1) := sorry
+  have : y + t = (-((y.natAbs - 1 - t) : ℕ ) - 1) :=by
+    simp only[Nat.sub_sub]
+    have := Int.ofNat_sub (show y.natAbs ≥ (t + 1) by exact Order.add_one_le_iff.mpr (by simpa using lt))
+    rw[add_comm 1 t, this, (Int.ofNat_natAbs_of_nonpos (Int.le_of_lt j2))]
+    simp
+    ring
   rw[this]
   refine fun j a ↦ PowerSeries.HasComp_of_constantCoeff_eq_zero hg1
 
@@ -525,24 +600,17 @@ lemma single_mul_comp  {x g : 𝒪[K]⟦X⟧} (hg1 : PowerSeries.constantCoeff g
 lemma L0_mul_comp {n1 n2 : 𝒪[K]⸨X⸩} {g : 𝒪[K]⟦X⟧} (hg1 : PowerSeries.constantCoeff g = 0)
 (hg2 : (IsUnit (g : AdicSeries 𝒪[K]))) :  (L0 n1 * L0 n2) ∘ᵃ g - L0 n1 ∘ᵃ g * L0 n2 ∘ᵃ g = 0
   := by
-  have (x : 𝒪[K]⟦X⟧)(y : ℤ) : L0 ((HahnSeries.single y (1 : 𝒪[K])) * (x : 𝒪[K]⸨X⸩)) = single y 1 *
-     (x : AdicSeries 𝒪[K]) := by
-    simp[L0_image]
-    simp[L0, PowerSeriesEmbadding]
-    ext n
-    simp only [SetLike.coe_eq_coe]
-    rcases Decidable.em (n < 0) with j1|j2
-    simp[j1, HahnSeries.ofPowerSeries_apply, HahnSeries.embDomain]
-    intro x1 hx1 sx
-    have : ¬ (x1 : ℤ) < 0 := by exact Int.not_ofNat_neg x1
-    rw[sx] at this
-    exact Function.notMem_support.mp fun a ↦ this j1
-    simp[j2]
-    simp at j2
-    nth_rw 1 [Int.eq_natAbs_of_nonneg j2, HahnSeries.ofPowerSeries_apply_coeff]
+  rw[← LaurentSeries.single_order_mul_powerSeriesPart n1, ← LaurentSeries.single_order_mul_powerSeriesPart n2,
+  ← map_mul]
+  have (a b c d : 𝒪[K]⸨X⸩) : a * b * (c * d) = (a * c) * (b * d) := by ring
+  simp only[this]
+  rw[← map_mul]
+  simp only [HahnSeries.single_mul_single, mul_one]
+  simp only[sub_eq_zero.mp (single_mul_comp hg1 hg2 _)]
+  have (a b c d : AdicSeries 𝒪[K]) : a * b * (c * d) = (a * c) * (b * d) := by ring
+  rw[this, zpow_add, Units.val_mul,PowerSeries.mul_comp (PowerSeries.HasComp_of_constantCoeff_eq_zero hg1)
+  (PowerSeries.HasComp_of_constantCoeff_eq_zero hg1), PowerSeriesEmbadding_mul, sub_self]
 
-
-  sorry
 
 
 
@@ -591,11 +659,35 @@ lemma CompUnit {f : AdicSeries 𝒪[K]} {g : 𝒪[K]⟦X⟧} (hf : IsUnit f) (hg
   exact hg2
 
 
+lemma smul_comp {a : 𝒪[K]} {g : 𝒪[K]⟦X⟧}{f : AdicSeries 𝒪[K]} (hg : f.HasComp g) :
+(a • f) ∘ᵃ g = a • (f ∘ᵃ g) := by
+  sorry
+
 
 lemma single_doublecomp_norm {g1 g2 : 𝒪[K]⟦X⟧} (hg1 : PowerSeries.constantCoeff g1 = 0)
 (hg2 : PowerSeries.constantCoeff g2 = 0) (kg1 : (IsUnit (g1 : AdicSeries 𝒪[K]))) (kg2 : (IsUnit (g2 : AdicSeries 𝒪[K])))
 (n : ℤ) {a}:(single n a ∘ᵃ g1) ∘ᵃ g2 = a • ((IsUnit.unit (CompUnit kg1 hg2 kg2)) ^ n).1 := by
+  rcases le_or_gt 0 n with j1 | j2
+  simp[single_comp_norm kg1]
+  have l :  ((kg1.unit ^ n).1) =  (g1 ^ n.natAbs : 𝒪[K]⟦X⟧)  := by
+    rw[Int.eq_natAbs_of_nonneg j1, map_pow]
+    exact coeff_inj.mp rfl
+  have :  (((IsUnit.unit (CompUnit kg1 hg2 kg2)) ^ n).1) = (g1 ∘ᵃ g2 )^ n.natAbs  := by
+    rw[Int.eq_natAbs_of_nonneg j1]
+    exact coeff_inj.mp rfl
+  rw[l, this,← map_smul, PowerSeries_Comp (by exact has_comp_nil hg2 kg2), PowerSeries_Comp (by exact has_comp_nil hg2 kg2),
+  ← map_pow, ← map_smul]
+  refine AlgHom.congr_arg (PowerSeriesEmbadding K) ?_
+  have (f : 𝒪[K]⟦X⟧): a • f = C a * f := by
+    ext n
+    simp
+  simp[this]
+  rw[PowerSeries.mul_comp (PowerSeries.HasComp_of_constantCoeff_eq_zero hg2)
+  (PowerSeries.HasComp_of_constantCoeff_eq_zero hg2), PowerSeries.C_comp, PowerSeries.pow_comp
+  (PowerSeries.HasComp_of_constantCoeff_eq_zero hg2)]
+  simp only[single_comp_norm kg1, smul_comp ⟨kg2, (PowerSeries.HasComp_of_constantCoeff_eq_zero hg2)⟩]
   sorry
+
 
 
 
