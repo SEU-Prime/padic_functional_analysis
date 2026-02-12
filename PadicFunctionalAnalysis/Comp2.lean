@@ -761,11 +761,61 @@ lemma doublecomp {x : AdicSeries 𝒪[K]} {g1 g2 : 𝒪[K]⟦X⟧} (hg1 : PowerS
 (hg2 : PowerSeries.constantCoeff g2 = 0) (kg1 : (IsUnit (g1 : AdicSeries 𝒪[K])))
 (kg2 : (IsUnit (g2 : AdicSeries 𝒪[K]))) :  (x ∘ᵃ g1) ∘ᵃ g2 = (x ∘ᵃ (g1 ∘ᶠ g2))
   := by
-  sorry
+  have lm {x y: AdicSeries 𝒪[K]}{s : ℝ}(hs : s > 0)(hxy : ‖x - y‖ < s) :
+  ‖((x ∘ᵃ g1) ∘ᵃ g2 - (x ∘ᵃ (g1 ∘ᶠ g2))) - ((y ∘ᵃ g1) ∘ᵃ g2 - (y ∘ᵃ (g1 ∘ᶠ g2)))‖ < s  := by
+    rw[sub_sub_sub_comm, sub_eq_add_neg]
+    refine Std.lt_of_le_of_lt (IsUltrametricDist.norm_add_le_max _ _) ?_
+    simp only [neg_sub, sup_lt_iff]
+    refine ⟨?_ ,?_ ⟩
+    rw[← sub_comp , ← sub_comp]
+    refine Std.lt_of_le_of_lt (le_trans comp_norm (le_trans comp_norm (le_refl _))) hxy
+    exact has_comp_nil hg1 kg1
+    exact has_comp_nil hg1 kg1
+    exact has_comp_nil hg2 kg2
+    exact has_comp_nil hg2 kg2
+    rw[← sub_comp]
+    refine Std.lt_of_le_of_lt (le_trans comp_norm (le_refl _)) (mem_ball_iff_norm'.mp hxy)
+    refine has_comp_nil ?_ ?_
+    rw[PowerSeries.constantCoeff_comp hg2, hg1]
+    rw[←  PowerSeries_Comp (has_comp_nil hg2 kg2)]
+    exact CompUnit kg1 hg2 kg2
+    refine has_comp_nil ?_ ?_
+    rw[PowerSeries.constantCoeff_comp hg2, hg1]
+    rw[←  PowerSeries_Comp (has_comp_nil hg2 kg2)]
+    exact CompUnit kg1 hg2 kg2
+  by_contra hs
+  obtain ⟨n1 , hn1⟩ := (denseRange_L0 (K := K)).exists_dist_lt x (norm_sub_pos_iff.mpr hs)
+  simp only[NormedAddGroup.dist_eq] at hn1
+  have f1:= lm (norm_sub_pos_iff.mpr hs) hn1
+  rw[L0_doublecomp hg1 hg2 kg1 kg2] at f1
+  simp at f1
 
 lemma IsUnit_padic0 {r : ℤ_[p]} (hs : IsUnit r): IsUnit (PowerSeries.binomialSeries 𝒪[K] r - 1 : 𝒪[K]⸨X⸩) :=by
   have p : (PowerSeries.binomialSeries 𝒪[K] r - 1 : 𝒪[K]⸨X⸩).order = 1 := by
-    sorry
+    rw[HahnSeries.order_of_ne]
+    refine Set.IsWF.min_eq_of_lt ?_ ?_ (fun t ht sj => ?_)
+    simp only[show  (1 : ℤ) = (1 : ℕ)  by exact Int.mem_toNat?.mp rfl]
+    simp only [HahnSeries.mem_support, HahnSeries.coeff_sub', Pi.sub_apply,
+      HahnSeries.coeff_one,ne_eq , HahnSeries.ofPowerSeries_apply_coeff]
+    simp
+    exact IsUnit.ne_zero hs
+    simp[PowerSeries.coeff_coe] at ht
+    by_contra hg
+    simp at hg
+    rcases (Decidable.em (t < 0)) with k1| k2
+    simp[k1] at ht
+    simp[ht] at k1
+    simp[k2] at ht
+    simp at k2
+    have : t = 0 := by
+      refine Eq.symm ((fun {x y} ↦ Int.eq_iff_le_and_ge.mpr) ⟨(Int.le_of_sub_one_lt k2) ,
+      (Int.le_iff_lt_add_one.mpr (Std.lt_of_le_of_ne hg sj))⟩)
+    simp[this] at ht
+    refine HahnSeries.support_nonempty_iff.mp (Set.nonempty_def.mpr ⟨(1 : ℕ), ?_⟩)
+    simp only [HahnSeries.mem_support, HahnSeries.coeff_sub', Pi.sub_apply,
+      HahnSeries.coeff_one,HahnSeries.ofPowerSeries_apply_coeff, ne_eq]
+    simp
+    exact IsUnit.ne_zero hs
   refine HahnSeries.isUnit_of_isUnit_leadingCoeff_AddUnitOrder ?_ ?_
   have : (HahnSeries.ofPowerSeries ℤ ↥𝒪[K]) (PowerSeries.binomialSeries (↥𝒪[K]) r) - 1 ≠ 0 := by sorry
   rw[HahnSeries.leadingCoeff_eq]
@@ -780,7 +830,14 @@ lemma IsUnit_padic0 {r : ℤ_[p]} (hs : IsUnit r): IsUnit (PowerSeries.binomialS
 
 lemma IsUnit_padic1 {r : ℤ_[p]} (hs : IsUnit r): IsUnit ((PowerSeries.binomialSeries 𝒪[K] r - 1 : 𝒪[K]⟦X⟧) : AdicSeries 𝒪[K]) :=by
   have : ((PowerSeries.binomialSeries 𝒪[K] r - 1 : 𝒪[K]⟦X⟧) : AdicSeries 𝒪[K]) = L0 (PowerSeries.binomialSeries 𝒪[K] r - 1 : 𝒪[K]⸨X⸩) := by
-    sorry
+    ext n
+    refine Subtype.ext_iff.mp ?_
+    simp[PowerSeriesEmbadding, L0, PowerSeries.coeff_coe]
+    rcases (Decidable.em (n < 0)) with k1| k2
+    simp[k1]
+    by_contra ga
+    simp[ga] at k1
+    simp[k2]
   rw[this]
   refine IsUnit.map L0 (IsUnit_padic0 p hs)
 
@@ -808,9 +865,7 @@ lemma IsUnit_padic2 {r : ℤ_[p]} (hr : IsUnit r) {s : ℤ_[p]} (hs : IsUnit ((P
 : IsUnit ((PowerSeries.binomialSeries 𝒪[K] (s * r) - 1 :  𝒪[K]⟦X⟧): AdicSeries 𝒪[K]) :=by
   have : ((PowerSeries.binomialSeries 𝒪[K] (s * r) - 1  :  𝒪[K]⟦X⟧): AdicSeries 𝒪[K]) = ((PowerSeries.binomialSeries
    𝒪[K] s - 1 :  𝒪[K]⟦X⟧) : AdicSeries 𝒪[K]) ∘ᵃ (PowerSeries.binomialSeries 𝒪[K] r - 1) := by
-    have {t : ℤ_[p]}: (PowerSeries.binomialSeries 𝒪[K] t - 1 : AdicSeries 𝒪[K]) =((PowerSeries.binomialSeries 𝒪[K]  t - 1 : 𝒪[K]⟦X⟧)
-    : AdicSeries 𝒪[K]) := by simp
-    simp only[this, PowerSeries_Comp (f := (PowerSeries.binomialSeries 𝒪[K] s - 1)) (IsUnit_Hascomp1 p (K :=  K) hr)]
+    simp only[ PowerSeries_Comp (f := (PowerSeries.binomialSeries 𝒪[K] s - 1)) (IsUnit_Hascomp1 p (K :=  K) hr)]
     rw[binomialmul _ , mul_comm r s]
   rw[this]
   refine CompUnit hs (by simp) (IsUnit_padic1 p hr)
@@ -831,7 +886,8 @@ lemma IsUnit_pow_mul {t : ℕ} (ht : t ≥ 1): ((PowerSeries.binomialSeries 𝒪
  * (single (-((p : ℤ) ^ t)) (1 : 𝒪[K])))
   show ((PowerSeries.binomialSeries 𝒪[K] ((p : ℤ_[p]) ^ t) - 1  : 𝒪[K]⟦X⟧) : AdicSeries 𝒪[K]) *
 ((single (-((p : ℤ) ^ t)) (1 : 𝒪[K])) * (∑' i : ℕ ,  u ^ i)) = 1
-  have : Summable (u ^ ·) := sorry
+  have : Summable (u ^ ·) := by
+    sorry
   rw[← Summable.tsum_pow_mul_one_sub this, ← mul_assoc]
   have {a b c : AdicSeries 𝒪[K]} (ha : a = b) : a * c = b * c := by rw[ha]
   refine this ?_
@@ -839,6 +895,10 @@ lemma IsUnit_pow_mul {t : ℕ} (ht : t ≥ 1): ((PowerSeries.binomialSeries 𝒪
   rw[sub_mul ((PowerSeriesEmbadding K) PowerSeries.X ^ p ^ t) _ _ ,← sub_add 1 _ _]
   simp only [right_eq_add]
   have : (PowerSeriesEmbadding K) PowerSeries.X ^ p ^ t = single (p ^ t) 1 := by
+    ext n
+    refine Subtype.ext_iff.mp ?_
+    simp only [← map_pow]
+    simp [PowerSeriesEmbadding, PowerSeries.coeff_X_pow, coeff_single]
     sorry
   simp[this]
 

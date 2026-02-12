@@ -140,7 +140,6 @@ theorem cyclotomic_build (n:ℕ):Irreducible (cyclotomic (p ^ (n + 1)) ℚ_[p]) 
   exact this f
 
 #check Submonoid.powers p
-#check Splits (algebraMap ℚ_[p] (AlgebraicClosure ℚ_[p]))
 #check IntermediateField.adjoin ℚ_[p] ((cyclotomic (p ^ 3) ℚ_[p]).rootSet (AlgebraicClosure ℚ_[p]))
 #check IsCyclotomicExtension (Submonoid.powers p) ℚ_[p]
 
