@@ -221,8 +221,28 @@ lemma Has_Sum_Comp {f : AdicSeries 𝒪[K]} {g : 𝒪[K]⟦X⟧} (h : f.HasComp 
   exact le_trans (le_trans hneg' hneg'') hN'
 
 
+theorem coeff_summable1 {f : AdicSeries 𝒪[K]} {g : 𝒪[K]⟦X⟧} {n} (h : f.HasComp g) :
+  Summable fun (i : ℕ) => (f.coeff (- i - 1)) * (((IsUnit.unit h.1)
+  ^ (- (i : ℤ) - 1)).1).coeff n :=by
+  sorry
 
-@[simp]
+theorem coeff_summable {f : AdicSeries 𝒪[K]} {g : 𝒪[K]⟦X⟧} {n} (h : f.HasComp g) :
+  Summable fun (i : ℤ) =>  (f.coeff i) * (((IsUnit.unit h.1) ^ i).1).coeff n :=by
+  sorry
+
+
+
+theorem coeff_comp_N {f : AdicSeries 𝒪[K]} {g : 𝒪[K]⟦X⟧} {n : ℕ} (h : f.HasComp g) :
+     (f ∘ᵃ g).coeff n = (ToPS f ∘ᶠ g).coeff n +  ∑' (i : ℕ) , (f.coeff (- i - 1)) * (((IsUnit.unit h.1) ^ (- (i : ℤ) - 1)).1).coeff n :=by
+  simp[AdicSeries.comp,h, ↓reduceDIte, AdicSeries.coeff_Summable_tsum (Has_Sum_Comp h)]
+  sorry
+
+
+theorem coeff_comp_invN {f : AdicSeries 𝒪[K]} {g : 𝒪[K]⟦X⟧} {n : ℕ} (h : f.HasComp g) :
+     (f ∘ᵃ g).coeff n = ∑' (i : ℕ) , (f.coeff (- i - 1)) * (((IsUnit.unit h.1) ^ (- (i : ℤ) - 1)).1).coeff n :=by
+  simp[AdicSeries.comp,h, ↓reduceDIte, AdicSeries.coeff_Summable_tsum (Has_Sum_Comp h)]
+  sorry
+
 theorem coeff_comp {f : AdicSeries 𝒪[K]} {g : 𝒪[K]⟦X⟧} {n} (h : f.HasComp g) :
      (f ∘ᵃ g).coeff n =  ∑' (i : ℤ) , (f.coeff i) * (((IsUnit.unit h.1) ^ i).1).coeff n :=by
   simp[AdicSeries.comp,h, ↓reduceDIte, AdicSeries.coeff_Summable_tsum (Has_Sum_Comp h)]

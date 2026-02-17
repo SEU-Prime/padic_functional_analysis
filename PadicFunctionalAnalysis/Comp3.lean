@@ -12,8 +12,27 @@ namespace AdicSeries
 
 
 
-noncomputable def varphi :(AdicSeries 𝒪[K])  →ₐ[𝒪[K]]
+noncomputable def varphi : (AdicSeries 𝒪[K])  →ₐ[𝒪[K]]
  (AdicSeries 𝒪[K]) := (LMap p (r := p) (Ne.symm (NeZero.ne' _)))
+
+
+
+lemma varphi_coeff_lemma_1 (i : ℤ) : ((((IsUnit_padic p (K := K) (Ne.symm (NeZero.ne' (p : ℤ_[p])))).unit)^ i).1).coeff (p * i)
+= 1 := by
+  rcases (le_or_gt 0 i) with j1 | j2
+  rw[Int.eq_natAbs_of_nonneg j1, zpow_natCast]
+  simp only [Units.val_pow_eq_pow_val, IsUnit.unit_spec, Int.ofNat_mul_ofNat,
+  ← map_pow , PowerSeriesEmbadding]
+  simp only [ AlgHom.coe_mk, RingHom.coe_mk, MonoidHom.coe_mk,
+    OneHom.coe_mk, Int.not_ofNat_neg (p * i.natAbs), ↓reduceIte, Int.natAbs_natCast]
+  sorry
+  sorry
+
+lemma varphi_coeff_lemma_2 {i s : ℤ}(hi : p * i ≠ s): ‖((((IsUnit_padic p (K := K) (Ne.symm (NeZero.ne'
+ (p : ℤ_[p])))).unit)^ i).1).coeff s‖ ≤ (p : ℝ) ^ (- 1 : ℤ):= by
+  sorry
+
+
 
 
 theorem norm_eq_of_norm_sub_lt_right {z1 z2 : 𝒪[K]} (h : ‖z1 - z2‖ < ‖z2‖) : ‖z1‖ = ‖z2‖ := by
@@ -59,68 +78,106 @@ lemma varphi_Injective  :Function.Injective  (varphi p  (K := K)) := by
   simp only [norm_zero]
 
 
-def norm_le_Ideal {a : ℝ} (sa : a > 0): Ideal 𝒪[K] where
+def norm_le_Ideal {a : ℝ} (sa : a > 0): Ideal (AdicSeries 𝒪[K]) where
   carrier :={ x | ‖x‖ ≤ a }
   add_mem' {b c} hb hc := by
     simp_all only [Set.mem_setOf_eq]
     refine le_trans' (max_le hb hc) (IsUltrametricDist.norm_add_le_max b c)
   zero_mem' := by simp ; exact Std.le_of_lt sa
   smul_mem' c {x} hx:= by
-    simp_all only [Set.mem_setOf_eq, smul_eq_mul, norm_mul]
     sorry
 
-def Ideal_quot_map {a : ℝ} (sa : a > 0) : (AdicSeries 𝒪[K]) →+* (𝒪[K] ⧸ (norm_le_Ideal sa)) ⸨X⸩ where
-  toFun x := {
-    coeff n:= x.coeff n
-    isPWO_support' := by
-      sorry
-  }
-  map_one' := sorry
-  map_mul' := sorry
-  map_zero' := sorry
-  map_add' := sorry
+def Frob (x : AdicSeries 𝒪[K]) : AdicSeries 𝒪[K] where
+  coeff n := if (p : ℤ) ∣ n then (x.coeff (n / (p: ℤ))) else 0
+  Zero_AtBot' := sorry
+
+instance : IsLeftCancelMul ℤ := sorry
+
+lemma smod_equal {x : AdicSeries 𝒪[K]} {a : ℝ} (sa : a > 0) (hxy : ‖x‖ ≤ a)
+  :  varphi p x ≡ Frob p x [SMOD (norm_le_Ideal (Left.mul_pos (show 0 < (p : ℝ) ^ (-1 : ℤ) by simpa using Nat.pos_of_neZero p) sa))] := by
+  refine SModEq.sub_mem.mpr ?_
+  simp only [norm_le_Ideal, AdicSeries_norm_eq, Int.reduceNeg, Submodule.mem_mk,
+    AddSubmonoid.mem_mk, AddSubsemigroup.mem_mk, Set.mem_setOf_eq]
+  refine BoundedContinuousFunction.norm_le_of_nonempty.mpr fun t => ?_
+  simp only [AdicSeries_map_sub, BoundedContinuousFunction.coe_sub, Pi.sub_apply,
+    AdicSeries_norm_mk, varphi, LMap, AlgHom.coe_mk, RingHom.coe_mk, MonoidHom.coe_mk,
+    OneHom.coe_mk, coeff_comp (IsUnit_HasComp p (Ne.symm (NeZero.ne' _))), Frob]
+  rcases (Decidable.em (↑p ∣ t)) with j1|j2
+  simp only [j1, ↓reduceIte]
+  obtain ⟨s, hs⟩ := j1
+  simp only[hs, Int.mul_ediv_cancel_left s (Ne.symm (NeZero.ne' _))]
+  rw[← (tsum_ite_eq s (fun b' ↦ x.coeff s) (SummationFilter.unconditional ℤ)),
+    ← Summable.tsum_sub (coeff_summable (IsUnit_HasComp p (Ne.symm (NeZero.ne' _))))]
+  refine IsUltrametricDist.norm_tsum_le_of_forall_le_of_nonneg (Left.mul_nonneg (by simp)
+    (Std.le_of_lt sa)) fun i => ?_
+  rcases (Decidable.em (i = s)) with t1|t2
+  simp only [t1, ↓reduceIte]
+  nth_rw 2 [← mul_one (x.coeff s)]
+  rw[← mul_sub_left_distrib]
+  simp only [varphi_coeff_lemma_1,sub_self, norm_zero, mul_zero]
+  refine mul_nonneg (le_of_lt (by simpa using Nat.pos_of_neZero p)) (le_of_lt sa)
+  simp only [t2, ↓reduceIte, sub_zero]
+  rw[mul_comm, norm_mul]
+  refine mul_le_mul_of_nonneg (varphi_coeff_lemma_2 p (K := K)
+   ((mul_ne_mul_right (p : ℤ)).mpr t2)) (le_trans (AdicSeries_norm_le _ _ _) hxy)
+    (norm_nonneg _) (le_of_lt sa)
+  refine summable_of_finite_support ?_
+  refine Set.Subsingleton.finite fun {s} hs {g} hg  => ?_
+  simp at hs hg
+  rw[hs.1,hg.1]
+  simp only [j2, ↓reduceIte, sub_zero]
+  refine IsUltrametricDist.norm_tsum_le_of_forall_le_of_nonneg (Left.mul_nonneg (by simp)
+    (Std.le_of_lt sa)) fun i => ?_
+  rw[mul_comm, norm_mul]
+  refine mul_le_mul_of_nonneg (varphi_coeff_lemma_2 p (K := K) ?_
+   ) (le_trans (AdicSeries_norm_le _ _ _) hxy)
+    (norm_nonneg _) (le_of_lt sa)
+  by_contra ha
+  simp[← ha] at j2
 
 
-noncomputable def ker_equiv {a : ℝ} (sa : a > 0): RingHom.ker (Ideal_quot_map (K := K) sa) =
-((norm_le_Ideal (K := K) sa).map (algebraMap _ (AdicSeries 𝒪[K]))) := sorry
-
-def p_pow {a : ℝ} (sa : a > 0): (𝒪[K] ⧸ (norm_le_Ideal sa)) ⸨X⸩
-→ (𝒪[K] ⧸ (norm_le_Ideal sa)) ⸨X⸩ := fun
-  | .mk coeff isPWO_support' => {
-    coeff n := if (p: ℤ) ∣ n then (coeff (n / (p: ℤ))) else 0
-    isPWO_support' := sorry
-  }
-
-noncomputable def p_pow_series {a : ℝ} (sa : a > 0) (x : (𝒪[K] ⧸ (norm_le_Ideal sa)) ⸨X⸩) :
- HahnSeries.SummableFamily ℤ (𝒪[K] ⧸ (norm_le_Ideal sa))
- ℤ where
-  toFun n := HahnSeries.single (p * n) (x.coeff (p * n))
-  isPWO_iUnion_support' := sorry
-  finite_co_support' g := sorry
-
-lemma p_pow_equiv {a : ℝ} (sa : a > 0)(x : (𝒪[K] ⧸ (norm_le_Ideal sa)) ⸨X⸩) : (p_pow_series p sa x).hsum =
-  p_pow (K := K) p sa x :=by sorry
-
-noncomputable def Ideal_quot_map_lift {a : ℝ} (sa : a > 0) : SummableFamily 𝒪[K] ℤ →
- HahnSeries.SummableFamily ℤ (𝒪[K] ⧸ (norm_le_Ideal sa))  ℤ := fun
-   | .mk toFun Summable Zero_AtBot' => {
-     toFun n := Ideal_quot_map (K := K) sa (toFun n)
-     isPWO_iUnion_support' := sorry
-     finite_co_support' := sorry
-   }
-lemma lift_comp {a : ℝ} (sa : a > 0) (x : SummableFamily 𝒪[K] ℤ) :  Ideal_quot_map (K := K) sa (x.hsum) =
-  (Ideal_quot_map_lift (K := K) sa x).hsum := by sorry
-
-lemma p_pow_surj {a : ℝ} (sa : a > 0) : Function.Injective  (p_pow (K:=K) p sa) := sorry
-lemma p_pow_zero {a : ℝ} (sa : a > 0) : p_pow (K := K) p sa 0 =0 :=by sorry
-lemma p_pow_trans{f : AdicSeries 𝒪[K]}(sa : (p : ℝ)^(-1 : ℤ) *‖f‖ > 0): Ideal_quot_map (K := K) sa (varphi p f) = (p_pow (K := K) p sa
-  (Ideal_quot_map (K := K) sa f)) := by
-  sorry
-
-lemma psi_only {x : Fin p → AdicSeries 𝒪[K]} (hp : ∑ i :Fin p , PowerSeries.binomialSeries 𝒪[K] (i.1 : ℤ) •
+lemma psi_only {x : Fin p → AdicSeries 𝒪[K]} (hp1 : ∑  i : Fin p , PowerSeries.binomialSeries 𝒪[K] (i : ℤ) •
  varphi p (x i) = 0) :
   ∀ i , x i = 0 := by
-  sorry
+  by_contra sl
+  obtain ⟨l , sl⟩ := by simpa using sl
+  obtain ⟨t , st⟩ := Finite.exists_max fun x_1 ↦ ‖x x_1‖
+  have :∃ y : Fin p → AdicSeries 𝒪[K] ,  PowerSeries.binomialSeries 𝒪[K] (p - 1 - t : ℤ) • (∑ i :Fin p , PowerSeries.binomialSeries 𝒪[K] (i.1 : ℤ) •
+   varphi p (x i)) = ∑ i :Fin p , PowerSeries.binomialSeries 𝒪[K] (i.1 : ℤ) • varphi p (y i) ∧  y ⟨p - 1,  Nat.sub_one_lt_of_lt t.2⟩ = x t  ∧
+   ∀ (x_1 : Fin p), ‖y x_1‖ ≤ ‖y ⟨p - 1,  Nat.sub_one_lt_of_lt t.2⟩‖:= by
+    refine ⟨?_,  ⟨?_ , ?_ ⟩⟩
+    sorry
+    sorry
+    -- a difficulit step
+    sorry
+  obtain ⟨y, ⟨hy1, hy2, hy3⟩⟩:=this
+  have l0 : ‖y ⟨p - 1,  Nat.sub_one_lt_of_lt t.2⟩‖ > 0 := by
+    simpa [hy2] using Std.lt_of_lt_of_le (norm_pos_iff.mpr sl) (st l)
+  have hf : ∑ i :Fin p , PowerSeries.binomialSeries 𝒪[K] (i.1 : ℤ) • varphi p (y i) ≡ ∑ i :Fin p , PowerSeries.binomialSeries 𝒪[K] (i.1 : ℤ) • Frob p (y i)
+    [SMOD (norm_le_Ideal (Left.mul_pos (show 0 < (p : ℝ) ^ (-1 : ℤ) by simpa using Nat.pos_of_neZero p) l0))]
+  := by
+    refine (SModEq.sum fun i si => SModEq.smul (smod_equal p l0 (hy3 i)) _ )
+  rw[← hy1, hp1, smul_zero] at hf
+  have := SModEq.sub_mem.mp hf
+  simp only [Int.reduceNeg, zero_sub, neg_mem_iff, norm_le_Ideal,
+  Submodule.mem_mk, AddSubmonoid.mem_mk, AddSubsemigroup.mem_mk, Set.mem_setOf_eq] at this
+  nth_rw 1 [AdicSeries_norm_eq] at this
+  have := BoundedContinuousFunction.norm_le_of_nonempty.mp this
+  simp only [AdicSeries_norm_mk] at this
+  have :  ‖y ⟨p - 1,  Nat.sub_one_lt_of_lt l.2⟩‖ ≤  (p : ℝ) ^ (-1 : ℤ) * ‖y ⟨p - 1,  Nat.sub_one_lt_of_lt l.2⟩‖ := by
+    nth_rw 1 [AdicSeries_norm_eq]
+    refine BoundedContinuousFunction.norm_le_of_nonempty.mpr fun s => ?_
+    simp only [AdicSeries_norm_mk]
+
+    sorry
+  apply (not_lt.mpr this)
+  nth_rw 2 [← one_mul ‖y ⟨p - 1,  Nat.sub_one_lt_of_lt l.2⟩‖]
+  refine MulPosStrictMono.mul_lt_mul_of_pos_right l0 ?_
+  simp
+  refine inv_lt_one_of_one_lt₀ ?_
+  simp
+  refine Nat.Prime.one_lt hp.1
+
 
 
 
