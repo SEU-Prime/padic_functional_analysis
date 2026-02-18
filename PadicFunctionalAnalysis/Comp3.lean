@@ -15,24 +15,94 @@ namespace AdicSeries
 noncomputable def varphi : (AdicSeries 𝒪[K])  →ₐ[𝒪[K]]
  (AdicSeries 𝒪[K]) := (LMap p (r := p) (Ne.symm (NeZero.ne' _)))
 
+#check Commute.mul_geom_sum₂
 
 
-lemma varphi_coeff_lemma_1 (i : ℤ) : ((((IsUnit_padic p (K := K) (Ne.symm (NeZero.ne' (p : ℤ_[p])))).unit)^ i).1).coeff (p * i)
-= 1 := by
+lemma varphi_X : (((IsUnit_padic p (K := K) (Ne.symm (NeZero.ne' (p : ℤ_[p])))).unit)⁻¹).1 =
+((single (-((p : ℤ))) (1 : 𝒪[K])) * (∑' i : ℕ ,  ((-1) * ((PowerSeries.binomialSeries 𝒪[K] (p : ℤ_[p]) - 1  - (PowerSeries.X (R := 𝒪[K])) ^ p : 𝒪[K]⟦X⟧) : AdicSeries 𝒪[K])
+ * (single (-((p : ℤ) )) (1 : 𝒪[K]))) ^ i)) :=by
+  refine Units.inv_eq_of_mul_eq_one_right ?_
+  simp only [IsUnit.unit_spec]
+  simpa using (AdicSeries.IsUnit_pow_mul p (t := 1) (K := K) (by simp))
+
+
+lemma varphi_coeff_lemma (i : ℤ) : ‖(((IsUnit_padic p (K := K) (Ne.symm (NeZero.ne' (p : ℤ_[p])))).unit) ^ i).1 - single (p * i) 1‖
+≤ (p : ℝ) ^ (- 1 : ℤ) := by
+  have l1 : IsUnit (single p (1 : 𝒪[K])) := by
+    refine IsUnit.of_mul_eq_one (single (- p) (1 : 𝒪[K])) (by simp)
+  have l2 : l1.unit⁻¹.1 = (single (- p) (1 : 𝒪[K])):= by
+    refine Units.inv_eq_of_mul_eq_one_left (by simp)
+  have l3 :(single (p * i) (1 : 𝒪[K])) = (l1.unit ^ i).1 := by
+    rcases (le_or_gt 0 i) with j1 | j2
+    rw[Int.eq_natAbs_of_nonneg j1, zpow_natCast]
+    simp
+    rw[Int.eq_neg_natAbs_of_nonpos (Int.le_of_lt j2), zpow_neg , zpow_natCast, ← inv_pow,
+  Units.val_pow_eq_pow_val, l2]
+    simp
   rcases (le_or_gt 0 i) with j1 | j2
-  rw[Int.eq_natAbs_of_nonneg j1, zpow_natCast]
-  simp only [Units.val_pow_eq_pow_val, IsUnit.unit_spec, Int.ofNat_mul_ofNat,
-  ← map_pow , PowerSeriesEmbadding]
-  simp only [ AlgHom.coe_mk, RingHom.coe_mk, MonoidHom.coe_mk,
-    OneHom.coe_mk, Int.not_ofNat_neg (p * i.natAbs), ↓reduceIte, Int.natAbs_natCast]
-  sorry
-  sorry
-
-lemma varphi_coeff_lemma_2 {i s : ℤ}(hi : p * i ≠ s): ‖((((IsUnit_padic p (K := K) (Ne.symm (NeZero.ne'
- (p : ℤ_[p])))).unit)^ i).1).coeff s‖ ≤ (p : ℝ) ^ (- 1 : ℤ):= by
-  sorry
-
-
+  rw[l3, Int.eq_natAbs_of_nonneg j1]
+  simp only [zpow_natCast, Units.val_pow_eq_pow_val, IsUnit.unit_spec]
+  rw[← geom_sum₂_mul]
+  refine le_trans (norm_mul_le _ _ _) ?_
+  rw[←(one_mul ((p : ℝ) ^ (- 1 : ℤ)))]
+  refine mul_le_mul_of_nonneg (AdicSeries_norm_le_one _ _) ?_ (norm_nonneg _) (by simp)
+  refine BoundedContinuousFunction.norm_le_of_nonempty.mpr fun x => ?_
+  simp only [map_sub, map_one, AdicSeries_map_sub,
+    BoundedContinuousFunction.coe_sub, Pi.sub_apply, AdicSeries_norm_mk, coeff_one, coeff_single,
+    PowerSeriesEmbadding, AlgHom.coe_mk, RingHom.coe_mk, MonoidHom.coe_mk,
+    OneHom.coe_mk, PowerSeries.binomialSeries_coeff, Ring.choose_natCast,
+    Nat.cast_smul_eq_nsmul,nsmul_eq_mul, mul_one]
+  rcases (Decidable.em (x < 0)) with j1 | j2
+  simp only [j1, Int.ne_of_lt j1, ↓reduceIte , (show ¬ x = p by exact Ne.intro fun k => (Ne.elim (fun a ↦ (Int.not_ofNat_neg p)
+    (by simpa[k] using j1)) l2)), sub_self, norm_zero, Int.reduceNeg, zpow_neg, zpow_one, inv_nonneg, Nat.cast_nonneg]
+  rcases (Decidable.em (x = 0)) with j3 | j4
+  simp only [j2, ↓reduceIte]
+  simp[j3, show ¬ 0 = (p : ℤ) by exact NeZero.ne' _]
+  rcases (Decidable.em (x = p)) with j5 | j6
+  simp only [j2, j4 , ↓reduceIte]
+  simp[j5]
+  simp only [j2, j4 , j6, ↓reduceIte, sub_zero]
+  rcases Int.lt_trichotomy x ↑p with j1 | j2 | j3
+  have : p ∣ p.choose x.natAbs := by
+    refine Nat.Prime.dvd_choose_self hp.1 (Int.natAbs_ne_zero.mpr j4) (Int.ofNat_lt.mp ?_)
+    simp at j2
+    rw[← Int.eq_natAbs_of_nonneg j2]
+    exact j1
+  obtain ⟨j , hj⟩ := this
+  simp only [hj, Nat.cast_mul, norm_mul, ← Nat_equiv ℤ_[p] 𝒪[K] _]
+  rw[← mul_one ((p : ℝ) ^ (- 1 : ℤ))]
+  simp only [PadicInt.norm_p, Int.reduceNeg, zpow_neg, zpow_one,  ge_iff_le]
+  refine mul_le_mul_of_nonneg (Std.IsPreorder.le_refl _) (PadicInt.norm_le_one _) ?_ ?_
+  simp
+  exact zero_le_one' ℝ
+  exact Std.le_of_not_ge fun a ↦ j6 j2
+  have : p.choose x.natAbs = 0 := by
+    refine Nat.choose_eq_zero_iff.mpr (Int.ofNat_lt.mp ?_)
+    simp at j2
+    rw[← Int.eq_natAbs_of_nonneg j2]
+    exact j3
+  simp[this]
+  rw[l3, Int.eq_neg_natAbs_of_nonpos (Int.le_of_lt j2), zpow_neg , zpow_natCast, ← inv_pow,
+  Units.val_pow_eq_pow_val, zpow_neg , zpow_natCast, ← inv_pow,
+  Units.val_pow_eq_pow_val]
+  rw[← geom_sum₂_mul]
+  refine le_trans (norm_mul_le _ _ _) ?_
+  rw[←(one_mul ((p : ℝ) ^ (- 1 : ℤ)))]
+  refine mul_le_mul_of_nonneg (AdicSeries_norm_le_one _ _) ?_ (norm_nonneg _) (by simp)
+  let u :=  ((-1) * ((PowerSeries.binomialSeries 𝒪[K] (p : ℤ_[p]) - 1  - (PowerSeries.X (R := 𝒪[K])) ^ p : 𝒪[K]⟦X⟧) : AdicSeries 𝒪[K])
+ * (single (-(p : ℤ)) (1 : 𝒪[K])))
+  have j1: ‖u‖ ≤  (p : ℝ) ^ (- 1 : ℤ) := sorry
+  have j2: Summable (u ^ ·) := by sorry
+  rw[l2, varphi_X, Summable.tsum_eq_zero_add j2,LeftDistribClass.left_distrib]
+  simp only [pow_zero, mul_one, add_sub_cancel_left, ge_iff_le]
+  refine le_trans (norm_mul_le _ _ _) ?_
+  rw[←(one_mul ((p : ℝ) ^ (- 1 : ℤ)))]
+  refine mul_le_mul_of_nonneg (AdicSeries_norm_le_one _ _) ?_ (norm_nonneg _) (by simp)
+  refine IsUltrametricDist.norm_tsum_le_of_forall_le fun i => ?_
+  rw[pow_succ']
+  refine le_trans (norm_mul_le _ _ _) ?_
+  rw[←(mul_one ((p : ℝ) ^ (- 1 : ℤ)))]
+  refine mul_le_mul_of_nonneg j1 (AdicSeries_norm_le_one _ _) (norm_nonneg _) (by simp)
 
 
 theorem norm_eq_of_norm_sub_lt_right {z1 z2 : 𝒪[K]} (h : ‖z1 - z2‖ < ‖z2‖) : ‖z1‖ = ‖z2‖ := by
@@ -114,13 +184,18 @@ lemma smod_equal {x : AdicSeries 𝒪[K]} {a : ℝ} (sa : a > 0) (hxy : ‖x‖ 
   simp only [t1, ↓reduceIte]
   nth_rw 2 [← mul_one (x.coeff s)]
   rw[← mul_sub_left_distrib]
-  simp only [varphi_coeff_lemma_1,sub_self, norm_zero, mul_zero]
-  refine mul_nonneg (le_of_lt (by simpa using Nat.pos_of_neZero p)) (le_of_lt sa)
+  have := le_trans (AdicSeries_norm_le _ (p * s) _) (varphi_coeff_lemma p (K := K) s)
+  simp only [map_sub,  map_one, coeff_sub', Pi.sub_apply, coeff_single_same] at this
+  rw[mul_comm, norm_mul]
+  refine mul_le_mul_of_nonneg (by simpa using this) (le_trans (AdicSeries_norm_le _ _ _) hxy)
+    (norm_nonneg _) (le_of_lt sa)
   simp only [t2, ↓reduceIte, sub_zero]
   rw[mul_comm, norm_mul]
-  refine mul_le_mul_of_nonneg (varphi_coeff_lemma_2 p (K := K)
-   ((mul_ne_mul_right (p : ℤ)).mpr t2)) (le_trans (AdicSeries_norm_le _ _ _) hxy)
+  refine mul_le_mul_of_nonneg (?_) (le_trans (AdicSeries_norm_le _ _ _) hxy)
     (norm_nonneg _) (le_of_lt sa)
+  simpa[coeff_sub', Pi.sub_apply, ne_eq, ((mul_ne_mul_right (p : ℤ)).mpr (Ne.intro fun a ↦ t2 (id (Eq.symm a)))),
+    not_false_eq_true, coeff_single_of_ne, sub_zero] using (le_trans (AdicSeries_norm_le _ (p * s) _)
+    (varphi_coeff_lemma p (K := K) i))
   refine summable_of_finite_support ?_
   refine Set.Subsingleton.finite fun {s} hs {g} hg  => ?_
   simp at hs hg
@@ -129,11 +204,13 @@ lemma smod_equal {x : AdicSeries 𝒪[K]} {a : ℝ} (sa : a > 0) (hxy : ‖x‖ 
   refine IsUltrametricDist.norm_tsum_le_of_forall_le_of_nonneg (Left.mul_nonneg (by simp)
     (Std.le_of_lt sa)) fun i => ?_
   rw[mul_comm, norm_mul]
-  refine mul_le_mul_of_nonneg (varphi_coeff_lemma_2 p (K := K) ?_
-   ) (le_trans (AdicSeries_norm_le _ _ _) hxy)
+  refine mul_le_mul_of_nonneg (?_) (le_trans (AdicSeries_norm_le _ _ _) hxy)
     (norm_nonneg _) (le_of_lt sa)
-  by_contra ha
-  simp[← ha] at j2
+  have := (le_trans (AdicSeries_norm_le _ (t) _) (varphi_coeff_lemma p (K := K) i))
+  have s1 : ¬ t = p * i := by
+    by_contra ha
+    simp[ha] at j2
+  simpa[coeff_sub', Pi.sub_apply, coeff_single ,s1] using this
 
 
 lemma psi_only {x : Fin p → AdicSeries 𝒪[K]} (hp1 : ∑  i : Fin p , PowerSeries.binomialSeries 𝒪[K] (i : ℤ) •
@@ -145,7 +222,7 @@ lemma psi_only {x : Fin p → AdicSeries 𝒪[K]} (hp1 : ∑  i : Fin p , PowerS
   have :∃ y : Fin p → AdicSeries 𝒪[K] ,  PowerSeries.binomialSeries 𝒪[K] (p - 1 - t : ℤ) • (∑ i :Fin p , PowerSeries.binomialSeries 𝒪[K] (i.1 : ℤ) •
    varphi p (x i)) = ∑ i :Fin p , PowerSeries.binomialSeries 𝒪[K] (i.1 : ℤ) • varphi p (y i) ∧  y ⟨p - 1,  Nat.sub_one_lt_of_lt t.2⟩ = x t  ∧
    ∀ (x_1 : Fin p), ‖y x_1‖ ≤ ‖y ⟨p - 1,  Nat.sub_one_lt_of_lt t.2⟩‖:= by
-    refine ⟨?_,  ⟨?_ , ?_ ⟩⟩
+    refine ⟨fun i => ?_ ,  ⟨?_ , ?_ ⟩⟩
     sorry
     sorry
     -- a difficulit step
@@ -168,7 +245,6 @@ lemma psi_only {x : Fin p → AdicSeries 𝒪[K]} (hp1 : ∑  i : Fin p , PowerS
     nth_rw 1 [AdicSeries_norm_eq]
     refine BoundedContinuousFunction.norm_le_of_nonempty.mpr fun s => ?_
     simp only [AdicSeries_norm_mk]
-
     sorry
   apply (not_lt.mpr this)
   nth_rw 2 [← one_mul ‖y ⟨p - 1,  Nat.sub_one_lt_of_lt l.2⟩‖]

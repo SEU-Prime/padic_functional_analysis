@@ -402,6 +402,14 @@ theorem AdicSeries_norm_zero : ‖(0 : AdicSeries 𝒪[K])‖ = 0 :=by
   simp only [AdicSeries_norm_eq, AdicSeries_zero, norm_zero]
 
 @[simp]
+theorem AdicSeries_norm_le_one  (f : AdicSeries 𝒪[K]) : ‖f‖ ≤ 1 :=by
+  simp only [AdicSeries_norm_eq]
+  refine BoundedContinuousFunction.norm_le_of_nonempty.mpr fun x => ?_
+  simp only [AdicSeries_norm_mk]
+  exact PadicField.val_int_le_one K (f.coeff x)
+
+
+@[simp]
 theorem AdicSeries_norm_le (n : ℤ) (f : AdicSeries 𝒪[K]) : ‖f.coeff n‖ ≤ ‖f‖ :=by
   simp only [AdicSeries_norm_eq,←AdicSeries_norm_mk]
   exact BoundedContinuousFunction.norm_coe_le_norm f.norm_mk n
