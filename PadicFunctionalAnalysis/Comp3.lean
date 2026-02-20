@@ -222,8 +222,8 @@ lemma psi_only {x : Fin p → AdicSeries 𝒪[K]} (hp1 : ∑  i : Fin p , PowerS
   have :∃ y : Fin p → AdicSeries 𝒪[K] ,  PowerSeries.binomialSeries 𝒪[K] ((p - 1 - t : ℕ) : ℤ) • (∑ i :Fin p , PowerSeries.binomialSeries 𝒪[K] (i.1 : ℤ) •
    varphi p (x i)) = ∑ i :Fin p , PowerSeries.binomialSeries 𝒪[K] (i.1 : ℤ) • varphi p (y i) ∧  y ⟨p - 1,  Nat.sub_one_lt_of_lt t.2⟩ = x t  ∧
    ∀ (x_1 : Fin p), ‖y x_1‖ ≤ ‖y ⟨p - 1,  Nat.sub_one_lt_of_lt t.2⟩‖:= by
-    refine ⟨fun i => if h1 : i.1 ≥ (p - 1 - t : ℕ) then x ⟨i - (p - 1 - t : ℕ), by refine Nat.sub_lt_of_lt i.2⟩ else single 1 1 * x (i + t + 1) ,
-      ⟨?_ , ⟨?_ , ?_ ⟩⟩⟩
+    refine ⟨fun i => if i.1 ≥ (p - 1 - t : ℕ) then x ⟨i - (p - 1 - t : ℕ), by refine Nat.sub_lt_of_lt i.2⟩ else (single 1 1 + 1) * x (i + t + 1) ,
+      ⟨?_ , ⟨?_ , fun l => ?_ ⟩⟩⟩
     rw[smul_sum]
     refine Eq.symm (Finset.sum_bijective (fun i => if i.1 ≥ (p - 1 - t : ℕ) then
     ⟨i - (p - 1 - t : ℕ), by refine Nat.sub_lt_of_lt i.2⟩ else (i + t + 1)) ⟨fun a1 {a2} ha12 => ?_ ,fun m => ?_⟩ ?_ ?_)
@@ -266,22 +266,64 @@ lemma psi_only {x : Fin p → AdicSeries 𝒪[K]} (hp1 : ∑  i : Fin p , PowerS
     refine ⟨⟨m + (p - 1 - t : ℕ), ?_ ⟩ ,?_ ⟩
     refine Nat.add_lt_of_lt_sub ?_
     have : p - (p - 1 - t : ℕ) = t + 1 := by
-      sorry
+      have : p = (p - 1 : ℕ) + 1 := by refine (Nat.sub_eq_iff_eq_add (NeZero.one_le)).mp rfl
+      nth_rw 1 [this, Nat.sub_add_comm (Nat.sub_le (p - 1) ↑t)]
+      refine Nat.add_left_inj.mpr (Nat.sub_sub_self (Nat.le_sub_one_of_lt t.2))
     rw[this]
     exact Order.lt_add_one_iff.mpr j1
     simp[Nat.le_add_left (p - 1 - t : ℕ) m.1]
-    refine ⟨⟨m - t - 1, (Nat.sub_lt_of_lt (Nat.sub_lt_of_lt m.2))⟩,?_ ⟩
-    have : ¬ m - t - 1 ≥ (p - 1 - t : ℕ) := sorry
+    refine ⟨⟨m - (t + 1), (Nat.sub_lt_of_lt m.2)⟩,?_ ⟩
+    simp at j2
+    have : ¬ m - (t + 1) ≥ (p - 1 - t : ℕ) := by
+      simpa only [ge_iff_le, tsub_le_iff_right, not_le, add_assoc,
+      Nat.sub_add_cancel (Fin.val_add_one_le_of_gt j2)] using m.2
     simp[this]
     refine Eq.symm (Fin.eq_of_val_eq ?_)
-    sorry
+    rw[Fin.val_add_eq_of_add_lt, Fin.val_add_eq_of_add_lt]
+    simp only [Fin.coe_ofNat_eq_mod, Nat.mod_eq_of_lt (Nat.Prime.one_lt hp.1), add_assoc,
+      Nat.sub_add_cancel (Fin.val_add_one_le_of_gt j2)]
+    refine Nat.succ_lt_succ_iff.mp ?_
+    simp only [Nat.succ_eq_add_one, add_assoc, Nat.sub_add_cancel (Fin.val_add_one_le_of_gt j2)]
+    exact Nat.lt_add_right 1 m.2
+    simp[Nat.mod_eq_of_lt (Nat.Prime.one_lt hp.1)]
+    rw[Fin.val_add_eq_of_add_lt]
+    refine Nat.succ_lt_succ_iff.mp ?_
+    simp only [Nat.succ_eq_add_one, add_assoc, Nat.sub_add_cancel (Fin.val_add_one_le_of_gt j2)]
+    exact Nat.add_lt_add_right m.2 1
+    refine Nat.succ_lt_succ_iff.mp ?_
+    simp only [Nat.succ_eq_add_one, add_assoc, Nat.sub_add_cancel (Fin.val_add_one_le_of_gt j2)]
+    exact Nat.lt_add_right 1 m.2
     refine fun i => ⟨fun ih => by simp ,fun ih => by simp⟩
     refine fun i ih => ?_
-    sorry
-    sorry
-    sorry
-
-    -- a difficulit step
+    rcases (Decidable.em (i.1 ≥ (p - 1 - t : ℕ))) with j1 | j2
+    simp only[j1, smul_smul, ↓reduceIte, ← PowerSeries.binomialSeries_add, Int.ofNat_add_ofNat,
+     Nat.add_sub_of_le j1]
+    simp only[j2, smul_smul, ↓reduceIte, ← PowerSeries.binomialSeries_add]
+    simp at j2
+    have : ((p - 1 - t : ℕ) : ℤ) + ((i + t + 1  : Fin p): ℕ) = i.1 + p := by
+      rw[Fin.val_add_eq_of_add_lt, Fin.val_add_eq_of_add_lt]
+      simp[Nat.mod_eq_of_lt (Nat.Prime.one_lt hp.1)]
+      calc
+       _ =  ((p - 1 - t : ℕ) : ℤ) + t + 1 + i := by ring
+       _ = (((p - 1 - t : ℕ) + t : ℕ): ℤ) + 1 + i := by rw[Int.ofNat_add_ofNat]
+       _ = ((p - 1 : ℕ) : ℤ) + 1 + i := by simp[(Nat.sub_add_cancel (Nat.le_sub_one_of_lt t.2))]
+       _ =  _ :=by
+        rw[add_comm _ (p : ℤ), Int.natCast_pred_of_pos (Nat.pos_of_neZero p), sub_add_cancel]
+      exact Nat.lt_of_succ_lt j2
+      rw[Fin.val_add_eq_of_add_lt]
+      simpa [Nat.mod_eq_of_lt (Nat.Prime.one_lt hp.1)] using j2
+      exact Nat.lt_of_succ_lt j2
+    rw[this, PowerSeries.binomialSeries_add, ← smul_smul, map_mul]
+    have : (varphi p) ((single 1) (1 : 𝒪[K]) + 1) = PowerSeries.binomialSeries 𝒪[K] (p : ℤ) := by
+      sorry
+    rw[this, ← PowerSeries_Smul]
+    simp [Nat.sub_le (p - 1) ↑t, Nat.sub_sub_self (Nat.le_sub_one_of_lt t.2)]
+    rcases (Decidable.em (l.1 ≥ (p - 1 - t : ℕ))) with j1 | j2
+    simpa [j1, Nat.sub_le (p - 1) ↑t, Nat.sub_sub_self (Nat.le_sub_one_of_lt t.2)] using (st _)
+    simp only [j2, ge_iff_le, Nat.sub_le (p - 1) ↑t, ↓reduceIte, Nat.sub_sub_self (Nat.le_sub_one_of_lt t.2), Fin.eta]
+    refine le_trans (AdicSeries.norm_mul_le _ _ _) ?_
+    rw[← one_mul ‖x t‖]
+    refine mul_le_mul_of_nonneg (AdicSeries_norm_le_one _ _) (st _) (norm_nonneg _) (norm_nonneg _)
   obtain ⟨y, ⟨hy1, hy2, hy3⟩⟩:=this
   have l0 : ‖y ⟨p - 1,  Nat.sub_one_lt_of_lt t.2⟩‖ > 0 := by
     simpa [hy2] using Std.lt_of_lt_of_le (norm_pos_iff.mpr sl) (st l)
@@ -300,7 +342,10 @@ lemma psi_only {x : Fin p → AdicSeries 𝒪[K]} (hp1 : ∑  i : Fin p , PowerS
     nth_rw 1 [AdicSeries_norm_eq]
     refine BoundedContinuousFunction.norm_le_of_nonempty.mpr fun s => ?_
     simp only [AdicSeries_norm_mk]
-    sorry
+    have m1 : (∑ i : Fin p , PowerSeries.binomialSeries 𝒪[K] (i.1 : ℤ) • Frob p (y i)).coeff (p * s + (p - 1)) =
+      (y ⟨p - 1,  Nat.sub_one_lt_of_lt l.2⟩).coeff s  := sorry
+    have := this (p * s + (p - 1))
+    simpa only[m1] using this
   apply (not_lt.mpr this)
   nth_rw 2 [← one_mul ‖y ⟨p - 1,  Nat.sub_one_lt_of_lt l.2⟩‖]
   refine MulPosStrictMono.mul_lt_mul_of_pos_right l0 ?_
