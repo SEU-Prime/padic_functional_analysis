@@ -206,27 +206,82 @@ lemma smod_equal {x : AdicSeries 𝒪[K]} {a : ℝ} (sa : a > 0) (hxy : ‖x‖ 
   rw[mul_comm, norm_mul]
   refine mul_le_mul_of_nonneg (?_) (le_trans (AdicSeries_norm_le _ _ _) hxy)
     (norm_nonneg _) (le_of_lt sa)
-  have := (le_trans (AdicSeries_norm_le _ (t) _) (varphi_coeff_lemma p (K := K) i))
+  have := (le_trans (AdicSeries_norm_le _ t _) (varphi_coeff_lemma p (K := K) i))
   have s1 : ¬ t = p * i := by
     by_contra ha
     simp[ha] at j2
   simpa[coeff_sub', Pi.sub_apply, coeff_single ,s1] using this
 
-
+set_option maxHeartbeats 0
 lemma psi_only {x : Fin p → AdicSeries 𝒪[K]} (hp1 : ∑  i : Fin p , PowerSeries.binomialSeries 𝒪[K] (i : ℤ) •
  varphi p (x i) = 0) :
   ∀ i , x i = 0 := by
   by_contra sl
   obtain ⟨l , sl⟩ := by simpa using sl
   obtain ⟨t , st⟩ := Finite.exists_max fun x_1 ↦ ‖x x_1‖
-  have :∃ y : Fin p → AdicSeries 𝒪[K] ,  PowerSeries.binomialSeries 𝒪[K] (p - 1 - t : ℤ) • (∑ i :Fin p , PowerSeries.binomialSeries 𝒪[K] (i.1 : ℤ) •
+  have :∃ y : Fin p → AdicSeries 𝒪[K] ,  PowerSeries.binomialSeries 𝒪[K] ((p - 1 - t : ℕ) : ℤ) • (∑ i :Fin p , PowerSeries.binomialSeries 𝒪[K] (i.1 : ℤ) •
    varphi p (x i)) = ∑ i :Fin p , PowerSeries.binomialSeries 𝒪[K] (i.1 : ℤ) • varphi p (y i) ∧  y ⟨p - 1,  Nat.sub_one_lt_of_lt t.2⟩ = x t  ∧
    ∀ (x_1 : Fin p), ‖y x_1‖ ≤ ‖y ⟨p - 1,  Nat.sub_one_lt_of_lt t.2⟩‖:= by
-    refine ⟨fun i => ?_ ,  ⟨?_ , ?_ ⟩⟩
+    refine ⟨fun i => if h1 : i.1 ≥ (p - 1 - t : ℕ) then x ⟨i - (p - 1 - t : ℕ), by refine Nat.sub_lt_of_lt i.2⟩ else single 1 1 * x (i + t + 1) ,
+      ⟨?_ , ⟨?_ , ?_ ⟩⟩⟩
+    rw[smul_sum]
+    refine Eq.symm (Finset.sum_bijective (fun i => if i.1 ≥ (p - 1 - t : ℕ) then
+    ⟨i - (p - 1 - t : ℕ), by refine Nat.sub_lt_of_lt i.2⟩ else (i + t + 1)) ⟨fun a1 {a2} ha12 => ?_ ,fun m => ?_⟩ ?_ ?_)
+    rcases (Decidable.em (a1.1 ≥ (p - 1 - t : ℕ))) with j1 | j2
+    rcases (Decidable.em (a2.1 ≥ (p - 1 - t : ℕ))) with j3 | j4
+    simp [j1,j3] at ha12
+    refine Fin.eq_of_val_eq ?_
+    rw[← Nat.sub_add_cancel j1, ha12, Nat.sub_add_cancel j3]
+    simp [j1,j4] at ha12
+    have ha12 := Fin.val_eq_of_eq ha12
+    rw[ge_iff_le, tsub_le_iff_right, not_le] at j4
+    rw[Fin.val_add_eq_of_add_lt , Fin.val_add_eq_of_add_lt] at ha12
+    simp only [Fin.coe_ofNat_eq_mod, Nat.mod_eq_of_lt (Nat.Prime.one_lt hp.1)] at ha12
+    refine False.elim ?_
+    have l1 : a1.1 - (p - 1 - t : ℕ) ≤ t := by
+      simp[Nat.add_sub_of_le (((Nat.le_sub_one_iff_lt (Nat.pos_of_neZero p)).mpr t.2))]
+      refine (Nat.le_sub_one_iff_lt (Nat.pos_of_neZero p)).mpr a1.2
+    rw[ha12] at l1
+    simp at l1
+    exact Nat.lt_of_lt_pred j4
+    simp[Nat.mod_eq_of_lt (Nat.Prime.one_lt hp.1), Fin.val_add_eq_of_add_lt (Nat.lt_of_lt_pred j4)]
+    exact Nat.add_lt_of_lt_sub j4
+    rcases (Decidable.em (a2.1 ≥ (p - 1 - t : ℕ))) with j3 | j4
+    simp [j2,j3] at ha12
+    have ha12 := Fin.val_eq_of_eq ha12
+    rw[ge_iff_le, tsub_le_iff_right, not_le] at j2
+    rw[Fin.val_add_eq_of_add_lt , Fin.val_add_eq_of_add_lt] at ha12
+    simp only [Fin.coe_ofNat_eq_mod, Nat.mod_eq_of_lt (Nat.Prime.one_lt hp.1)] at ha12
+    refine False.elim ?_
+    have l1 : a2.1 - (p - 1 - t : ℕ) ≤ t := by
+      simp[Nat.add_sub_of_le (((Nat.le_sub_one_iff_lt (Nat.pos_of_neZero p)).mpr t.2))]
+      refine (Nat.le_sub_one_iff_lt (Nat.pos_of_neZero p)).mpr a2.2
+    rw[← ha12] at l1
+    simp at l1
+    exact Nat.lt_of_lt_pred j2
+    simp[Nat.mod_eq_of_lt (Nat.Prime.one_lt hp.1), Fin.val_add_eq_of_add_lt (Nat.lt_of_lt_pred j2)]
+    exact Nat.add_lt_of_lt_sub j2
+    simpa [j2,j4] using ha12
+    rcases (Decidable.em (m  ≤  t)) with j1 | j2
+    refine ⟨⟨m + (p - 1 - t : ℕ), ?_ ⟩ ,?_ ⟩
+    refine Nat.add_lt_of_lt_sub ?_
+    have : p - (p - 1 - t : ℕ) = t + 1 := by
+      sorry
+    rw[this]
+    exact Order.lt_add_one_iff.mpr j1
+    simp[Nat.le_add_left (p - 1 - t : ℕ) m.1]
+    refine ⟨⟨m - t - 1, (Nat.sub_lt_of_lt (Nat.sub_lt_of_lt m.2))⟩,?_ ⟩
+    have : ¬ m - t - 1 ≥ (p - 1 - t : ℕ) := sorry
+    simp[this]
+    refine Eq.symm (Fin.eq_of_val_eq ?_)
+    sorry
+    refine fun i => ⟨fun ih => by simp ,fun ih => by simp⟩
+    refine fun i ih => ?_
     sorry
     sorry
+    sorry
+
     -- a difficulit step
-    sorry
   obtain ⟨y, ⟨hy1, hy2, hy3⟩⟩:=this
   have l0 : ‖y ⟨p - 1,  Nat.sub_one_lt_of_lt t.2⟩‖ > 0 := by
     simpa [hy2] using Std.lt_of_lt_of_le (norm_pos_iff.mpr sl) (st l)
