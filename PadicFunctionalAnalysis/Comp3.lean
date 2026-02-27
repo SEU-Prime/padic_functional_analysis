@@ -343,7 +343,54 @@ lemma psi_only {x : Fin p → AdicSeries 𝒪[K]} (hp1 : ∑  i : Fin p , PowerS
     refine BoundedContinuousFunction.norm_le_of_nonempty.mpr fun s => ?_
     simp only [AdicSeries_norm_mk]
     have m1 : (∑ i : Fin p , PowerSeries.binomialSeries 𝒪[K] (i.1 : ℤ) • Frob p (y i)).coeff (p * s + (p - 1)) =
-      (y ⟨p - 1,  Nat.sub_one_lt_of_lt l.2⟩).coeff s  := sorry
+      (y ⟨p - 1,  Nat.sub_one_lt_of_lt l.2⟩).coeff s  := by
+        simp only [coeff_sum]
+        rw[Fintype.sum_eq_single (⟨p - 1, Nat.sub_one_lt_of_lt l.2⟩ : Fin p)]
+        simp only[PowerSeries_Smul, coeff_mul]
+        rw[tsum_eq_single ⟨⟨(p - 1), p * s⟩, by simp ; ring⟩]
+        have : ¬ (p : ℤ) - 1 < 0 := by
+          refine Std.not_lt.mpr ?_
+          refine Int.sub_nonneg_of_le ?_
+          simp
+          exact NeZero.one_le
+        simp only[PowerSeriesEmbadding, this, AlgHom.coe_mk, RingHom.coe_mk, MonoidHom.coe_mk,
+          OneHom.coe_mk, PowerSeries.binomialSeries_coeff, ↓reduceIte]
+        simp[Eq.symm (Nat.cast_pred (Nat.pos_of_neZero p)), Ring.choose_natCast, Frob, Int.mul_ediv_cancel_left s (Ne.symm (NeZero.ne' (p : ℤ)))]
+        refine fun ⟨⟨s1,s2⟩, s3⟩  hs => ?_
+        simp at s3 hs
+        sorry
+        refine fun ⟨s1,s2⟩ hs => ?_
+        simp at hs
+        have fb: s1 ≤ p - 2 :=by sorry
+        simp only[PowerSeries_Smul, coeff_mul]
+        refine tsum_fun_zero fun x => ?_
+        obtain ⟨⟨x1, x2⟩, x3⟩ := x
+        simp at x3
+        simp only
+        rcases (Int.lt_or_le x1 0) with j1 | j2
+        rw[PowerSeriesEmbadding]
+        simp[j1]
+        rcases (Int.lt_or_le x1 (s1 + 1)) with j1 | j3
+        rw[PowerSeriesEmbadding]
+        simp only [AlgHom.coe_mk, RingHom.coe_mk, MonoidHom.coe_mk,
+          OneHom.coe_mk, ite_mul, zero_mul, ite_eq_left_iff, not_lt, j2, forall_const]
+        have : x2 = p * s + (p - 1) - x1 := by
+          exact Eq.symm ((fun {b a c} ↦ Int.sub_eq_iff_eq_add'.mpr) (id (Eq.symm x3)))
+        simp only [PowerSeries.binomialSeries_nat, Frob, this, mul_ite, mul_zero, ite_eq_right_iff]
+        intro hx
+        choose l sl using hx
+        have w :  p - 1 - x1 = p * (l - s) := by sorry
+        have :  p - 1 - x1 > 0 :=by sorry
+        have w : p - 1 - x1 ≥ p :=by sorry
+        have : ¬ p - 1 - x1 ≥ p :=by sorry
+        exact False.elim (this w)
+        rw[PowerSeriesEmbadding]
+        simp only [AlgHom.coe_mk, RingHom.coe_mk, MonoidHom.coe_mk,
+          OneHom.coe_mk, ite_mul, zero_mul, ite_eq_left_iff, not_lt, j2, forall_const
+          , PowerSeries.binomialSeries_coeff]
+        have : Ring.choose (s1 : ℤ) x1.natAbs = 0 := by
+          simpa[Ring.choose_natCast s1 x1.natAbs] using Nat.choose_eq_zero_iff.mpr (Int.ofNat_lt.mp (by simpa[Int.natAbs_of_nonneg j2]))
+        simp[this]
     have := this (p * s + (p - 1))
     simpa only[m1] using this
   apply (not_lt.mpr this)
@@ -370,7 +417,8 @@ lemma psi_equiv  {x y : Fin p → AdicSeries 𝒪[K]} {f : AdicSeries 𝒪[K]} (
 
 
 
-lemma varphi_equiv : varphi p (single (-1) 1) = ((single (-((p : ℤ))) (1 : 𝒪[K])) * (∑' i : ℕ ,  ((-1) * ((PowerSeries.binomialSeries 𝒪[K] ((p : ℤ_[p])) - 1  - (PowerSeries.X (R := 𝒪[K])) ^ p : 𝒪[K]⟦X⟧) : AdicSeries 𝒪[K]) * (single (-((p : ℤ))) (1 : 𝒪[K]))) ^ i)) := by sorry
+lemma varphi_equiv : varphi p (single (-1) 1) = ((single (-((p : ℤ))) (1 : 𝒪[K])) *
+ (∑' i : ℕ ,  ((-1) * ((PowerSeries.binomialSeries 𝒪[K] ((p : ℤ_[p])) - 1  - (PowerSeries.X (R := 𝒪[K])) ^ p : 𝒪[K]⟦X⟧) : AdicSeries 𝒪[K]) * (single (-((p : ℤ))) (1 : 𝒪[K]))) ^ i)) := by sorry
 
 
 
@@ -392,10 +440,12 @@ varphi p (single (-1) a) := by
   simp[this , varphi_equiv]
   sorry
 
-lemma psi_mul  {x y : Fin p → AdicSeries 𝒪[K]} {f g: AdicSeries 𝒪[K]} (hx : f = ∑ i :Fin p , PowerSeries.binomialSeries 𝒪[K] (i.1 : ℤ) •
- varphi p (x i) ) (hy :  g = ∑ i :Fin p , PowerSeries.binomialSeries 𝒪[K] (i.1 : ℤ) •
- varphi p (y i) ): ∃ z : Fin p → AdicSeries 𝒪[K] , f * g  = ∑ i :Fin p , PowerSeries.binomialSeries 𝒪[K] (i.1 : ℤ) • varphi p (z i) :=by
+lemma psi_mul  {x y : Fin p → AdicSeries 𝒪[K]} {f g: AdicSeries 𝒪[K]} (hx : f = ∑ i : Fin p , PowerSeries.binomialSeries 𝒪[K] (i.1 : ℤ) •
+ varphi p (x i) ) (hy :  g = ∑ i : Fin p , PowerSeries.binomialSeries 𝒪[K] (i.1 : ℤ) •
+ varphi p (y i) ): ∃ z : Fin p → AdicSeries 𝒪[K] , f * g  = ∑ i : Fin p , PowerSeries.binomialSeries 𝒪[K] (i.1 : ℤ) • varphi p (z i) := by
   sorry
+
+
 
 lemma single_psi_mul_one_cases (n : ℕ)  : ∃ z : Fin p → AdicSeries 𝒪[K] , single (- n - 1 : ℤ) (1 : 𝒪[K]) =  ∑ i :Fin p , PowerSeries.binomialSeries 𝒪[K] (i.1 : ℤ) • varphi p (z i) := by
   sorry
