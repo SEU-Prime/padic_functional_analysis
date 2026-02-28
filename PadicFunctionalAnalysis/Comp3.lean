@@ -406,10 +406,10 @@ lemma psi_only {x : Fin p → AdicSeries 𝒪[K]} (hp1 : ∑  i : Fin p , PowerS
 
 lemma psi_equiv  {x y : Fin p → AdicSeries 𝒪[K]} {f : AdicSeries 𝒪[K]} (hx : f = ∑ i :Fin p , PowerSeries.binomialSeries 𝒪[K] (i.1 : ℤ) •
  varphi p (x i) ) (hy :  f = ∑ i :Fin p , PowerSeries.binomialSeries 𝒪[K] (i.1 : ℤ) •
- varphi p (y i) ) : ∀ i , x i = y i := by
+ varphi p (y i) ) :  x  = y  := by
   have : ∑ i : Fin p , PowerSeries.binomialSeries 𝒪[K] (i.1 : ℤ) • varphi p (x i - y i) = 0 := by
     simp only [map_sub, smul_sub,sum_sub_distrib , hx.symm , hy.symm , sub_self]
-  refine fun i => ?_
+  refine _root_.funext fun i => ?_
   calc
   _ = (x i - y i) + y i := by simp
   _ = 0 + y i := by simp[psi_only p this i]
@@ -422,8 +422,8 @@ lemma varphi_equiv : varphi p (single (-1) 1) = ((single (-((p : ℤ))) (1 : �
 
 
 
-lemma psi_exist1 (a : 𝒪[K]): single (-1) a = ∑ i :Fin p , PowerSeries.binomialSeries 𝒪[K] (i.1 : ℤ) •
-varphi p (single (-1) a) := by
+lemma psi_exist1 : single (-1) (1 : 𝒪[K]) = ∑ i :Fin p , PowerSeries.binomialSeries 𝒪[K] (i.1 : ℤ) •
+varphi p (single (-1) (1 : 𝒪[K])) := by
   simp only[← sum_smul, Int.reduceNeg, PowerSeries.binomialSeries_nat]
   have M (a : 𝒪[K]⟦X⟧) (b c : AdicSeries 𝒪[K]) (ha : a ≠ 0 ) (habc  : a • b  =  a • c) :  b = c := by
      have : a • (b - c) = 0 := by simp[smul_sub, habc]
@@ -440,38 +440,154 @@ varphi p (single (-1) a) := by
   simp[this , varphi_equiv]
   sorry
 
+lemma psi_mul0  {x: Fin p → AdicSeries 𝒪[K]} (y : AdicSeries 𝒪[K]) {g: AdicSeries 𝒪[K]} (hx : g = ∑ i : Fin p , PowerSeries.binomialSeries 𝒪[K] (i.1 : ℤ) •
+ varphi p (x i)) (i : Fin p) : ∃ z : Fin p → AdicSeries 𝒪[K] ,  (PowerSeries.binomialSeries 𝒪[K] (i.1 : ℤ) •
+ varphi p y) * g = ∑ i : Fin p , PowerSeries.binomialSeries 𝒪[K] (i.1 : ℤ) • varphi p (z i) := by
+  have : ∃ t : Fin p , i = (p - 1 - t : ℕ) := ⟨⟨(p - 1 - i : ℕ) ,Nat.sub_one_sub_lt_of_lt i.2⟩, by simpa using Eq.symm (Nat.sub_sub_self (Nat.le_sub_one_of_lt i.2))⟩
+  obtain ⟨t, ht⟩ := this
+  rw[ht, hx]
+  refine ⟨fun i => if i.1 ≥ (p - 1 - t : ℕ) then y * x ⟨i - (p - 1 - t : ℕ), by refine Nat.sub_lt_of_lt i.2⟩ else (single 1 1 + 1) * (y * x (i + t + 1)) ,
+      ?_⟩
+  rw[mul_sum]
+  refine Eq.symm (Finset.sum_bijective (fun i => if i.1 ≥ (p - 1 - t : ℕ) then
+  ⟨i - (p - 1 - t : ℕ), by refine Nat.sub_lt_of_lt i.2⟩ else (i + t + 1)) ⟨fun a1 {a2} ha12 => ?_ ,fun m => ?_⟩ ?_ ?_)
+  rcases (Decidable.em (a1.1 ≥ (p - 1 - t : ℕ))) with j1 | j2
+  rcases (Decidable.em (a2.1 ≥ (p - 1 - t : ℕ))) with j3 | j4
+  simp [j1,j3] at ha12
+  refine Fin.eq_of_val_eq ?_
+  rw[← Nat.sub_add_cancel j1, ha12, Nat.sub_add_cancel j3]
+  simp [j1,j4] at ha12
+  have ha12 := Fin.val_eq_of_eq ha12
+  rw[ge_iff_le, tsub_le_iff_right, not_le] at j4
+  rw[Fin.val_add_eq_of_add_lt , Fin.val_add_eq_of_add_lt] at ha12
+  simp only [Fin.coe_ofNat_eq_mod, Nat.mod_eq_of_lt (Nat.Prime.one_lt hp.1)] at ha12
+  refine False.elim ?_
+  have l1 : a1.1 - (p - 1 - t : ℕ) ≤ t := by
+    simp[Nat.add_sub_of_le (((Nat.le_sub_one_iff_lt (Nat.pos_of_neZero p)).mpr t.2))]
+    refine (Nat.le_sub_one_iff_lt (Nat.pos_of_neZero p)).mpr a1.2
+  rw[ha12] at l1
+  simp at l1
+  exact Nat.lt_of_lt_pred j4
+  simp[Nat.mod_eq_of_lt (Nat.Prime.one_lt hp.1), Fin.val_add_eq_of_add_lt (Nat.lt_of_lt_pred j4)]
+  exact Nat.add_lt_of_lt_sub j4
+  rcases (Decidable.em (a2.1 ≥ (p - 1 - t : ℕ))) with j3 | j4
+  simp [j2,j3] at ha12
+  have ha12 := Fin.val_eq_of_eq ha12
+  rw[ge_iff_le, tsub_le_iff_right, not_le] at j2
+  rw[Fin.val_add_eq_of_add_lt , Fin.val_add_eq_of_add_lt] at ha12
+  simp only [Fin.coe_ofNat_eq_mod, Nat.mod_eq_of_lt (Nat.Prime.one_lt hp.1)] at ha12
+  refine False.elim ?_
+  have l1 : a2.1 - (p - 1 - t : ℕ) ≤ t := by
+    simp[Nat.add_sub_of_le (((Nat.le_sub_one_iff_lt (Nat.pos_of_neZero p)).mpr t.2))]
+    refine (Nat.le_sub_one_iff_lt (Nat.pos_of_neZero p)).mpr a2.2
+  rw[← ha12] at l1
+  simp at l1
+  exact Nat.lt_of_lt_pred j2
+  simp[Nat.mod_eq_of_lt (Nat.Prime.one_lt hp.1), Fin.val_add_eq_of_add_lt (Nat.lt_of_lt_pred j2)]
+  exact Nat.add_lt_of_lt_sub j2
+  simpa [j2,j4] using ha12
+  rcases (Decidable.em (m  ≤  t)) with j1 | j2
+  refine ⟨⟨m + (p - 1 - t : ℕ), ?_ ⟩ ,?_ ⟩
+  refine Nat.add_lt_of_lt_sub ?_
+  have : p - (p - 1 - t : ℕ) = t + 1 := by
+    have : p = (p - 1 : ℕ) + 1 := by refine (Nat.sub_eq_iff_eq_add (NeZero.one_le)).mp rfl
+    nth_rw 1 [this, Nat.sub_add_comm (Nat.sub_le (p - 1) ↑t)]
+    refine Nat.add_left_inj.mpr (Nat.sub_sub_self (Nat.le_sub_one_of_lt t.2))
+  rw[this]
+  exact Order.lt_add_one_iff.mpr j1
+  simp[Nat.le_add_left (p - 1 - t : ℕ) m.1]
+  refine ⟨⟨m - (t + 1), (Nat.sub_lt_of_lt m.2)⟩,?_ ⟩
+  simp at j2
+  have : ¬ m - (t + 1) ≥ (p - 1 - t : ℕ) := by
+    simpa only [ge_iff_le, tsub_le_iff_right, not_le, add_assoc,
+    Nat.sub_add_cancel (Fin.val_add_one_le_of_gt j2)] using m.2
+  simp[this]
+  refine Eq.symm (Fin.eq_of_val_eq ?_)
+  rw[Fin.val_add_eq_of_add_lt, Fin.val_add_eq_of_add_lt]
+  simp only [Fin.coe_ofNat_eq_mod, Nat.mod_eq_of_lt (Nat.Prime.one_lt hp.1), add_assoc,
+    Nat.sub_add_cancel (Fin.val_add_one_le_of_gt j2)]
+  refine Nat.succ_lt_succ_iff.mp ?_
+  simp only [Nat.succ_eq_add_one, add_assoc, Nat.sub_add_cancel (Fin.val_add_one_le_of_gt j2)]
+  exact Nat.lt_add_right 1 m.2
+  simp[Nat.mod_eq_of_lt (Nat.Prime.one_lt hp.1)]
+  rw[Fin.val_add_eq_of_add_lt]
+  refine Nat.succ_lt_succ_iff.mp ?_
+  simp only [Nat.succ_eq_add_one, add_assoc, Nat.sub_add_cancel (Fin.val_add_one_le_of_gt j2)]
+  exact Nat.add_lt_add_right m.2 1
+  refine Nat.succ_lt_succ_iff.mp ?_
+  simp only [Nat.succ_eq_add_one, add_assoc, Nat.sub_add_cancel (Fin.val_add_one_le_of_gt j2)]
+  exact Nat.lt_add_right 1 m.2
+  refine fun i => ⟨fun ih => by simp ,fun ih => by simp⟩
+  refine fun i ih => ?_
+  rcases (Decidable.em (i.1 ≥ (p - 1 - t : ℕ))) with j1 | j2
+  simp only[j1, smul_mul_smul, ↓reduceIte, ← PowerSeries.binomialSeries_add, Int.ofNat_add_ofNat,
+     Nat.add_sub_of_le j1, map_mul]
+  simp only[j2, smul_mul_smul, ↓reduceIte, ← PowerSeries.binomialSeries_add]
+  simp at j2
+  have : ((p - 1 - t : ℕ) : ℤ) + ((i + t + 1  : Fin p): ℕ) = i.1 + p := by
+    rw[Fin.val_add_eq_of_add_lt, Fin.val_add_eq_of_add_lt]
+    simp[Nat.mod_eq_of_lt (Nat.Prime.one_lt hp.1)]
+    calc
+      _ =  ((p - 1 - t : ℕ) : ℤ) + t + 1 + i := by ring
+      _ = (((p - 1 - t : ℕ) + t : ℕ): ℤ) + 1 + i := by rw[Int.ofNat_add_ofNat]
+      _ = ((p - 1 : ℕ) : ℤ) + 1 + i := by simp[(Nat.sub_add_cancel (Nat.le_sub_one_of_lt t.2))]
+      _ =  _ :=by
+        rw[add_comm _ (p : ℤ), Int.natCast_pred_of_pos (Nat.pos_of_neZero p), sub_add_cancel]
+    exact Nat.lt_of_succ_lt j2
+    rw[Fin.val_add_eq_of_add_lt]
+    simpa [Nat.mod_eq_of_lt (Nat.Prime.one_lt hp.1)] using j2
+    exact Nat.lt_of_succ_lt j2
+  rw[this, PowerSeries.binomialSeries_add, ← smul_smul, map_mul, map_mul]
+  have : (varphi p) ((single 1) (1 : 𝒪[K]) + 1) = PowerSeries.binomialSeries 𝒪[K] (p : ℤ) := by
+      sorry
+  rw[this, ← PowerSeries_Smul]
+
+
+
 lemma psi_mul  {x y : Fin p → AdicSeries 𝒪[K]} {f g: AdicSeries 𝒪[K]} (hx : f = ∑ i : Fin p , PowerSeries.binomialSeries 𝒪[K] (i.1 : ℤ) •
  varphi p (x i) ) (hy :  g = ∑ i : Fin p , PowerSeries.binomialSeries 𝒪[K] (i.1 : ℤ) •
  varphi p (y i) ): ∃ z : Fin p → AdicSeries 𝒪[K] , f * g  = ∑ i : Fin p , PowerSeries.binomialSeries 𝒪[K] (i.1 : ℤ) • varphi p (z i) := by
-  sorry
+  have (i : Fin p) := psi_mul0 p (x i) hy i
+  choose f1 f1t using this
+  refine ⟨fun j  => ∑ i : Fin p , f1 i j  ,?_ ⟩
+  simpa only[hx, sum_mul, f1t, map_sum, smul_sum] using sum_comm
 
-
-
-lemma single_psi_mul_one_cases (n : ℕ)  : ∃ z : Fin p → AdicSeries 𝒪[K] , single (- n - 1 : ℤ) (1 : 𝒪[K]) =  ∑ i :Fin p , PowerSeries.binomialSeries 𝒪[K] (i.1 : ℤ) • varphi p (z i) := by
-  sorry
-
-lemma single_psi_mul (a : 𝒪[K]) (n : ℕ)  :∃ z : Fin p → AdicSeries 𝒪[K] , single (- n - 1 : ℤ) a =  ∑ i :Fin p , PowerSeries.binomialSeries 𝒪[K] (i.1 : ℤ) • varphi p (z i) := by
-  obtain ⟨m , hm⟩ := single_psi_mul_one_cases p (K := K) n
-  refine ⟨fun d => a • m d , ?_⟩
-  sorry
-
-
+lemma single_psi_mul (n : ℕ)  :∃ z : Fin p → AdicSeries 𝒪[K] , single (- n - 1 : ℤ) (1 : 𝒪[K]) =  ∑ i :Fin p , PowerSeries.binomialSeries 𝒪[K] (i.1 : ℤ) • varphi p (z i) := by
+  induction' n with d hd
+  refine ⟨fun i => single (- 1) (1 : 𝒪[K]) , by simpa [CharP.cast_eq_zero, neg_zero, zero_sub, Int.reduceNeg] using psi_exist1 p⟩
+  simp only [Nat.cast_add, Nat.cast_one, neg_add_rev]
+  rw[show single (-1 + -↑d - 1) (1 : 𝒪[K]) = single (-1) (1 : 𝒪[K]) * single (- d - 1: ℤ) (1 : 𝒪[K])  by
+    simp[single_mul]; ring_nf]
+  obtain ⟨m , hm⟩ := hd
+  refine psi_mul p (psi_exist1 p) hm
 
 variable[CharZero K]
 
 lemma psi_exsit_0 (f : AdicSeries 𝒪[K]): ∃ x : Fin p → AdicSeries 𝒪[K] ,
 f = ∑ i :Fin p , PowerSeries.binomialSeries 𝒪[K] (i.1 : ℤ) • varphi p (x i) :=by
   obtain ⟨u , ⟨su1, su2⟩⟩ := PowerSeries.psi_exsit p K (ToPS f)
-  have l (n : ℕ) := single_psi_mul p (f.coeff (- n - 1)) n
+  have l (n : ℕ) := single_psi_mul p (K := K) n
   choose l1 hl1 using l
-  refine ⟨fun i => u i + ∑' (j : ℕ) , l1 j i , ?_⟩
-  simp only [map_add, smul_add]
-  sorry
+  have hl2 {a : 𝒪[K]} (n : ℕ) : single (- n - 1 : ℤ) a =  ∑ i  : Fin p , PowerSeries.binomialSeries ↥𝒪[K] (i.1 : ℤ) •
+    (varphi p) (a • l1 n i) := sorry
+  refine ⟨fun i => u i + ∑' (j : ℕ) , f.coeff (- j - 1 : ℤ) • l1 j i , ?_⟩
+  have s1 (i : Fin p): Summable (fun j : ℕ => f.coeff (- j - 1 : ℤ) • l1 j i) := sorry
+  have s2 (i : Fin p): Summable (fun j : ℕ => (varphi p) (f.coeff (- j - 1 : ℤ) • l1 j i)) := sorry
+  simp only [map_add, smul_add, sum_add_distrib, Summable.map_tsum (s1 _) (varphi p) sorry,
+   PowerSeries_Smul, ← Summable.tsum_mul_left ((PowerSeriesEmbadding K) (PowerSeries.binomialSeries ↥𝒪[K] _))
+    (s2 _), ← (Summable.tsum_finsetSum fun i hi => (Summable.mul_left _ (s2 _)))]
+  simp only[← PowerSeries_Smul]
+  have :  ∑ x : Fin p , PowerSeries.binomialSeries ↥𝒪[K] (x.1 : ℤ) •
+    (varphi p) ((PowerSeriesEmbadding K) (u x)) =   ToPS f  := sorry
+  nth_rw 1[Has_Sum_2 f, this]
+  simp only [hl2]
+
 
 
 lemma psi_exsit (f : AdicSeries 𝒪[K]): ∃! x : Fin p → AdicSeries 𝒪[K] ,
 f = ∑ i :Fin p , PowerSeries.binomialSeries 𝒪[K] (i.1 : ℤ) • varphi p (x i) :=by
-  sorry
+  obtain ⟨j , hj⟩ := psi_exsit_0 p f
+  refine ⟨j , ⟨hj , fun y hy => (psi_equiv p hy hj)⟩⟩
 
 
 
@@ -499,6 +615,6 @@ lemma varphi_is_inverse  : (psi p (K:=K)) ∘ (varphi p (K:=K))  = id :=by
   refine Eq.symm (funext fun f => ?_)
   simp[id_eq, psi]
   obtain ⟨h1,l1⟩ :=Exists.choose_spec (psi_exsit p (varphi p f))
-  have : (varphi p f) =∑ i :Fin p , PowerSeries.binomialSeries 𝒪[K] (i.1 : ℤ) •
+  have : (varphi p f) = ∑ i :Fin p , PowerSeries.binomialSeries 𝒪[K] (i.1 : ℤ) •
    varphi p (if i = 0 then f else 0) :=by sorry
   simp[← (l1 _ this)]
