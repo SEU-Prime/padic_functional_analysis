@@ -18,8 +18,7 @@ import PadicFunctionalAnalysis.Summable
 -/
 
 
-set_option maxHeartbeats 0
-set_option synthInstance.maxHeartbeats 0
+
 open Finset Function Filter PowerSeries LaurentSeries ValuativeRel Valued.integer
 noncomputable section
 namespace PowerSeries
@@ -31,51 +30,20 @@ lemma has_comp (c : ℤ_[p]) {f : 𝒪[K]⟦X⟧}: f.HasComp (binomialSeries �
  HasComp_of_constantCoeff_eq_zero (by simp)
 
 
-def SummableFamily.comp (a : ℤ_[p]) (f : SummableFamily 𝒪[K] ℕ) : SummableFamily 𝒪[K] ℕ where
-    toFun n := (f n) ∘ᶠ (binomialSeries 𝒪[K] a - 1)
-    finite_co_support' := sorry
-
-def SummableFamily.self (f : 𝒪[K]⟦X⟧) : SummableFamily 𝒪[K] ℕ where
-    toFun n := f.coeff n • X ^ n
-    finite_co_support' g := by
-      sorry
-
-lemma Self.equiv (f : 𝒪[K]⟦X⟧) : (SummableFamily.self _ f).hsum  =  f :=by sorry
-
-lemma Comp.equiv (a : ℤ_[p]) (f : 𝒪[K]⟦X⟧) : (SummableFamily.comp _  _ a (SummableFamily.self _ f)).hsum
- =  f ∘ᶠ (binomialSeries 𝒪[K] a - 1) := by
-  ext n
-  refine Subtype.ext_iff.mp ?_
-  simp only[comp,has_comp,  SummableFamily.hsum, SummableFamily.self, SummableFamily.comp]
-  simp only [↓reduceIte, SummableFamily.coe_mk, coeff_mk]
-  sorry
-
-lemma comp_equiv_if_equiv (a : ℤ_[p]) (l k: SummableFamily 𝒪[K] ℕ) (sl : l.hsum = k.hsum):
-(SummableFamily.comp _  _ a l).hsum =  (SummableFamily.comp _  _ a k).hsum :=by sorry
-
-lemma Compplus.equiv (a b: ℤ_[p]) (f : 𝒪[K]⟦X⟧) : (SummableFamily.comp _  _ a (SummableFamily.comp _  _ b (SummableFamily.self _ f))).hsum
- =  (f ∘ᶠ (binomialSeries 𝒪[K] b - 1)) ∘ᶠ (binomialSeries 𝒪[K] a - 1):= by
-  simp only [← Comp.equiv _ _ a _ ]
-  refine comp_equiv_if_equiv _ _ _ _ _ ?_
-  simp[Comp.equiv, Self.equiv]
-
-lemma binomialmul (a b :ℤ_[p]) : (binomialSeries 𝒪[K] b - 1) ∘ᶠ
+lemma binomialmul (a b : ℤ_[p]) : (binomialSeries 𝒪[K] b - 1) ∘ᶠ
  (binomialSeries 𝒪[K] a - 1) =  (binomialSeries 𝒪[K] (a * b) - 1) := by sorry
 
-lemma G_action_equiv (a b :ℤ_[p])  {f : 𝒪[K]⟦X⟧} : (f ∘ᶠ (binomialSeries 𝒪[K] b - 1)) ∘ᶠ
- (binomialSeries 𝒪[K] a - 1) = f ∘ᶠ (binomialSeries 𝒪[K] (a * b) - 1)  :=by
-  simp only [← Compplus.equiv , ← Comp.equiv _ _ (a * b) _]
-  refine SummableFamily.hsum_equiv _ _  (SummableFamily.ext fun a1 => ?_)
-  simp [SummableFamily.self, SummableFamily.comp, SummableFamily.PS_Smul, mul_comp (has_comp p K _) (has_comp p K _),
-  pow_comp (has_comp p K _)]
-  refine Or.symm (Or.inr ?_)
-  rw[binomialmul]
+lemma G_action_equiv (a b : ℤ_[p])  {f : 𝒪[K]⟦X⟧} : (f ∘ᶠ (binomialSeries 𝒪[K] b - 1)) ∘ᶠ
+ (binomialSeries 𝒪[K] a - 1) = f ∘ᶠ (binomialSeries 𝒪[K] (a * b) - 1) := by
+  rw[PowerSeries.comp_assoc (has_comp p K b), binomialmul]
+  simp
+
 
 
 noncomputable def G_action :
 ℤ_[p] →* (𝒪[K]⟦X⟧ →ₐ[𝒪[K]] 𝒪[K]⟦X⟧) where
   toFun c:={
-    toFun f:=f ∘ᶠ (binomialSeries 𝒪[K] c - 1)
+    toFun f:= f ∘ᶠ (binomialSeries 𝒪[K] c - 1)
     map_one' :=by simp
     map_mul' _ _ := mul_comp (has_comp p _ c) (has_comp p _ c)
     map_zero' :=by simp
@@ -108,16 +76,93 @@ noncomputable def Gal_action :
   map_one' :=by simp
   map_mul' _ _ := by simp
 
-
-
 noncomputable def varphi : 𝒪[K]⟦X⟧ →ₐ[𝒪[K]] 𝒪[K]⟦X⟧ := (G_action p _ p)
 
-variable[CharZero K] [CompleteSpace K]
+def Frob (f : 𝒪[K]⟦X⟧) : 𝒪[K]⟦X⟧ := f ∘ᶠ ((PowerSeries.X (R := 𝒪[K])) ^ p)
+
+lemma Frob_norm_equiv (f : 𝒪[K]⟦X⟧) : ‖Frob p _ f‖ = ‖f‖ := sorry
+
+instance : SeminormedAddGroup 𝒪[K]⟦X⟧ where
+  norm f:= ‖f‖
+  dist_self _ := by simp
+  dist_comm _ _ := sorry
+  dist_triangle := sorry
+  edist_dist := sorry
+  uniformity_dist := sorry
+  cobounded_sets := sorry
+  dist_eq := sorry
+
+instance : IsUltrametricDist 𝒪[K]⟦X⟧ where
+  dist_triangle_max := sorry
+
+theorem norm_eq_of_norm_sub_lt_right {z1 z2 : 𝒪[K]⟦X⟧} (h : ‖z1 - z2‖ < ‖z2‖) : ‖z1‖ = ‖z2‖ := by
+  have l1 := by exact IsUltrametricDist.norm_add_le_max (z1 - z2) z2
+  simp only[max_eq_right_of_lt h, sub_add_cancel] at l1
+  have l2 := IsUltrametricDist.norm_add_le_max z1 (z2 - z1)
+  simp only [add_sub_cancel, le_sup_iff] at l2
+  rcases l2 with j1|j2
+  refine le_antisymm l1 j1
+  simp only[← norm_neg (z2 - z1), neg_sub] at j2
+  exact False.elim ((iff_false_intro (Std.not_lt.mpr j2)).mp h)
+
+variable[CompleteSpace K]
+
+lemma comp_summable {f g : 𝒪[K]⟦X⟧} (fg : f.HasComp g) (d) : Summable fun
+ (n : ℕ) => (coeff n f) * coeff d (g ^ n) := by
+  refine NonarchimedeanAddGroup.summable_of_tendsto_cofinite_zero ?_
+  rw[Nat.cofinite_eq_atTop]
+  sorry
+
+lemma comp_coeff {f g : 𝒪[K]⟦X⟧} (fg : f.HasComp g) (d) : (f ∘ᶠ g).coeff d =
+∑' (n : ℕ) , (coeff n f) * coeff d (g ^ n) := by
+  simp[comp, fg]
+  sorry
+
+set_option maxHeartbeats 0
+lemma Frob_varphi_equiv (f : 𝒪[K]⟦X⟧) : ‖varphi p _ f‖ = ‖f‖ := by
+  rcases (lt_or_eq_of_le' (norm_nonneg f)) with j1 | j2
+  rw[← Frob_norm_equiv p K f]
+  refine PowerSeries.norm_eq_of_norm_sub_lt_right K ?_
+  rw[Frob_norm_equiv p K f]
+  have : (p : ℝ) ^ (- 1 : ℤ) * ‖f‖ < ‖f‖ := by
+    nth_rw 2 [← one_mul ‖f‖]
+    refine (mul_lt_mul_iff_of_pos_right j1).mpr ?_
+    refine (zpow_lt_one_iff_right₀ ?_).mpr neg_one_lt_zero
+    simp
+    refine Nat.Prime.one_lt hp.1
+  refine lt_of_le_of_lt ?_ this
+  nth_rw 1 [PowerSeriesNorm.PowerSeries_norm_eq]
+  refine BoundedContinuousFunction.norm_le_of_nonempty.mpr fun x => ?_
+  simp only [PowerSeriesNorm.PowerSeries_norm_mk]
+  simp only[varphi,G_action, MonoidHom.coe_mk, OneHom.coe_mk, AlgHom.coe_mk, RingHom.coe_mk, Frob]
+  simp only[comp_coeff , PowerSeries.has_comp, HasComp_of_constantCoeff_eq_zero
+  (g := (PowerSeries.X (R := 𝒪[K])) ^ p) (by simpa using NeZero.ne p) ,
+  map_sub, ← Summable.tsum_sub (comp_summable K (PowerSeries.has_comp p _ _) x) (comp_summable K (HasComp_of_constantCoeff_eq_zero
+  (g := (PowerSeries.X (R := 𝒪[K])) ^ p) (by simpa using NeZero.ne p)) x)]
+  refine IsUltrametricDist.norm_tsum_le_of_forall_le fun i => ?_
+  rw[← mul_sub_left_distrib, norm_mul, mul_comm, ← map_sub]
 
 
-instance : SMulWithZero 𝒪[K] C(ℤ_[p], 𝒪[K]) :=sorry
+  sorry
 
 
+
+
+
+
+
+
+  sorry
+
+
+variable[CharZero K]
+
+
+instance : SMulWithZero 𝒪[K] C(ℤ_[p], 𝒪[K]) := sorry
+
+
+
+set_option maxHeartbeats 0
 lemma G_action_commute_with_Amice (a : ℤ_[p]) :   G_action p K a ∘ (PadicInt.Amice_Transform p K) =
  PadicInt.Amice_Transform p K ∘ (PadicInt.G_action p a)  :=by
   refine funext fun f => ?_
@@ -212,7 +257,6 @@ noncomputable def psi: 𝒪[K]⟦X⟧  →ₗ[𝒪[K]] 𝒪[K]⟦X⟧  where
     have : x + y = ∑ i :Fin p , binomialSeries 𝒪[K] (i.1 : ℤ) • varphi p K (((psi_exsit p K x).choose i) +
      ((psi_exsit p K y).choose i)) :=by simpa[h1, h2, map_add, LeftDistribClass.left_distrib] using Eq.symm sum_add_distrib
     simp[← (l3 _ this)]
-
    map_smul' a x := by
     obtain ⟨h1,l1⟩ :=Exists.choose_spec (psi_exsit p K x)
     obtain ⟨h2,l2⟩ :=Exists.choose_spec (psi_exsit p K (a•x))

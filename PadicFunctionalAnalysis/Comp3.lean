@@ -105,7 +105,7 @@ lemma varphi_coeff_lemma (i : ℤ) : ‖(((IsUnit_padic p (K := K) (Ne.symm (NeZ
   refine mul_le_mul_of_nonneg j1 (AdicSeries_norm_le_one _ _) (norm_nonneg _) (by simp)
 
 
-theorem norm_eq_of_norm_sub_lt_right {z1 z2 : 𝒪[K]} (h : ‖z1 - z2‖ < ‖z2‖) : ‖z1‖ = ‖z2‖ := by
+theorem norm_eq_of_norm_sub_lt_right {z1 z2 : AdicSeries 𝒪[K]} (h : ‖z1 - z2‖ < ‖z2‖) : ‖z1‖ = ‖z2‖ := by
   have l1 := by exact IsUltrametricDist.norm_add_le_max (z1 - z2) z2
   simp only[max_eq_right_of_lt h, sub_add_cancel] at l1
   have l2 := IsUltrametricDist.norm_add_le_max z1 (z2 - z1)
@@ -115,36 +115,47 @@ theorem norm_eq_of_norm_sub_lt_right {z1 z2 : 𝒪[K]} (h : ‖z1 - z2‖ < ‖z
   simp only[← norm_neg (z2 - z1), neg_sub] at j2
   exact False.elim ((iff_false_intro (Std.not_lt.mpr j2)).mp h)
 
+def Frob (x : AdicSeries 𝒪[K]) : AdicSeries 𝒪[K] where
+  coeff n := if (p : ℤ) ∣ n then (x.coeff (n / (p: ℤ))) else 0
+  Zero_AtBot' := sorry
 
-lemma varphi_norm_le (f : AdicSeries 𝒪[K]) : ‖f‖ = ‖varphi p f‖  := by
+lemma Frob_equiv (x : AdicSeries 𝒪[K]) :  Frob p x = x ∘ᵃ (((PowerSeries.X (R := 𝒪[K])) ^ p)) := sorry
+
+lemma Frob_norm_equiv (x : AdicSeries 𝒪[K]) : ‖Frob p x‖ = ‖x‖ := sorry
+
+lemma varphi_norm_le (f : AdicSeries 𝒪[K]) : ‖varphi p f‖ = ‖f‖  := by
   rcases (lt_or_eq_of_le' (norm_nonneg f)) with j1 | j2
-  apply le_antisymm
-  simp
-  have l {s : ℝ} (hs : s > 0) (hg : s ≤ ‖norm_mk K f‖ ) : ∃ a : ℤ  , ‖norm_mk K f a‖ ≥  ‖norm_mk K f‖ - s := by
-    by_contra ha
-    simp only [ge_iff_le, not_exists, not_le] at ha
-    exact (iff_false_intro (Std.not_le.mpr hs)).mp (by simpa using ((BoundedContinuousFunction.norm_le (sub_nonneg_of_le hg)).mpr
-      (fun x : ℤ  => Std.le_of_lt (ha x))))
-  by_contra ha
-  simp at ha
-  obtain ⟨a , hg⟩ := l (half_pos j1) (half_le_self (norm_nonneg _))
-  have {x : ℤ} := by exact Std.lt_of_le_of_lt (BoundedContinuousFunction.norm_coe_le_norm _ a) ha
-  have : ‖(norm_mk K ((varphi p) f)) a‖ = ‖norm_mk K f a‖ := by
-    simp only [AdicSeries_norm_mk, varphi, LMap]
-    simp only [AlgHom.coe_mk, RingHom.coe_mk, MonoidHom.coe_mk, OneHom.coe_mk, coeff_comp (IsUnit_HasComp p (Ne.symm (NeZero.ne' _)))]
-    refine norm_eq_of_norm_sub_lt_right ?_
-    sorry
+  rw[← Frob_norm_equiv p f]
+  refine norm_eq_of_norm_sub_lt_right ?_
+  rw[Frob_norm_equiv p f]
+  have : (p : ℝ) ^ (- 1 : ℤ) * ‖f‖ < ‖f‖ := by
+    nth_rw 2 [← one_mul ‖f‖]
+    refine (mul_lt_mul_iff_of_pos_right j1).mpr ?_
+    refine (zpow_lt_one_iff_right₀ ?_).mpr neg_one_lt_zero
+    simp
+    refine Nat.Prime.one_lt hp.1
+  refine lt_of_le_of_lt ?_ this
+  nth_rw 1 [AdicSeries_norm_eq]
+  refine BoundedContinuousFunction.norm_le_of_nonempty.mpr fun x => ?_
+  simp only [AdicSeries_norm_mk, coeff_sub]
+  simp only[varphi, LMap, MonoidHom.coe_mk, OneHom.coe_mk, AlgHom.coe_mk, RingHom.coe_mk, Frob_equiv]
+  rw[coeff_comp (IsUnit_HasComp p (by simp ; exact NeZero.ne p)), coeff_comp, ← Summable.tsum_sub]
+  refine IsUltrametricDist.norm_tsum_le_of_forall_le fun i => ?_
+  rw[← mul_sub_left_distrib, norm_mul, mul_comm, ← coeff_sub]
   sorry
-  simp only[varphi, LMap,AlgHom.coe_mk, RingHom.coe_mk, MonoidHom.coe_mk,
-    OneHom.coe_mk]
-  exact comp_norm
   sorry
-lemma varphi_Injective  :Function.Injective  (varphi p  (K := K)) := by
+  sorry
+  sorry
+  sorry
+
+
+
+lemma varphi_Injective  :Function.Injective  (varphi p (K := K)) := by
   refine (injective_iff_map_eq_zero' (varphi p)).mpr fun a  =>  ⟨fun ha => (AdicSeries_norm_eq_zero K).mp  ?_,
    fun ha => (AdicSeries_norm_eq_zero K).mp  ?_⟩
-  rw[← AdicSeries_norm_eq,varphi_norm_le p, ha]
+  rw[← AdicSeries_norm_eq, ← varphi_norm_le p, ha]
   simp only [norm_zero]
-  rw[← AdicSeries_norm_eq, ←varphi_norm_le p, ha]
+  rw[← AdicSeries_norm_eq, varphi_norm_le p, ha]
   simp only [norm_zero]
 
 
@@ -157,9 +168,6 @@ def norm_le_Ideal {a : ℝ} (sa : a > 0): Ideal (AdicSeries 𝒪[K]) where
   smul_mem' c {x} hx:= by
     sorry
 
-def Frob (x : AdicSeries 𝒪[K]) : AdicSeries 𝒪[K] where
-  coeff n := if (p : ℤ) ∣ n then (x.coeff (n / (p: ℤ))) else 0
-  Zero_AtBot' := sorry
 
 instance : IsLeftCancelMul ℤ := sorry
 
