@@ -119,7 +119,12 @@ def Frob (x : AdicSeries 𝒪[K]) : AdicSeries 𝒪[K] where
   coeff n := if (p : ℤ) ∣ n then (x.coeff (n / (p: ℤ))) else 0
   Zero_AtBot' := sorry
 
-lemma Frob_equiv (x : AdicSeries 𝒪[K]) :  Frob p x = x ∘ᵃ (((PowerSeries.X (R := 𝒪[K])) ^ p)) := sorry
+
+lemma Has_comp_Frob {f : AdicSeries 𝒪[K]}: HasComp f  ((PowerSeries.X (R := 𝒪[K])) ^ p) := sorry
+
+lemma Frob_equiv (x : AdicSeries 𝒪[K]) :  Frob p x = x ∘ᵃ ((PowerSeries.X (R := 𝒪[K])) ^ p) := sorry
+
+lemma Frob_pow (i : ℤ) {f : AdicSeries 𝒪[K]} :  ((((Has_comp_Frob p (f := f)).1).unit) ^ i).1 = single (p * i) 1 := sorry
 
 lemma Frob_norm_equiv (x : AdicSeries 𝒪[K]) : ‖Frob p x‖ = ‖x‖ := sorry
 
@@ -139,14 +144,17 @@ lemma varphi_norm_le (f : AdicSeries 𝒪[K]) : ‖varphi p f‖ = ‖f‖  := b
   refine BoundedContinuousFunction.norm_le_of_nonempty.mpr fun x => ?_
   simp only [AdicSeries_norm_mk, coeff_sub]
   simp only[varphi, LMap, MonoidHom.coe_mk, OneHom.coe_mk, AlgHom.coe_mk, RingHom.coe_mk, Frob_equiv]
-  rw[coeff_comp (IsUnit_HasComp p (by simp ; exact NeZero.ne p)), coeff_comp, ← Summable.tsum_sub]
+  rw[coeff_comp (IsUnit_HasComp p (by simp ; exact NeZero.ne p)), coeff_comp (Has_comp_Frob _), ← Summable.tsum_sub]
   refine IsUltrametricDist.norm_tsum_le_of_forall_le fun i => ?_
   rw[← mul_sub_left_distrib, norm_mul, mul_comm, ← coeff_sub]
-  sorry
-  sorry
-  sorry
-  sorry
-  sorry
+  refine mul_le_mul_of_nonneg (le_trans ?_ (AdicSeries.varphi_coeff_lemma p (K := K) i)) (AdicSeries_norm_le _ _ _) (norm_nonneg _) (norm_nonneg _)
+  rw[Frob_pow p i]
+  exact AdicSeries_norm_le _ _ _
+  exact Frob p f
+  refine AdicSeries.coeff_summable (IsUnit_HasComp p (by simp ; exact NeZero.ne p))
+  refine AdicSeries.coeff_summable (Has_comp_Frob p)
+  simp[(AdicSeries_norm_eq_zero K).mp j2]
+
 
 
 
@@ -169,7 +177,6 @@ def norm_le_Ideal {a : ℝ} (sa : a > 0): Ideal (AdicSeries 𝒪[K]) where
     sorry
 
 
-instance : IsLeftCancelMul ℤ := sorry
 
 lemma smod_equal {x : AdicSeries 𝒪[K]} {a : ℝ} (sa : a > 0) (hxy : ‖x‖ ≤ a)
   :  varphi p x ≡ Frob p x [SMOD (norm_le_Ideal (Left.mul_pos (show 0 < (p : ℝ) ^ (-1 : ℤ) by simpa using Nat.pos_of_neZero p) sa))] := by
@@ -201,8 +208,13 @@ lemma smod_equal {x : AdicSeries 𝒪[K]} {a : ℝ} (sa : a > 0) (hxy : ‖x‖ 
   rw[mul_comm, norm_mul]
   refine mul_le_mul_of_nonneg (?_) (le_trans (AdicSeries_norm_le _ _ _) hxy)
     (norm_nonneg _) (le_of_lt sa)
-  simpa[coeff_sub', Pi.sub_apply, ne_eq, ((mul_ne_mul_right (p : ℤ)).mpr (Ne.intro fun a ↦ t2 (id (Eq.symm a)))),
-    not_false_eq_true, coeff_single_of_ne, sub_zero] using (le_trans (AdicSeries_norm_le _ (p * s) _)
+  have : ¬ p * s =  p * i  := by
+    by_contra hs
+    simp at hs
+    rcases hs with j1| j2
+    exact Ne.elim t2 (id (Eq.symm j1))
+    exact Ne.elim (NeZero.ne p) j2
+  simpa only[coeff_sub, Pi.sub_apply, ne_eq, not_false_eq_true, coeff_single_of_ne (this), sub_zero] using (le_trans (AdicSeries_norm_le _ (p * s) _)
     (varphi_coeff_lemma p (K := K) i))
   refine summable_of_finite_support ?_
   refine Set.Subsingleton.finite fun {s} hs {g} hg  => ?_
@@ -569,6 +581,21 @@ lemma single_psi_mul (n : ℕ)  :∃ z : Fin p → AdicSeries 𝒪[K] , single (
   obtain ⟨m , hm⟩ := hd
   refine psi_mul p (psi_exist1 p) hm
 
+
+
+lemma Act_Change {a : ℤ_[p]}(ha : a ≠ 0)(f : 𝒪[K]⟦X⟧) : LMap p ha ((PowerSeriesEmbadding K) f) =
+   (PowerSeries.G_action p K a f) := by
+  simp[LMap,AdicSeries.PowerSeries_Comp (AdicSeries.IsUnit_HasComp p ha), PowerSeries.G_action]
+
+
+
+lemma varphi_Change (f : 𝒪[K]⟦X⟧) : varphi p ((PowerSeriesEmbadding K) f) =
+   (PowerSeries.varphi p K f) := by
+  simp[PowerSeries.varphi, varphi]
+  refine Act_Change p (K := K) _ _
+
+
+
 variable[CharZero K]
 
 lemma psi_exsit_0 (f : AdicSeries 𝒪[K]): ∃ x : Fin p → AdicSeries 𝒪[K] ,
@@ -586,7 +613,9 @@ f = ∑ i :Fin p , PowerSeries.binomialSeries 𝒪[K] (i.1 : ℤ) • varphi p (
     (s2 _), ← (Summable.tsum_finsetSum fun i hi => (Summable.mul_left _ (s2 _)))]
   simp only[← PowerSeries_Smul]
   have :  ∑ x : Fin p , PowerSeries.binomialSeries ↥𝒪[K] (x.1 : ℤ) •
-    (varphi p) ((PowerSeriesEmbadding K) (u x)) =   ToPS f  := sorry
+    (varphi p) ((PowerSeriesEmbadding K) (u x)) =   ToPS f  := by
+    simp only [varphi_Change, su1, smul_eq_mul, map_sum,
+      PowerSeriesEmbadding_mul, PowerSeries_Smul]
   nth_rw 1[Has_Sum_2 f, this]
   simp only [hl2]
 
@@ -624,5 +653,12 @@ lemma varphi_is_inverse  : (psi p (K:=K)) ∘ (varphi p (K:=K))  = id :=by
   simp[id_eq, psi]
   obtain ⟨h1,l1⟩ :=Exists.choose_spec (psi_exsit p (varphi p f))
   have : (varphi p f) = ∑ i :Fin p , PowerSeries.binomialSeries 𝒪[K] (i.1 : ℤ) •
-   varphi p (if i = 0 then f else 0) :=by sorry
+   varphi p (if i = 0 then f else 0) :=by
+    have : (varphi p f) = ∑ i :Fin p , if i = 0 then (varphi p f) else 0 := by
+      exact Eq.symm (Fintype.sum_ite_eq' 0 fun j ↦ (varphi p) f)
+    rw[this]
+    refine Fintype.sum_congr _ _ fun i => ?_
+    rcases eq_or_ne i 0 with j1| j2
+    simp[j1]
+    simp[j2]
   simp[← (l1 _ this)]
