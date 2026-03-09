@@ -27,7 +27,7 @@ noncomputable instance :Norm 𝒪[K]⟦X⟧  where
   norm s:= ‖norm_mk _ s‖
 
 @[simp]
-theorem PowerSeries_norm_mk {n} {s : 𝒪[K]⟦X⟧}: norm_mk _ s n  =s.coeff n := by rfl
+theorem PowerSeries_norm_mk {n} {s : 𝒪[K]⟦X⟧}: norm_mk _ s n = s.coeff n := by rfl
 
 @[simp]
 theorem PowerSeries_zero : norm_mk _ (0 : 𝒪[K]⟦X⟧) = 0 := by rfl
@@ -51,12 +51,12 @@ theorem PowerSeries_eq_zero_iff {s}: norm_mk _ s  = (0 : BoundedContinuousFuncti
 
 
 @[simp]
-theorem PowerSeries_map_add {s t : 𝒪[K]⟦X⟧} :norm_mk _ (s + t)  =norm_mk _ s
+theorem PowerSeries_map_add {s t : 𝒪[K]⟦X⟧} :norm_mk _ (s + t) = norm_mk _ s
 + norm_mk _ t:=by rfl
 
 @[simp]
-theorem PowerSeries_map_sub {s t : 𝒪[K]⟦X⟧} :norm_mk _ (s-t)  =norm_mk _ s -
-norm_mk _ t := Eq.symm (Mathlib.Tactic.Ring.sub_pf rfl (sorry))
+theorem PowerSeries_map_sub {s t : 𝒪[K]⟦X⟧} :norm_mk _ (s-t)  = norm_mk _ s -
+norm_mk _ t := Eq.symm (Mathlib.Tactic.Ring.sub_pf rfl (by ext n ; simp[norm_mk] ; ring))
 
 @[simp]
 theorem PowerSeries_norm_eq (s : 𝒪[K]⟦X⟧) : ‖s‖  =‖norm_mk _ s‖:=by rfl
@@ -95,6 +95,3 @@ theorem norm_mul_le (a b : PowerSeries 𝒪[K]): ‖a * b‖ ≤ ‖a‖ * ‖b�
   exact PowerSeries_norm_le K i.2 b
   exact norm_nonneg ((coeff i.1) a)
   exact Metric.nonneg_of_mem_sphere rfl
-
-
-

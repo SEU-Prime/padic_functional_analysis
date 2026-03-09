@@ -10,7 +10,7 @@ import PadicFunctionalAnalysis.Lemmas2
 import PadicFunctionalAnalysis.PsiandVar
 import PadicFunctionalAnalysis.AmiceTrans
 import PadicFunctionalAnalysis.ColmezTrans
-import PadicFunctionalAnalysis.Summable
+
 /-!
 # BoundedPowerSeries
 ## Main Definitions

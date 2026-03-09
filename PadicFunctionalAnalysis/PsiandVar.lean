@@ -221,6 +221,22 @@ noncomputable def fun_equiv (i : Fin p) : (⊤ : Set _).image
     refine DFunLike.congr rfl (ContinuousMap.ext fun x => ?_)
     simp[Fin_have]
 
+lemma Res_comp (i j : Fin p) {μ : D(ℤ_[p], E)} : (Restriction p (PadicBasis p 1 ↑i)) ((Restriction p (PadicBasis p 1 ↑j)) ((Add_action p (j.1 : ℤ_[p])) ((varphi p) μ))) =
+  if i = j then  ((Add_action p (j.1 : ℤ_[p])) ((varphi p) μ)) else 0 := by
+  ext f
+  rcases eq_or_ne i j with j1|j2
+  simp[j1, Restriction, Mul_measure_by_continuous_function, Add_action, varphi, G_action]
+  refine DFunLike.congr rfl ?_
+  ext x
+  simp[(ZMod.natCast_eq_zero_iff p (p ^ 1)).mpr (by simp), Set.indicator]
+  simp[j2, Restriction, Mul_measure_by_continuous_function, Add_action, varphi, G_action]
+  rw[← ContinuousLinearMap.map_zero μ]
+  refine DFunLike.congr rfl ?_
+  ext x
+  simp[(ZMod.natCast_eq_zero_iff p (p ^ 1)).mpr (by simp)]
+  refine Or.symm (Or.intro_left _ ?_)
+  sorry
+
 
 noncomputable def Measure_decomposition : D(ℤ_[p], E) ≃ Π (i : Fin p), (⊤ : Set _).image
  ((Add_action p i) ∘ (varphi p (E:= E))) where
@@ -230,8 +246,18 @@ noncomputable def Measure_decomposition : D(ℤ_[p], E) ≃ Π (i : Fin p), (⊤
    left_inv _ := by simp
    right_inv f := by
     refine funext fun t => ?_
+    ext m
+    simp[Measure_decomposition_0, fun_equiv]
+    have (i : Fin p) := (f i).2
+    simp at this
+    choose ht ft using this
+    simp[← ft, Res_comp]
+    rw[Fintype.sum_eq_single t]
     simp
-    sorry
+    intro a ha
+    simp[Ne.intro (id (Ne.symm ha))]
+
+
 
 lemma Measure_sum (μ : D(ℤ_[p], E)) : μ = ∑ (i : Fin p) , Measure_decomposition p μ i  :=by
   nth_rw 1 [← measure_sum p μ]
@@ -300,8 +326,8 @@ noncomputable def Clopen_set_padic_unit :TopologicalSpace.Clopens ℤ_[p]  :=⟨
  isClopen_compl_iff.mp (Clopen_set_padic_nonunit p).2⟩
 
 
-lemma lema_3 : id - (varphi (p:=p) (E :=E))∘ (psi (p:=p ) (E :=E))
-= Restriction p (Clopen_set_padic_unit p) :=by
+lemma lema_3 : id - ((varphi (p:=p) (E :=E)) ∘ (psi (p:=p ) (E :=E)))
+= (Restriction p (E := E) (Clopen_set_padic_unit p)).1.1 :=by
   refine (funext fun c => (ContinuousLinearMap.ext fun f => ?_))
   simp[varphi, G_action, AlgHom.coe_mk, RingHom.coe_mk, MonoidHom.coe_mk, OneHom.coe_mk, psi,
      fun_l3, fun_l2, fun_l1, ← map_sub, Restriction, Mul_measure_by_continuous_function]

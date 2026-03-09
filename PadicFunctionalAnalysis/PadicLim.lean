@@ -35,21 +35,20 @@ variable{E : Type*}[NormedCommRing E]
 noncomputable abbrev Padic_cover (n : ℕ)(a : ℕ): C(ℤ_[p],E) := ⟨Set.indicator
 (PadicBasis p n a) 1, IsClopen.continuous_indicator (PadicBasis p n a).2 continuous_one⟩
 
-noncomputable def Mul_measure_by_continuous_function :
- C(ℤ_[p], E) → D(ℤ_[p], E) → D(ℤ_[p], E)
-| f, μ =>⟨⟨⟨fun g => μ (g • f),fun s u => by simp only [smul_eq_mul,
+noncomputable def Mul_measure_by_continuous_function (f : C(ℤ_[p], E)):
+D(ℤ_[p], E) →+ D(ℤ_[p], E) := ⟨⟨fun μ =>⟨⟨⟨fun g => μ (g • f),fun s u => by simp only [smul_eq_mul,
   RightDistribClass.right_distrib,ContinuousLinearMap.map_add]⟩,
   by simp only [smul_eq_mul, Algebra.smul_mul_assoc, map_smul, RingHom.id_apply, implies_true]
-   ⟩,by simpa using Continuous.comp' μ.2 (continuous_mul_right f)⟩
+   ⟩,by simpa using Continuous.comp' μ.2 (continuous_mul_right f)⟩, by simp ; rfl⟩, fun x y => by ext f ; simp⟩
 
-noncomputable instance Restriction (U:TopologicalSpace.Clopens ℤ_[p]
-)(a: D(ℤ_[p], E)):  D(ℤ_[p], E) := Mul_measure_by_continuous_function p (⟨Set.indicator U 1,
-  IsClopen.continuous_indicator U.2 continuous_one⟩) a
+noncomputable instance Restriction (U : TopologicalSpace.Clopens ℤ_[p]
+):  D(ℤ_[p], E) →+D(ℤ_[p], E) := Mul_measure_by_continuous_function p (⟨Set.indicator U 1,
+  IsClopen.continuous_indicator U.2 continuous_one⟩) 
 
 lemma Sum_equiv (n : ℕ)(μ : D(ℤ_[p], E))(f : C(ℤ_[p], E)) : ∑ ( i : Fin (p^n)) , f i * (Restriction p (PadicBasis p n i) μ) 1
  - ∑ (i: Fin (p^n)), μ (Padic_cover p n i (E:=E) • f) = ∑ ( i : Fin (p^n)) , μ ( f i • Padic_cover p n i -
  Padic_cover p n i (E:=E) • f) :=by simpa [smul_eq_mul, map_sub, map_smul, sum_sub_distrib, sub_left_inj]
-  using (Finset.sum_congr rfl fun x hx => (by simp only [Restriction, Mul_measure_by_continuous_function,
+  using (Finset.sum_congr rfl fun x hx => (by simp[Restriction, Mul_measure_by_continuous_function,
   TopologicalSpace.Clopens.coe_mk,smul_eq_mul, ContinuousLinearMap.coe_mk', LinearMap.coe_mk, AddHom.coe_mk,
   one_mul, Padic_cover]))
 

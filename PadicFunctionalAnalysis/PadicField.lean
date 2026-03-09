@@ -34,8 +34,7 @@ instance IsUltrametricDist_val : ValuativeRel K where
     (IsUltrametricDist.norm_add_le_max x y) (max_le h1 h2)
   mul_vle_mul_left {x y} z h1 := by
     simp only [norm_mul]
-    sorry
-    /-refine mul_le_mul_of_nonneg h1 (Std.IsPreorder.le_refl ‖z‖) (norm_nonneg _) (norm_nonneg _)-/
+    refine mul_le_mul_of_nonneg z (by simp) (norm_nonneg _) (norm_nonneg _)
   vle_mul_cancel {x y z} h1 h2 := by
     simp only [norm_zero, norm_le_zero_iff] at h1
     by_contra hs
@@ -107,7 +106,7 @@ theorem mem_nonunits {z : 𝒪[K]} : z ∈ nonunits 𝒪[K] ↔ ‖z‖ < 1 := b
   simpa using val_int_le_one K z
 
 theorem not_isUnit_iff {z : 𝒪[K]} : ¬IsUnit z ↔ ‖z‖ < 1 := by
-  sorry
+  simpa [← mem_nonunits_iff] using mem_nonunits _
 
 
 instance : Algebra ℤ_[p] 𝒪[K] :=by
@@ -151,8 +150,12 @@ instance :  Module.IsTorsionFree ℤ_[p] 𝒪[K] := by
 
 
 instance : IsBoundedSMul ℤ_[p] 𝒪[K] where
-  dist_smul_pair' l1 l2 l3 := sorry
-  dist_pair_smul' := sorry
+  dist_smul_pair' l1 l2 l3 := by
+    simp only [dist_eq_norm_sub, ← smul_sub, norm_eq_int]
+    simp
+  dist_pair_smul' l1 l2 l3 := by
+    simp only [dist_eq_norm_sub, ← sub_smul, norm_eq_int]
+    simp
 
 theorem p_nonunit : (p : 𝒪[K]) ∈ nonunits 𝒪[K] := by
   have l1 : (p : ℝ)⁻¹ < 1 := inv_lt_one_of_one_lt₀ <| mod_cast hp.out.one_lt
@@ -167,4 +170,3 @@ instance completeSpace : CompleteSpace 𝒪[K] :=
   have : IsClosed (𝒪[K] : Set K) :=by simpa[Int_equiv_le_one_set] using isClosed_le continuous_norm continuous_const
   this.completeSpace_coe
 
-#check NormedCommRing
