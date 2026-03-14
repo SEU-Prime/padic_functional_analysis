@@ -81,50 +81,117 @@ instance : NonarchimedeanAddGroup (AdicSeries 𝒪[K]) := IsUltrametricDist.nona
 
 variable[CompleteSpace K]
 
-instance : CauSeq.IsComplete 𝒪[K] norm where
-  isComplete {f} := by
-    have := f.2
-    simp only [IsCauSeq, gt_iff_lt, ge_iff_le] at this
-    have : Summable (fun n : ℕ => (f.1 (n + 1) - f.1 n)) := by
-      refine NonarchimedeanAddGroup.summable_of_tendsto_cofinite_zero ?_
-      rw [Nat.cofinite_eq_atTop, NormedAddCommGroup.tendsto_atTop]
-      refine fun s hs => ?_
-      obtain ⟨m, hm⟩ := f.2 s hs
-      refine ⟨m , fun n hn => ?_⟩
-      sorry
-    use f.1 0 + (∑' n , (f.1 (n + 1) - f.1 n))
-    intro s hs
-    obtain ⟨m, hm⟩ := f.2 (s/2) (half_pos hs)
+lemma CauSeq_sub (f : CauSeq 𝒪[K] norm) (n : ℕ): ∑' (t : ℕ), (f.1 (t + 1) - f.1 t) - (∑ x ∈ range n, (f.1 (x + 1) - f.1 x))
+  = ∑' (t : ℕ), (f.1 (t + 1 + n) - f.1 (t + n)) := by
+  induction' n with n ih
+  simp
+  simp only[sum_range_succ, sub_add_eq_sub_sub, ih]
+  nth_rw 1 [Summable.tsum_eq_zero_add]
+  simp
+  ring_nf
+  refine NonarchimedeanAddGroup.summable_of_tendsto_cofinite_zero ?_
+  rw [Nat.cofinite_eq_atTop, NormedAddCommGroup.tendsto_atTop]
+  refine fun s hs => ?_
+  obtain ⟨m, hm⟩ := f.2 s hs
+  refine ⟨m , fun t hn => ?_⟩
+  have : ‖(f (t + 1 + n) - f m) +  (- (f (t + n) - f m))‖ ≤ max ‖(f (t + 1 + n) - f m)‖ ‖(- (f (t + n) - f m))‖
+    := IsUltrametricDist.norm_add_le_max _ _
+  simp only [neg_sub, sub_add_sub_cancel, le_sup_iff] at this
+  simp only [sub_zero, gt_iff_lt]
+  rcases this with j1 | j2
+  refine Std.lt_of_le_of_lt j1 (hm _ (Nat.le_add_right_of_le (Nat.le_add_right_of_le hn)))
+  refine Std.lt_of_le_of_lt j2 ?_
+  rw[← norm_neg]
+  simpa using (hm _ (Nat.le_add_right_of_le hn))
+
+lemma tsum_equiv_lim (f : CauSeq 𝒪[K] norm):  f ≈ CauSeq.const norm ((f.1 0) +  ∑' (i : ℕ) , (f.1 (i + 1) - f.1 i)):= by
+  have := f.2
+  simp only [IsCauSeq, gt_iff_lt, ge_iff_le] at this
+  have : Summable (fun n : ℕ => (f.1 (n + 1) - f.1 n)) := by
+    refine NonarchimedeanAddGroup.summable_of_tendsto_cofinite_zero ?_
+    rw [Nat.cofinite_eq_atTop, NormedAddCommGroup.tendsto_atTop]
+    refine fun s hs => ?_
+    obtain ⟨m, hm⟩ := f.2 s hs
     refine ⟨m , fun n hn => ?_⟩
-    simp only [CauSeq.sub_apply, CauSeq.const_apply, sub_add_eq_sub_sub, ← (sum_range_sub f.1 n)]
+    have : ‖(f (n + 1) - f m) +  (- (f n - f m))‖ ≤ max ‖(f (n + 1) - f m)‖ ‖(- (f n - f m))‖
+      := IsUltrametricDist.norm_add_le_max _ _
+    simp only [neg_sub, sub_add_sub_cancel, le_sup_iff] at this
+    simp only [sub_zero, gt_iff_lt]
+    rcases this with j1 | j2
+    refine Std.lt_of_le_of_lt j1 (hm _ (Nat.le_add_right_of_le hn))
+    refine Std.lt_of_le_of_lt j2 ?_
     rw[← norm_neg]
-    simp only [neg_sub]
-    have  : ∑' (t : ℕ), (f.1 (t + 1) - f.1 t) - (∑ x ∈ range n, (f.1 (x + 1) - f.1 x))
-      = ∑' (t : ℕ), (f.1 (t + 1 + n) - f.1 (t + n)) := by
-      sorry
-    rw[this]
-    refine Std.lt_of_le_of_lt ?_ (div_two_lt_of_pos hs)
-    refine IsUltrametricDist.norm_tsum_le_of_forall_le fun i => ?_
-    sorry
+    simpa using (hm _ hn)
+  intro s hs
+  obtain ⟨m, hm⟩ := f.2 (s/2) (half_pos hs)
+  refine ⟨m , fun n hn => ?_⟩
+  simp only [CauSeq.sub_apply, CauSeq.const_apply, sub_add_eq_sub_sub, ← (sum_range_sub f.1 n)]
+  rw[← norm_neg]
+  simp only [neg_sub]
+  rw[CauSeq_sub]
+  refine Std.lt_of_le_of_lt ?_ (div_two_lt_of_pos hs)
+  refine IsUltrametricDist.norm_tsum_le_of_forall_le fun i => ?_
+  have : ‖(f (i + 1 + n) - f m) +  (- (f (i + n) - f m))‖ ≤ max ‖(f (i + 1 + n) - f m)‖ ‖(- (f (i + n) - f m))‖
+    := IsUltrametricDist.norm_add_le_max _ _
+  simp only [neg_sub, sub_add_sub_cancel, le_sup_iff] at this
+  rcases this with j1 | j2
+  refine le_trans j1 (le_of_lt (hm _ (Nat.le_add_left_of_le hn)))
+  refine le_trans j2 (le_of_lt ?_)
+  rw[← norm_neg]
+  simpa using (hm _ (Nat.le_add_left_of_le hn))
+
+
+instance : CauSeq.IsComplete 𝒪[K] norm where
+  isComplete {f} := ⟨ _ , tsum_equiv_lim f⟩
+
 
 def Coeff_lim (c : CauSeq (AdicSeries 𝒪[K]) norm) (m : ℤ) :  CauSeq 𝒪[K] norm where
   val n := (c.1 n).coeff m
-  property := by sorry
+  property := by
+    have := c.2
+    refine fun ε hε => ?_
+    obtain ⟨l1, hl1⟩:= c.2 ε hε
+    refine ⟨l1, fun j hj => Std.lt_of_le_of_lt (by simpa using AdicSeries_norm_le K m (c j - c l1))
+    (hl1 j hj)⟩
 
 def CauSeq_const (c : AdicSeries 𝒪[K])  :  CauSeq (AdicSeries 𝒪[K]) norm  where
   val n := c
-  property := by sorry
+  property := fun ε hε => ⟨0 , fun j hj => by simpa using hε⟩
 
 
-def Coeff_Zero_AtBot (c : CauSeq (AdicSeries 𝒪[K]) norm) (m : ℤ)
-: Tendsto (fun n ↦ (Coeff_lim c n).lim) atBot (nhds 0) := sorry
+lemma Coeff_Zero_AtBot (c : CauSeq (AdicSeries 𝒪[K]) norm)
+: Tendsto (fun n ↦ (Coeff_lim c n).lim) atBot (nhds 0) := by
+  refine NormedAddCommGroup.tendsto_atBot.mpr fun ε hε => ?_
+  obtain ⟨m, hm⟩ := c.2 (ε/2) (half_pos hε)
+  obtain ⟨t, ht⟩ := NormedAddCommGroup.tendsto_atBot.mp (c.1 m).2 (ε/2) (half_pos hε)
+  refine ⟨min m t , fun k hmt => ?_⟩
+  simp at hmt
+  simp only [sub_zero, CauSeq.lim_eq_of_equiv_const (tsum_equiv_lim (Coeff_lim c k)),
+  Eq.symm (add_eq_of_eq_sub' (id (Eq.symm (CauSeq_sub (Coeff_lim c k) m)))),
+  sum_range_sub]
+  simp only[Coeff_lim]
+  ring_nf
+  refine Std.lt_of_le_of_lt ?_ (div_two_lt_of_pos hε)
+  refine le_trans (IsUltrametricDist.norm_add_le_max _ _)
+    (sup_le_iff.mpr ⟨(by simpa using le_of_lt (ht _ (hmt.2))), ?_⟩)
+  refine IsUltrametricDist.norm_tsum_le_of_forall_le fun i => ?_
+  refine le_trans (by simpa only [← coeff_sub] using (AdicSeries_norm_le _ k (c (1 + i + m) - c (i + m)))) ?_
+  have : ‖(c (1 + i + m) - c m) +  (- (c (i + m) - c m))‖ ≤
+     max ‖(c (1 + i + m) - c m)‖ ‖(- (c (i + m) - c m))‖
+    := IsUltrametricDist.norm_add_le_max _ _
+  simp only [neg_sub, sub_add_sub_cancel, le_sup_iff] at this
+  rcases this with j1 | j2
+  refine le_trans j1 (le_of_lt (hm _ (Nat.le_add_left_of_le (by simp))))
+  refine le_trans j2 (le_of_lt ?_)
+  rw[← norm_neg]
+  simpa using (hm _ (Nat.le_add_left_of_le (by simp)))
 
 noncomputable def AdicLim (c : CauSeq (AdicSeries 𝒪[K]) norm) :  AdicSeries 𝒪[K] where
   coeff n := (Coeff_lim c n).lim
-  Zero_AtBot' := sorry
+  Zero_AtBot' := Coeff_Zero_AtBot _
 
 lemma AdicLim_coeff (c : CauSeq (AdicSeries 𝒪[K]) norm) {n} : (AdicLim c).coeff n =
-(Coeff_lim c n).lim :=rfl
+(Coeff_lim c n).lim := rfl
 
 lemma Tendsto_lim (f : CauSeq (AdicSeries 𝒪[K]) norm): Tendsto f.1 atTop
 (nhds (AdicLim f)) := by
@@ -140,16 +207,24 @@ lemma Tendsto_lim (f : CauSeq (AdicSeries 𝒪[K]) norm): Tendsto f.1 atTop
   simp only [AdicSeries_map_sub, BoundedContinuousFunction.coe_sub, Pi.sub_apply,
     AdicSeries_norm_mk, AdicLim_coeff]
   have : (Coeff_lim f t).lim - (f.1 n).coeff t = ∑' j , (f.1 (n + j + 1) - f.1 (n + j)).coeff t:= by
-    refine sub_eq_iff_eq_add.mpr ?_
-    refine CauSeq.lim_eq_of_equiv_const fun s' hs' => ⟨m, fun j hj => ?_⟩
-    simp only [Coeff_lim, coeff_sub', Pi.sub_apply, CauSeq.sub_apply, CauSeq.const_apply]
-    rw[← norm_neg]
-    have (a b c : 𝒪[K]) : a + (b - c) = a - (c - b) := by ring
-    simp only [neg_sub, add_sub_assoc,this]
-    sorry
+    simp only[CauSeq.lim_eq_of_equiv_const (tsum_equiv_lim (Coeff_lim f t)),
+    Eq.symm (add_eq_of_eq_sub' (id (Eq.symm (CauSeq_sub (Coeff_lim f t) n)))),
+    sum_range_sub]
+    simp only[Coeff_lim, coeff_sub]
+    ring_nf
+    refine tsum_congr fun b => by ring_nf
   rw[this]
   refine IsUltrametricDist.norm_tsum_le_of_forall_le fun i => ?_
-  sorry
+  refine le_trans (AdicSeries_norm_le _ _ _) ?_
+  have : ‖(f (n + i + 1) - f m) +  (- (f (n + i) - f m))‖ ≤
+     max ‖(f (n + i + 1) - f m)‖ ‖(- (f (n + i) - f m))‖
+    := IsUltrametricDist.norm_add_le_max _ _
+  simp only [neg_sub, sub_add_sub_cancel, le_sup_iff] at this
+  rcases this with j1 | j2
+  refine le_trans j1 (le_of_lt (hm _ (Nat.le_add_right_of_le (Nat.le_add_right_of_le hn))))
+  refine le_trans j2 (le_of_lt ?_)
+  rw[← norm_neg]
+  simpa using (hm _ (Nat.le_add_right_of_le hn))
 
 --NormedAddCommGroup.tendsto_atTop.mpr fun s hs =>
 instance : CompleteSpace (AdicSeries 𝒪[K])  := by
@@ -158,10 +233,14 @@ instance : CompleteSpace (AdicSeries 𝒪[K])  := by
   refine ⟨AdicLim ⟨u, Metric.cauchySeq_iff'.mp hu⟩,
    Tendsto_lim ⟨u, Metric.cauchySeq_iff'.mp hu⟩⟩
 
+
+omit [CompleteSpace K]
 theorem continuous_coeff (d : ℤ) : Continuous (coeff.addMonoidHom (K := 𝒪[K]) d) := by
   refine continuous_iff_continuousAt.mpr fun t => Metric.continuousAt_iff.mpr fun s hs =>
    ⟨s ,⟨hs, fun {x} ht => ?_⟩⟩
-  sorry
+  simp only [coeff.addMonoidHom_apply, dist_eq_norm, ← coeff_sub]
+  refine  Std.lt_of_le_of_lt (AdicSeries_norm_le _ _ _) (by simpa[dist_eq_norm] using ht)
+
 
 
 #check Summable.map_tsum
@@ -170,6 +249,9 @@ theorem coeff_Summable_tsum {ι : Type*} [AddCommMonoid ι] [TopologicalSpace ι
  (∑' i , f i).coeff n =  ∑' i , (f i).coeff n := by
   simpa[coeff.addMonoidHom] using (Summable.map_tsum hf (coeff.addMonoidHom
   (K := 𝒪[K]) n) (continuous_coeff _))
+
+
+variable [CompleteSpace K]
 
 instance : IsTopologicalSemiring (AdicSeries 𝒪[K]) where
     continuous_mul := by
