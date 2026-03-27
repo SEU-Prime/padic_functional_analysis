@@ -4,14 +4,13 @@ import PadicFunctionalAnalysis.Comp2
 variable (p : ℕ) [hp : Fact (Nat.Prime p)] {K : Type*} [NontriviallyNormedField K]
 [Algebra ℚ_[p] K] [NormEqRing ℚ_[p] K] [IsUltrametricDist K] [CompleteSpace K]
 
-
 open Finset Filter Polynomial ValuativeRel Valued.integer
 open scoped PowerSeries LaurentSeries
 
 namespace AdicSeries
 
 
-
+variable[NoZeroDivisors (AdicSeries 𝒪[K])]
 noncomputable def varphi : (AdicSeries 𝒪[K])  →ₐ[𝒪[K]]
  (AdicSeries 𝒪[K]) := (LMap p (r := p) (Ne.symm (NeZero.ne' _)))
 
@@ -103,17 +102,6 @@ lemma varphi_coeff_lemma (i : ℤ) : ‖(((IsUnit_padic p (K := K) (Ne.symm (NeZ
   refine le_trans (norm_mul_le _ _ _) ?_
   rw[←(mul_one ((p : ℝ) ^ (- 1 : ℤ)))]
   refine mul_le_mul_of_nonneg j1 (AdicSeries_norm_le_one _ _) (norm_nonneg _) (by simp)
-
-
-theorem norm_eq_of_norm_sub_lt_right {z1 z2 : AdicSeries 𝒪[K]} (h : ‖z1 - z2‖ < ‖z2‖) : ‖z1‖ = ‖z2‖ := by
-  have l1 := by exact IsUltrametricDist.norm_add_le_max (z1 - z2) z2
-  simp only[max_eq_right_of_lt h, sub_add_cancel] at l1
-  have l2 := IsUltrametricDist.norm_add_le_max z1 (z2 - z1)
-  simp only [add_sub_cancel, le_sup_iff] at l2
-  rcases l2 with j1|j2
-  refine le_antisymm l1 j1
-  simp only[← norm_neg (z2 - z1), neg_sub] at j2
-  exact False.elim ((iff_false_intro (Std.not_lt.mpr j2)).mp h)
 
 def Frob (x : AdicSeries 𝒪[K]) : AdicSeries 𝒪[K] where
   coeff n := if (p : ℤ) ∣ n then (x.coeff (n / (p: ℤ))) else 0

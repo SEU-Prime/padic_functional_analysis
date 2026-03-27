@@ -235,7 +235,30 @@ lemma Res_comp (i j : Fin p) {μ : D(ℤ_[p], E)} : (Restriction p (PadicBasis p
   ext x
   simp[(ZMod.natCast_eq_zero_iff p (p ^ 1)).mpr (by simp)]
   refine Or.symm (Or.intro_left _ ?_)
-  sorry
+  by_contra ha
+  have := (ZMod.intCast_eq_intCast_iff_dvd_sub j.1 i.1 (p ^ 1)).mp (by simpa using ha)
+  simp at this
+  obtain ⟨a1, a2⟩ := this
+  have f1 := Int.lt_of_le_of_lt (Int.sub_le_self (i.1 : ℤ) (Int.natCast_nonneg j.1)) (Int.ofNat_lt.mpr (i.2))
+  have f2 : (i.1 : ℤ) -(j.1 : ℤ) > (- 1) * p := by
+    have s1 : (i.1 : ℤ) - (j.1 : ℤ) ≥  (- 1) * (j.1 : ℤ) := by
+      simp[(Int.natCast_nonneg i.1)]
+    have s2 : (- 1) * (j.1 : ℤ) > (- 1) * p := by
+      simp
+    exact Int.lt_of_lt_of_le s2 s1
+  simp only[a2] at f1 f2
+  have : a1 = 0 := by
+    have t1 : a1 < 1 := by
+      nth_rw 2 [← mul_one (p : ℤ)] at f1
+      exact lt_of_nsmul_lt_nsmul_right p f1
+    have t2 : a1 > -1 := by
+      rw[mul_comm (- 1)] at f2
+      exact lt_of_nsmul_lt_nsmul_right p f2
+    refine Eq.symm (Int.le_antisymm t2 (Int.le_iff_lt_add_one.mpr t1))
+  rw[this] at a2
+  simp at a2
+  exact Ne.elim j2 (Fin.eq_of_val_eq (by simpa using Int.eq_of_sub_eq_zero a2))
+
 
 
 noncomputable def Measure_decomposition : D(ℤ_[p], E) ≃ Π (i : Fin p), (⊤ : Set _).image
@@ -335,7 +358,7 @@ lemma lema_3 : id - ((varphi (p:=p) (E :=E)) ∘ (psi (p:=p ) (E :=E)))
   simp[Clopen_set_padic_unit]
   rcases (Classical.em ((toZModPow 1) k = 0)) with A|B
   have: ¬ IsUnit k :=by
-    have : k ∈ RingHom.ker (toZModPow 1 : ℤ_[p] →+* ZMod (p ^ 1)) :=by sorry
+    have := RingHom.mem_ker.mpr A
     simp[ker_toZModPow] at this
     refine not_isUnit_iff.mpr ((norm_lt_one_iff_dvd k).mpr (Ideal.mem_span_singleton.mp this))
   simp[A, Set.indicator, this]

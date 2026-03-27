@@ -185,7 +185,7 @@ theorem coeff_add {x y : AdicSeries K} {a} : (x + y).coeff a = x.coeff a + y.coe
 theorem coeff_nsmul {x  : AdicSeries K} {n : ℕ} : (n • x).coeff = n • x.coeff := by
   induction n with
   | zero => simp
-  | succ n ih => simp only [add_nsmul,coeff_add', ih, one_nsmul, one_smul]
+  | succ n ih => simp only [add_nsmul,coeff_add', ih,  one_smul]
 
 /-- `single` as an additive monoid/group homomorphism -/
 @[simps!]
@@ -585,21 +585,21 @@ theorem single_mul {r s : 𝒪[K]} {a b} :
   rcases (eq_or_ne n (a + b)) with l1|l2
   simp only[l1,coeff_single_same]
   rw[l1]
+  refine Subtype.ext_iff.mp ?_
   simp
-  sorry
-/-  calc
+  calc
    _= ∑ a_1 ∈ ({(⟨⟨a,b⟩,⟨by simp,⟨by simp,rfl⟩⟩⟩ : (Set.addAntidiagonal ⊤ ⊤ (a + b)))} : Finset _) ,
-     ((single a) r).coeff (a_1).1.1 * ((single b) s).coeff (a_1).1.2 :=by
+     ((single a) r).coeff (a_1).1.1 * ((single b) s).coeff (a_1).1.2 := by
      refine tsum_eq_sum' (α := 𝒪[K]) ?_
      intro n sn
      simp only [Set.top_eq_univ, coe_singleton, Set.mem_singleton_iff]
-     simp only [Set.top_eq_univ, support_mul, Set.mem_inter_iff, mem_support, ne_eq] at sn
+     simp only [support_mul, Set.mem_inter_iff, mem_support, ne_eq] at sn
      refine Set.AddAntidiagonal.eq_of_snd_eq_snd ?_
-     simp only [Set.top_eq_univ]
      by_contra sb
-     exact sn.2 (coeff_single_of_ne sb)-.
-   _=_ :=by simp only [Set.top_eq_univ, sum_singleton, coeff_single_same]
-  simp only [coeff_single_of_ne l2]-/
+     exact sn.2 (coeff_single_of_ne sb)
+   _= _ := by
+      simp only [Set.top_eq_univ, sum_singleton, coeff_single_same]
+  simp only [coeff_single_of_ne l2]
   simp
   calc
    (∑' a_1 :(Set.addAntidiagonal ⊤ ⊤ n) , ((single a) r).coeff (a_1).1.1 * ((single b) s).coeff (a_1).1.2)
@@ -617,7 +617,7 @@ theorem single_mul {r s : 𝒪[K]} {a b} :
       simp only [(coeff_single_of_ne (r:=r) j1),true_or]
       simp only [(coeff_single_of_ne (r:=s) j2),or_true]
    _= 0 :=by simp only [Set.top_eq_univ, tsum_zero]
-  exact Eq.symm (coeff_single_of_ne l2)
+
 
 
 variable [CompleteSpace K]
@@ -697,7 +697,7 @@ theorem left_distrib : ∀ (x y z : AdicSeries 𝒪[K]),
 
 @[simp]
 theorem right_distrib : ∀ (x y z : AdicSeries 𝒪[K]),
-  (x + y) * z = x * z + y * z :=RightDistribClass.right_distrib
+  (x + y) * z = x * z + y * z := RightDistribClass.right_distrib
 
 
 --this is so difficult T T
@@ -782,10 +782,6 @@ def single_zero.ringMap  : 𝒪[K] →+* (AdicSeries 𝒪[K]) :=
       simp only [ZeroHom.toFun_eq_coe, map_zero]
 
       }
-
-instance : NoZeroDivisors (AdicSeries 𝒪[K]) := by
-  sorry
-
 
 instance :Algebra 𝒪[K] (AdicSeries 𝒪[K]) :=by
   refine Algebra.ofModule ?_ ?_

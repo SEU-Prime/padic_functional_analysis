@@ -59,7 +59,7 @@ theorem PowerSeries_map_sub {s t : 𝒪[K]⟦X⟧} :norm_mk _ (s-t)  = norm_mk _
 norm_mk _ t := Eq.symm (Mathlib.Tactic.Ring.sub_pf rfl (by ext n ; simp[norm_mk] ; ring))
 
 @[simp]
-theorem PowerSeries_norm_eq (s : 𝒪[K]⟦X⟧) : ‖s‖  =‖norm_mk _ s‖:=by rfl
+theorem PowerSeries_norm_eq (s : 𝒪[K]⟦X⟧) : ‖s‖  = ‖norm_mk _ s‖:=by rfl
 
 @[simp]
 theorem PowerSeries_norm_zero : ‖(0: PowerSeries 𝒪[K])‖  =0 :=by
