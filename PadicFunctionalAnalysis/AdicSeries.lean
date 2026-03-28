@@ -1003,11 +1003,11 @@ def PowerSeriesEmbadding : 𝒪[K]⟦X⟧ →ₐ[𝒪[K]] AdicSeries 𝒪[K] whe
     sorry
 
 @[simp]
-theorem PowerSeriesEmbadding_mul (f g: 𝒪[K]⟦X⟧): PowerSeriesEmbadding _ (f * g) =
+theorem PowerSeriesEmbadding_mul (f g : 𝒪[K]⟦X⟧): PowerSeriesEmbadding _ (f * g) =
 PowerSeriesEmbadding _ f * PowerSeriesEmbadding _ g := MulHomClass.map_mul (PowerSeriesEmbadding K) f g
 
 @[simp]
-theorem PowerSeriesEmbadding_smul (r : 𝒪[K]) (g: 𝒪[K]⟦X⟧): PowerSeriesEmbadding _ (r • g) =
+theorem PowerSeriesEmbadding_smul (r : 𝒪[K]) (g : 𝒪[K]⟦X⟧): PowerSeriesEmbadding _ (r • g) =
 r • PowerSeriesEmbadding _ g := AlgHom.map_smul_of_tower (PowerSeriesEmbadding K) r g
 
 theorem Injective_Embadding :Function.Injective (PowerSeriesEmbadding K) :=by

@@ -522,7 +522,81 @@ lemma comp_norm {f : AdicSeries 𝒪[K]} {g : 𝒪[K]⟦X⟧}
   simp[comp, j2]
 
 
-variable[NoZeroDivisors (AdicSeries 𝒪[K])]
+variable [IsDiscreteValuationRing 𝒪[K]]
+
+def Lfun : AdicSeries 𝒪[K] →+*  𝓀[K]⸨X⸩ where
+  toFun f := {
+    coeff n := Ideal.Quotient.mk _ (f.coeff n)
+    isPWO_support' := sorry
+  }
+  map_one' := sorry
+  map_mul' := sorry
+  map_zero' := sorry
+  map_add' := sorry
+
+
+lemma Ker_lemma1 (f : AdicSeries 𝒪[K]) : f ∈ RingHom.ker (Lfun (K := K)) ↔ ∀ n : ℤ ,
+ f.coeff n ∈ 𝓂[K] := by sorry
+
+lemma Ker_lemma2 (f : AdicSeries 𝒪[K]) : Lfun f ≠ 0 ↔ ‖f‖ = 1 := by sorry
+
+lemma AdicSerieslift (f : AdicSeries 𝒪[K]) (hf : f ≠ 0) :
+ ∃ (m : 𝒪[K]) (f' : AdicSeries 𝒪[K]) , f = m • f' ∧ ‖f'‖ = 1 := by
+  have (n : f.1.support) : f.coeff n ≠ 0 := by exact n.2
+  obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible 𝒪[K]
+  have (n : f.1.support):= IsDiscreteValuationRing.eq_unit_mul_pow_irreducible n.2 hϖ
+  choose l1 l2 l3 using this
+  have (n : ℤ): Decidable (n ∈ Function.support f.coeff) := by
+    exact Classical.propDecidable (n ∈ Function.support f.coeff)
+  refine ⟨ϖ ^ iInf l1, ⟨⟨fun n => if i : n ∈ f.1.support then ϖ ^ (l1 ⟨n , i⟩ - iInf l1) * l2 ⟨n , i⟩ else 0 , ?_⟩, ⟨?_, ?_⟩⟩⟩
+  sorry
+  ext n
+  refine Subtype.ext_iff.mp ?_
+  simp
+  rcases Decidable.em (n ∈ Function.support f.coeff) with j1 | j2
+  simp[j1, ← mul_assoc, ← pow_add, Nat.add_sub_of_le (ciInf_le' l1 _)]
+  rw[mul_comm, l3 ⟨n ,j1⟩]
+  simp[j2]
+  simp at j2
+  exact j2
+  apply le_antisymm
+  exact AdicSeries_norm_le_one K _
+  have : Nonempty f.1.support := by
+    by_contra h
+    simp at h
+    have : f = 0 := by ext n ; simp[h]
+    exact Ne.elim hf this
+  have : ∃ n : f.1.support , l1 n = iInf l1  :=  by
+    refine csInf_mem (Set.range_nonempty fun i ↦ l1 i)
+  obtain ⟨k, hk⟩ := this
+  refine le_trans ?_ (AdicSeries_norm_le _ k _)
+  simp only [Subtype.coe_prop, ↓reduceDIte, Subtype.coe_eta, hk, tsub_self, pow_zero, one_mul]
+  simp[(PadicField.isUnit_iff K).mp (Units.isUnit (l2 k))]
+
+instance : NoZeroDivisors (AdicSeries 𝒪[K]) where
+  eq_zero_or_eq_zero_of_mul_eq_zero {g1 g2} h12 := by
+    by_contra ha
+    simp at ha
+    obtain ⟨a ,f1, hf1, ht1⟩ :=AdicSeries.AdicSerieslift g1 ha.1
+    obtain ⟨b ,f2, hf2, ht2⟩ :=AdicSeries.AdicSerieslift g2 ha.2
+    rw[hf1, hf2, smul_mul_smul] at h12
+    have : ‖(a * b) • (f1 * f2)‖  = 0 :=  inseparable_zero_iff_norm.mp (congrArg nhds h12)
+    rw[AdicSeries_smul] at this
+    simp at this
+    rcases this with j1 | j2
+    rcases j1 with j3 | j4
+    simp[j3] at hf1
+    exact Ne.elim ha.1 hf1
+    simp[j4] at hf2
+    exact Ne.elim ha.2 hf2
+    have : Lfun (f1 * f2) = 0 := by exact (TwoSidedIdeal.mem_ker Lfun).mp (congrArg (⇑Lfun) j2)
+    simp at this
+    rcases this with j1 | j2
+    exact Ne.elim ((Ker_lemma2 f1).mpr ht1) j1
+    exact Ne.elim ((Ker_lemma2 f2).mpr ht2) j2
+
+
+
 lemma single_mul_comp  {x g : 𝒪[K]⟦X⟧} (hg1 : PowerSeries.constantCoeff g = 0)
 (hg2 : (IsUnit (g : AdicSeries 𝒪[K]))) (y : ℤ) :  L0 ((HahnSeries.single y (1 : 𝒪[K])) * (x : 𝒪[K]⸨X⸩)) ∘ᵃ g
   - ((IsUnit.unit hg2) ^ y).1 * (x ∘ᶠ g : AdicSeries 𝒪[K]) = 0
@@ -961,14 +1035,27 @@ lemma IsUnit_pow_mul {t : ℕ} (ht : t ≥ 1): ((PowerSeries.binomialSeries 𝒪
       exact AdicSeries_norm_le_one K 1
       rw[pow_succ, pow_succ]
       refine le_trans (norm_mul_le K (u ^ j) u) (mul_le_mul_of_nonneg_right ij (norm_nonneg u))
-    have :‖u‖ < 1 := sorry
+    have :‖u‖ < 1 := by
+      refine Std.lt_of_le_of_lt (AdicSeries.norm_mul_le _ _ _) ?_
+      nth_rw 4 [← mul_one 1]
+      refine mul_lt_mul_of_nonneg_of_pos ?_ (AdicSeries_norm_le_one _ _) (norm_nonneg _) (by simp)
+      refine Std.lt_of_le_of_lt (AdicSeries.norm_mul_le _ _ _) ?_
+      nth_rw 3 [← mul_one 1]
+      refine mul_lt_mul_of_le_of_lt_of_pos_of_nonneg (AdicSeries_norm_le_one _ _) ?_ ?_ ?_
+      sorry
+      sorry
+      simp
     obtain ⟨k,hk⟩ :=  exists_pow_lt_of_lt_one hs this
     refine ⟨k , fun n hn => ?_⟩
     simp only [sub_zero]
     refine lt_of_le_of_lt (d _) (lt_of_le_of_lt ?_ hk)
     rw[(Nat.sub_eq_iff_eq_add hn).mp rfl, pow_add]
     nth_rw 2 [← one_mul (‖u‖ ^ k)]
+    refine mul_le_mul_of_nonneg ?_ ?_ ?_ ?_
     sorry
+    simp
+    simp
+    simp
   rw[← Summable.tsum_pow_mul_one_sub this, ← mul_assoc]
   have {a b c : AdicSeries 𝒪[K]} (ha : a = b) : a * c = b * c := by rw[ha]
   refine this ?_
