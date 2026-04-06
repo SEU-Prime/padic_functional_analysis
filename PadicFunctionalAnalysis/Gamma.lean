@@ -86,7 +86,7 @@ noncomputable instance: NormalizationMonoid ℤ_[p] :=UniqueFactorizationMonoid.
 
 noncomputable instance :NormalizedGCDMonoid ℤ_[p]:=UniqueFactorizationMonoid.toNormalizedGCDMonoid ℤ_[p]
 
-theorem cyclotomic_build (n:ℕ):Irreducible (cyclotomic (p ^ (n + 1)) ℚ_[p]) :=by
+theorem cyclotomic_build (n:ℕ) : Irreducible (cyclotomic (p ^ (n + 1)) ℚ_[p]) :=by
   rw[← map_cyclotomic _ (algebraMap ℤ_[p] ℚ_[p]),←
   Polynomial.IsPrimitive.irreducible_iff_irreducible_map_fraction_map
    (K:=ℚ_[p]) (cyclotomic.isPrimitive _ ℤ_[p])]
@@ -139,22 +139,46 @@ theorem cyclotomic_build (n:ℕ):Irreducible (cyclotomic (p ^ (n + 1)) ℚ_[p]) 
          exact ks2
   exact this f
 
-#check Submonoid.powers p
-#check IntermediateField.adjoin ℚ_[p] ((cyclotomic (p ^ 3) ℚ_[p]).rootSet (AlgebraicClosure ℚ_[p]))
+#check IntermediateField.adjoin ℚ_[p] ((Set.iUnion (fun n => (cyclotomic (p ^ n) ℚ_[p]).rootSet (AlgebraicClosure ℚ_[p]))))
 #check IsCyclotomicExtension (Submonoid.powers p) ℚ_[p]
 
 
-def Gamma_field :IntermediateField ℚ_[p] (AlgebraicClosure ℚ_[p]) :=sorry
-
-instance (n:ℕ):  IsCyclotomicExtension {p ^ (n+1)} ℚ_[p] (IntermediateField.adjoin ℚ_[p]
-  ((cyclotomic (p ^ (n+1)) ℚ_[p]).rootSet (AlgebraicClosure ℚ_[p]))) :=by sorry
+abbrev Γ_Field :IntermediateField ℚ_[p] (AlgebraicClosure ℚ_[p]) :=
+  IntermediateField.adjoin ℚ_[p] ((Set.iUnion (fun n => (cyclotomic (p ^ n) ℚ_[p]).rootSet (AlgebraicClosure ℚ_[p]))))
 
 
-instance {L:Type*}[Field L] [Algebra ℚ_[p] L][IsCyclotomicExtension (Submonoid.powers p) ℚ_[p] L]:
-IsGalois ℚ_[p] L :=IsCyclotomicExtension.isGalois ↑(Submonoid.powers p) ℚ_[p] L
-
-def Gamma_equiv (L:Type*)[Field L] [Algebra ℚ_[p] L][IsCyclotomicExtension (Submonoid.powers p) ℚ_[p] L]:
-(ProfiniteGrp.limit (InfiniteGalois.asProfiniteGaloisGroupFunctor ℚ_[p] L)).toProfinite.toTop ≃ₜ* (ℤ_[p])ˣ :=by
-
+lemma N1 (K : FiniteGaloisIntermediateField ℚ_[p] (Γ_Field p) ) :
+ ∃ n , IsSplittingField ℚ_[p] K (cyclotomic n ℚ_[p])  := by
   sorry
-instance :IsCyclotomicExtension (Submonoid.powers p) ℚ_[p] (Gamma_field p) :=sorry
+open CategoryTheory Topology
+
+instance : SmallCategory  ℕ := Preorder.smallCategory ℕ
+
+
+def N2 :  (ℕ)ᵒᵖ ⥤  FiniteGrp where
+  obj n :=   FiniteGrp.of ((ZMod (p ^ n.1))ˣ)
+  map {x y} f := FiniteGrp.ofHom (Units.map (ZMod.castHom (pow_dvd_pow p (le_of_op_hom f)) (ZMod (p ^ y.1))).1)
+  map_id n := by
+    refine ConcreteCategory.ext ?_
+    simp
+    rfl
+  map_comp {x y z} f g := sorry
+
+
+noncomputable def N3 :   (FiniteGaloisIntermediateField ℚ_[p] (Γ_Field p))ᵒᵖ  ⥤ (ℕ)ᵒᵖ where
+  obj K:= ⟨(N1 p K.1).choose⟩
+  map {x y} f := sorry
+  map_id n := sorry
+  map_comp {x y z} f g := sorry
+
+noncomputable def Γ_equiv : (ℤ_[p])ˣ ≃ₜ* (ProfiniteGrp.limit (InfiniteGalois.asProfiniteGaloisGroupFunctor ℚ_[p]
+(Γ_Field p))).toProfinite.toTop   where
+  toFun x := sorry
+  invFun := sorry
+  left_inv := sorry
+  right_inv := sorry
+  continuous_toFun := sorry
+  continuous_invFun := sorry
+  map_mul' := sorry
+
+instance :IsCyclotomicExtension (Submonoid.powers p) ℚ_[p] (Γ_Field p) := sorry
