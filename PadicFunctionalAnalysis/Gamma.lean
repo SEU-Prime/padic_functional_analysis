@@ -146,14 +146,30 @@ theorem cyclotomic_build (n:ℕ) : Irreducible (cyclotomic (p ^ (n + 1)) ℚ_[p]
 abbrev Γ_Field :IntermediateField ℚ_[p] (AlgebraicClosure ℚ_[p]) :=
   IntermediateField.adjoin ℚ_[p] ((Set.iUnion (fun n => (cyclotomic (p ^ n) ℚ_[p]).rootSet (AlgebraicClosure ℚ_[p]))))
 
+instance  : IsGalois ℚ_[p] (Γ_Field p) := sorry
 
-lemma N1 (K : FiniteGaloisIntermediateField ℚ_[p] (Γ_Field p) ) :
- ∃ n , IsSplittingField ℚ_[p] K (cyclotomic n ℚ_[p])  := by
+noncomputable abbrev IntermediateField_deg (K : FiniteGaloisIntermediateField ℚ_[p] (Γ_Field p))
+ : ℕ := sSup {n |  Splits (((cyclotomic (p ^ n) ℚ_[p])).map (algebraMap ℚ_[p] K))}
+
+
+
+noncomputable abbrev IntermediateField_cyc (n : ℕ)
+ :  FiniteGaloisIntermediateField ℚ_[p] (Γ_Field p) :=
+  FiniteGaloisIntermediateField.adjoin ℚ_[p] ((cyclotomic (p ^ n) ℚ_[p]).rootSet (Γ_Field p))
+
+
+lemma deg_Functor {K L : FiniteGaloisIntermediateField ℚ_[p] (Γ_Field p)}(le : K ⟶ L) :
+IntermediateField_deg p K ≤ IntermediateField_deg p L := by
   sorry
+
+def cyc_Functor {a b : ℕ} (le : a ≤ b) :
+IntermediateField_cyc p a ⟶ IntermediateField_cyc p b := by
+  sorry
+
+
 open CategoryTheory Topology
 
-instance : SmallCategory  ℕ := Preorder.smallCategory ℕ
-
+instance : SmallCategory ℕ := Preorder.smallCategory ℕ
 
 def N2 :  (ℕ)ᵒᵖ ⥤  FiniteGrp where
   obj n :=   FiniteGrp.of ((ZMod (p ^ n.1))ˣ)
@@ -164,15 +180,42 @@ def N2 :  (ℕ)ᵒᵖ ⥤  FiniteGrp where
     rfl
   map_comp {x y z} f g := sorry
 
+#check SplittingField
 
-noncomputable def N3 :   (FiniteGaloisIntermediateField ℚ_[p] (Γ_Field p))ᵒᵖ  ⥤ (ℕ)ᵒᵖ where
-  obj K:= ⟨(N1 p K.1).choose⟩
-  map {x y} f := sorry
-  map_id n := sorry
-  map_comp {x y z} f g := sorry
+noncomputable def N3 : (FiniteGaloisIntermediateField ℚ_[p] (Γ_Field p))ᵒᵖ  ≌ (ℕ)ᵒᵖ where
+  functor := {
+    obj K:= ⟨IntermediateField_deg p K.1⟩
+    map f :=  Quiver.Hom.op (LE.le.hom (deg_Functor _ f.unop))
+    map_id n := by simp
+    map_comp {x y z} f g := eq_of_comp_right_eq fun {Z} ↦ congrFun rfl
+  }
+  inverse := {
+    obj N := ⟨IntermediateField_cyc p N.1⟩
+    map {x y} f := (Quiver.Hom.op (cyc_Functor p (le_of_op_hom f)))
+    map_id n := id_of_comp_right_id (cyc_Functor p (le_of_op_hom (𝟙 n))).op fun {Y} ↦ congrFun rfl
+    map_comp {x y z} f g := eq_of_comp_right_eq fun {Z} ↦ congrFun rfl
+  }
+  unitIso := sorry
+  counitIso := sorry
 
-noncomputable def Γ_equiv : (ℤ_[p])ˣ ≃ₜ* (ProfiniteGrp.limit (InfiniteGalois.asProfiniteGaloisGroupFunctor ℚ_[p]
-(Γ_Field p))).toProfinite.toTop   where
+noncomputable abbrev N4 :(ℕ)ᵒᵖ ⥤ ProfiniteGrp :=
+  N2 p ⋙ forget₂ FiniteGrp ProfiniteGrp
+
+noncomputable def N5 : ProfiniteGrp.limit (N4 p) ≃ₜ* (ℤ_[p])ˣ  where
+  toFun x := sorry
+  invFun := sorry
+  left_inv := sorry
+  right_inv := sorry
+  continuous_toFun := sorry
+  continuous_invFun := sorry
+  map_mul' := sorry
+
+lemma N6 :   (InfiniteGalois.asProfiniteGaloisGroupFunctor ℚ_[p]
+(Γ_Field p)) =  (N3 p).1 ⋙ N4 p := by
+  sorry
+
+noncomputable def Γ_equiv :  (ProfiniteGrp.limit (InfiniteGalois.asProfiniteGaloisGroupFunctor ℚ_[p]
+(Γ_Field p))).toProfinite.toTop ≃ₜ*  (ℤ_[p])ˣ  where
   toFun x := sorry
   invFun := sorry
   left_inv := sorry
