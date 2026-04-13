@@ -10,7 +10,7 @@ open scoped PowerSeries LaurentSeries
 namespace AdicSeries
 
 
-variable[NoZeroDivisors (AdicSeries 𝒪[K])]
+variable[NoZeroDivisors (AdicSeries 𝒪[K])][IsDiscreteValuationRing 𝒪[K]]
 noncomputable def varphi : (AdicSeries 𝒪[K])  →ₐ[𝒪[K]]
  (AdicSeries 𝒪[K]) := (LMap p (r := p) (Ne.symm (NeZero.ne' _)))
 

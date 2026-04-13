@@ -108,13 +108,17 @@ ToPS (single n 1 * (f : AdicSeries 𝒪[K])) * PowerSeries.X ^ n.natAbs +
   exact Function.notMem_support.mp fun a ↦ (Nat.not_lt.mpr j1) sj
   simp[j2, PowerSeries.coeff_X_pow]
 
+lemma F_Pow_comp_equal {a : 𝒪[K]} {f g : 𝒪[K]⟦X⟧} {h : f.HasComp g}:  (a • f) ∘ᶠ g = a • (f ∘ᶠ g) := by
+  rw[PowerSeries.smul_eq_C_mul f a, PowerSeries.mul_comp PowerSeries.C_HasComp h, PowerSeries.C_comp, ← PowerSeries.smul_eq_C_mul _ a]
 
 
-lemma X_Pow_comp_equal {i} {a : 𝒪[K]} {g : 𝒪[K]⟦X⟧}:  (a • (PowerSeries.X) ^ i) ∘ᶠ g =  a • g ^ i := sorry
+lemma X_Pow_comp_equal {i} {a : 𝒪[K]} {g : 𝒪[K]⟦X⟧}:  (a • (PowerSeries.X) ^ i) ∘ᶠ g = a • g ^ i := by
+  rw[F_Pow_comp_equal, PowerSeries.pow_comp PowerSeries.X_HasComp , PowerSeries.X_comp]
+  refine PowerSeries.pow_HasComp (PowerSeries.X_HasComp)
 
 lemma one_X_Pow_comp {i}  {g : 𝒪[K]⟦X⟧}:  ((PowerSeries.X) ^ i) ∘ᶠ g =  g ^ i := by
+  rw[PowerSeries.pow_comp PowerSeries.X_HasComp , PowerSeries.X_comp]
 
-  sorry
 
 lemma Has_Sum (f : AdicSeries 𝒪[K]): Summable (fun n : ℕ => single (- n - 1) (f.coeff (- n - 1)))
  := by
@@ -235,17 +239,33 @@ theorem coeff_summable {f : AdicSeries 𝒪[K]} {g : 𝒪[K]⟦X⟧} {n} (h : f.
 theorem coeff_comp_N {f : AdicSeries 𝒪[K]} {g : 𝒪[K]⟦X⟧} {n : ℕ} (h : f.HasComp g) :
      (f ∘ᵃ g).coeff n = (ToPS f ∘ᶠ g).coeff n +  ∑' (i : ℕ) , (f.coeff (- i - 1)) * (((IsUnit.unit h.1) ^ (- (i : ℤ) - 1)).1).coeff n :=by
   simp[AdicSeries.comp,h, ↓reduceDIte, AdicSeries.coeff_Summable_tsum (Has_Sum_Comp h)]
-  sorry
-
+  exact SetLike.coe_eq_coe.mp rfl
 
 theorem coeff_comp_invN {f : AdicSeries 𝒪[K]} {g : 𝒪[K]⟦X⟧} {n : ℕ} (h : f.HasComp g) :
-     (f ∘ᵃ g).coeff n = ∑' (i : ℕ) , (f.coeff (- i - 1)) * (((IsUnit.unit h.1) ^ (- (i : ℤ) - 1)).1).coeff n :=by
+     (f ∘ᵃ g).coeff (- n - 1) = ∑' (i : ℕ) , (f.coeff (- i - 1)) * (((IsUnit.unit h.1) ^ (- (i : ℤ) - 1)).1).coeff (- n - 1) :=by
   simp[AdicSeries.comp,h, ↓reduceDIte, AdicSeries.coeff_Summable_tsum (Has_Sum_Comp h)]
-  sorry
+  simp only[PowerSeriesEmbadding]
+  have : - ( n : ℤ) - 1 < 0 := by
+    simp
+    refine Int.neg_lt_of_neg_lt ?_
+    exact Int.compare_eq_lt.mp rfl
+  simp[this]
+
 
 theorem coeff_comp {f : AdicSeries 𝒪[K]} {g : 𝒪[K]⟦X⟧} {n} (h : f.HasComp g) :
-     (f ∘ᵃ g).coeff n =  ∑' (i : ℤ) , (f.coeff i) * (((IsUnit.unit h.1) ^ i).1).coeff n :=by
-  simp[AdicSeries.comp,h, ↓reduceDIte, AdicSeries.coeff_Summable_tsum (Has_Sum_Comp h)]
+     (f ∘ᵃ g).coeff n =  ∑' (i : ℤ) , (f.coeff i) * (((IsUnit.unit h.1) ^ i).1).coeff n := by
+    have : ∑' (i : ℤ) , (f.coeff i) * (((IsUnit.unit h.1) ^ i).1).coeff n =
+    ∑' (i : ℕ) , (f.coeff i) * (((IsUnit.unit h.1) ^ i).1).coeff n  +
+      ∑' (i : ℕ) , (f.coeff (- i - 1)) * (((IsUnit.unit h.1) ^ (- (i : ℤ) - 1)).1).coeff n := by
+      sorry
+
+
+    cases n  with
+    | ofNat N =>
+        simp[coeff_comp_N h]
+
+        sorry
+    | negSucc N =>
   sorry
 
 
