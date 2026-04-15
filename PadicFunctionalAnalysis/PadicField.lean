@@ -61,18 +61,20 @@ lemma Int_equiv_le_one_set : (𝒪[K] : Set K) = {x | ‖x‖ ≤ 1} := by
 
 instance : Norm 𝒪[K] := ⟨fun z => ‖(z : K)‖⟩
 
+@[simp]
 theorem norm_def {z : 𝒪[K]} : ‖z‖ = ‖(z : K)‖ := rfl
 
-instance : NormedCommRing 𝒪[K] where
+noncomputable instance : NormedCommRing 𝒪[K] where
   dist_eq _ _:= NormedAddGroup.dist_eq _ _
-  norm_mul_le := by simp
+  norm_mul_le _ _ := norm_mul_le _ _
 
 instance : IsUltrametricDist 𝒪[K] := IsUltrametricDist.subtype _
 
 instance : NormOneClass 𝒪[K] where
-  norm_one := by simp
+  norm_one := by
+    simp[norm_def]
 
-instance : NormMulClass 𝒪[K] := ⟨fun x y ↦ by simp⟩
+instance : NormMulClass 𝒪[K] := ⟨fun x y ↦ by exact NormedField.norm_mul _ _ ⟩
 
 instance : IsDomain 𝒪[K] := NoZeroDivisors.to_isDomain _
 
@@ -109,7 +111,7 @@ theorem not_isUnit_iff {z : 𝒪[K]} : ¬IsUnit z ↔ ‖z‖ < 1 := by
   simpa [← mem_nonunits_iff] using mem_nonunits _
 
 
-instance : Algebra ℤ_[p] 𝒪[K] :=by
+noncomputable instance : Algebra ℤ_[p] 𝒪[K] :=by
   refine RingHom.toAlgebra {
     toFun x:= {
       val := algebraMap ℚ_[p] K x.1
@@ -136,7 +138,8 @@ theorem Algebra_map_def (x : ℤ_[p]) : (algebraMap ℤ_[p] 𝒪[K]) x = algebra
 
 instance : NormEqRing ℤ_[p] 𝒪[K] where
   Norm_equiv x := by
-    simp only [AddSubgroupClass.coe_norm, PadicInt.norm_def ,Algebra_map_def, ← NormEqRing.Norm_equiv]
+    simp
+    simp only [PadicInt.norm_def, Algebra_map_def, ← NormEqRing.Norm_equiv]
 
 lemma norm_eq_int  (x : ℤ_[p])(y : 𝒪[K]) : ‖x • y‖ = ‖x‖ * ‖y‖ :=by
   simp only [Algebra.smul_def, norm_mul, mul_eq_mul_right_iff,
@@ -148,11 +151,12 @@ instance :  Module.IsTorsionFree ℤ_[p] 𝒪[K] := by
   refine Module.isTorsionFree_iff_smul_eq_zero.mpr fun r k hrk => ?_
   simpa[hrk] using (norm_eq_int _ _ r k)
 
+set_option backward.isDefEq.respectTransparency false
 
 instance : IsBoundedSMul ℤ_[p] 𝒪[K] where
   dist_smul_pair' l1 l2 l3 := by
-    simp only [dist_eq_norm_sub, ← smul_sub, norm_eq_int]
-    simp
+    simp only [dist_eq_norm_sub, ← smul_sub]
+    simp[norm_eq_int p K l1 (l2 - l3)]
   dist_pair_smul' l1 l2 l3 := by
     simp only [dist_eq_norm_sub, ← sub_smul, norm_eq_int]
     simp

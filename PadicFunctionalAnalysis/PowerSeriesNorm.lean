@@ -55,8 +55,8 @@ theorem PowerSeries_map_add {s t : 𝒪[K]⟦X⟧} :norm_mk _ (s + t) = norm_mk 
 + norm_mk _ t:=by rfl
 
 @[simp]
-theorem PowerSeries_map_sub {s t : 𝒪[K]⟦X⟧} :norm_mk _ (s-t)  = norm_mk _ s -
-norm_mk _ t := Eq.symm (Mathlib.Tactic.Ring.sub_pf rfl (by ext n ; simp[norm_mk] ; ring))
+theorem PowerSeries_map_sub {s t : 𝒪[K]⟦X⟧} :norm_mk _ (s - t)  = norm_mk _ s -
+norm_mk _ t := BoundedContinuousFunction.ext (congrFun rfl)
 
 @[simp]
 theorem PowerSeries_norm_eq (s : 𝒪[K]⟦X⟧) : ‖s‖  = ‖norm_mk _ s‖:=by rfl

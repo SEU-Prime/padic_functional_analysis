@@ -15,8 +15,8 @@ fun b => g.comp ⟨fun(x : ℤ_[p])=> x + b , (continuous_add_right b)⟩  :=by
   (NormedAddCommGroup.tendsto_nhds_nhds.mpr fun s hs => ?_) )
   choose e se hsw using (ContinuousMap.uniform_continuity g s hs)
   refine ⟨e, ⟨se , fun x' fs =>(ContinuousMap.norm_lt_iff _ hs).mpr fun m => ?_ ⟩⟩
-  simp only [ContinuousMap.sub_apply, ContinuousMap.comp_apply, ContinuousMap.coe_mk,← NormedAddGroup.dist_eq]
-  refine hsw (by simpa [NormedAddGroup.dist_eq, add_sub_add_left_eq_sub] using fs)
+  simp only [ContinuousMap.sub_apply, ContinuousMap.comp_apply, ContinuousMap.coe_mk,← dist_eq_norm]
+  refine hsw (by simpa [dist_eq_norm, add_sub_add_left_eq_sub] using fs)
 
 noncomputable def Convolution : D(ℤ_[p], E) → D(ℤ_[p], E) → D(ℤ_[p], E)
 | μ_1 ,μ_2 => {
@@ -141,7 +141,7 @@ lemma  Double_Riemman_Sum (μ_1 μ_2:  D(ℤ_[p], E))(f :  C(ℤ_[p], E)) (ε :�
     (Continuous.tendsto' μ_1.2 0 0 (ContinuousLinearMap.map_zero μ_1)) h2 sh2
   simp at use1 use2
   obtain⟨e,se,hsw⟩:=(ContinuousMap.uniform_continuity f h1 sh1)
-  simp[NormedAddGroup.dist_eq] at hsw
+  simp[dist_eq_norm] at hsw
   obtain ⟨ms, hm1⟩ := exists_pow_neg_lt p se
   refine ⟨ms,fun n hn => ?_⟩
   simp only [Convolution, ContinuousLinearMap.coe_mk', LinearMap.coe_mk, AddHom.coe_mk]
@@ -176,7 +176,7 @@ lemma  Double_Riemman_Sum (μ_1 μ_2:  D(ℤ_[p], E))(f :  C(ℤ_[p], E)) (ε :�
     one_mul,]
   refine hsw (lt_of_le_of_lt (le_trans ?_ ((zpow_le_zpow_iff_right₀
      (show 1 < (p:ℝ)  by simpa using (Nat.Prime.one_lt hp.1))).mpr (show
-     (-n:ℤ) ≤ (-ms:ℤ) by simpa using hn)) ) hm1)
+     (- n : ℤ) ≤ (- ms : ℤ) by simpa using hn)) ) hm1)
   simp only[norm_le_pow_iff_mem_span_pow,← ker_toZModPow, RingHom.mem_ker,
    map_sub, map_add, map_natCast, j1, i1]
   ring

@@ -39,11 +39,11 @@ noncomputable def Mul_measure_by_continuous_function (f : C(ℤ_[p], E)):
 D(ℤ_[p], E) →+ D(ℤ_[p], E) := ⟨⟨fun μ =>⟨⟨⟨fun g => μ (g • f),fun s u => by simp only [smul_eq_mul,
   RightDistribClass.right_distrib,ContinuousLinearMap.map_add]⟩,
   by simp only [smul_eq_mul, Algebra.smul_mul_assoc, map_smul, RingHom.id_apply, implies_true]
-   ⟩,by simpa using Continuous.comp' μ.2 (continuous_mul_right f)⟩, by simp ; rfl⟩, fun x y => by ext f ; simp⟩
+   ⟩,by simpa using Continuous.comp' μ.2 (continuous_mul_const f)⟩, by simp ; rfl⟩, fun x y => by ext f ; simp⟩
 
 noncomputable instance Restriction (U : TopologicalSpace.Clopens ℤ_[p]
 ):  D(ℤ_[p], E) →+D(ℤ_[p], E) := Mul_measure_by_continuous_function p (⟨Set.indicator U 1,
-  IsClopen.continuous_indicator U.2 continuous_one⟩) 
+  IsClopen.continuous_indicator U.2 continuous_one⟩)
 
 lemma Sum_equiv (n : ℕ)(μ : D(ℤ_[p], E))(f : C(ℤ_[p], E)) : ∑ ( i : Fin (p^n)) , f i * (Restriction p (PadicBasis p n i) μ) 1
  - ∑ (i: Fin (p^n)), μ (Padic_cover p n i (E:=E) • f) = ∑ ( i : Fin (p^n)) , μ ( f i • Padic_cover p n i -
@@ -87,20 +87,21 @@ lemma Fun_decompose (n : ℕ)(f : C(ℤ_[p], E)) : f =  ∑ i : Fin (p ^ n) , Pa
       ↓reduceIte, ite_eq_right_iff, one_ne_zero, imp_false]
       by_contra sa
       exact j2 (id (Eq.symm ( Fin_Mod_equiv  (p^n) sa)))
-  have flk : ∑ (i: Fin (p^n) ),  (PadicBasis p n i).1.indicator 1 x * f x  =
-    f x * ( ∑ (i: Fin (p^n) ), if i =⟨(x.appr n),appr_lt x n⟩ then 1 else 0) :=by
+  have flk : ∑ (i : Fin (p^n) ),  (PadicBasis p n i).1.indicator 1 x * f x  =
+    f x * ( ∑ (i : Fin (p^n) ), if i =⟨(x.appr n),appr_lt x n⟩ then 1 else 0) :=by
     simpa only[ Finset.mul_sum Finset.univ (fun i: Fin (p^n) ↦ if i = ⟨(x.appr n), appr_lt x n⟩ then 1 else 0) (f x)]
     using Finset.sum_congr rfl fun s hs  =>( by simp only [l1, ite_mul, one_mul, zero_mul, mul_ite, mul_one, mul_zero])
   simpa using id (Eq.symm flk)
 
 lemma Mea_decompose (n:ℕ )(μ : D(ℤ_[p],E))(f : C(ℤ_[p], E)) :
- μ f =  ∑ (i: Fin (p^n)) , μ ((Padic_cover (p:=p) (E:=E) n i )•  f):=by
+ μ f =  ∑ (i : Fin (p^n)) , μ ((Padic_cover (p:=p) (E:=E) n i )•  f):=by
   simpa only[← map_sum] using  DFunLike.congr rfl (Fun_decompose p n f)
 
 variable [IsUltrametricDist E]
 
+
 lemma Riemann_Sum (μ : D(ℤ_[p], E))(f:C(ℤ_[p], E)) :
-Tendsto (fun n : ℕ ↦ ∑ (i: Fin (p^n)) ,f i * (Restriction p (PadicBasis p n i) μ 1))
+Tendsto (fun n : ℕ ↦ ∑ (i : Fin (p^n)) , f i * (Restriction p (PadicBasis p n i) μ 1))
 (atTop) (nhds (μ f)) :=by
   refine NormedAddCommGroup.tendsto_atTop.mpr fun ε hε => ?_
   obtain ⟨h1, sh, use⟩ :=(NormedAddCommGroup.tendsto_nhds_nhds.mp (Continuous.tendsto' μ.2 0 0 (ContinuousLinearMap.map_zero μ))) ε hε
@@ -116,9 +117,9 @@ Tendsto (fun n : ℕ ↦ ∑ (i: Fin (p^n)) ,f i * (Restriction p (PadicBasis p 
     Set.mem_singleton_iff, Pi.one_apply, mul_ite, mul_one, mul_zero, ContinuousMap.mul_apply,
     ite_mul, one_mul, zero_mul]
   rcases (eq_or_ne ((toZModPow n) x) ↑m) with l1|l2
-  · simp only[l1,↓reduceIte,← NormedAddGroup.dist_eq]
+  · simp only[l1,↓reduceIte,← dist_eq_norm]
     refine hsw (lt_of_le_of_lt ?_ hm)
-    refine Preorder.le_trans _  ((p :ℝ)^ (-n :ℤ )) _  (by simp only[NormedAddGroup.dist_eq,
+    refine Preorder.le_trans _  ((p :ℝ)^ (-n :ℤ )) _  (by simp only[dist_eq_norm,
      norm_le_pow_iff_mem_span_pow,← ker_toZModPow, RingHom.mem_ker,map_sub, map_natCast,l1,sub_self]) ((zpow_le_zpow_iff_right₀ (Nat.one_lt_cast.mpr
      (Nat.Prime.one_lt hp.1)) ).mpr (by simpa [neg_le_neg_iff, Nat.cast_le] using smm))
   · simpa [l2,↓reduceIte,sub_self, norm_zero] using sh

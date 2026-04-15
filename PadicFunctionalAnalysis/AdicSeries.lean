@@ -202,9 +202,11 @@ def coeff.addMonoidHom (g : ℤ) : AdicSeries K →+ K where
   map_zero' := coeff_zero
   map_add' _ _ := coeff_add
 
+
+
+
 instance : AddCommMonoid (AdicSeries K) :=
-  { inferInstanceAs (AddMonoid (AdicSeries K)) with
-    add_comm := fun x y => by
+  { add_comm := fun x y => by
       ext
       apply add_comm }
 
@@ -220,8 +222,7 @@ instance : Neg (AdicSeries K) where
 
 
 instance : AddGroup (AdicSeries K) :=
-  { inferInstanceAs (AddMonoid (AdicSeries K)) with
-    zsmul := zsmulRec
+  { zsmul := zsmulRec
     neg_add_cancel := fun x => by
       ext
       apply neg_add_cancel }
@@ -247,9 +248,8 @@ theorem coeff_sub {x y : AdicSeries K} {a} : (x - y).coeff a = x.coeff a - y.coe
 
 end Add
 
-instance {K : Type*}[NormedCommRing K] : AddCommGroup (AdicSeries K) :=
-  { inferInstanceAs (AddCommMonoid (AdicSeries K)),
-    inferInstanceAs (AddGroup (AdicSeries K)) with }
+instance {K : Type*} [NormedCommRing K] : AddCommGroup (AdicSeries K) :=
+  {  }
 
 
 section Mul
@@ -270,28 +270,27 @@ theorem coeff_smul {r : 𝒪[K]} {x : AdicSeries 𝒪[K]} {a} : (r • x).coeff 
   rfl
 
 instance : SMulZeroClass 𝒪[K] (AdicSeries 𝒪[K]) :=
-  { inferInstanceAs (SMul 𝒪[K] (AdicSeries 𝒪[K])) with
-    smul_zero := by
+  { smul_zero := by
       intro
       ext
       simp only [coeff_smul, coeff_zero, smul_zero]}
 
 instance :  SMulWithZero 𝒪[K] (AdicSeries 𝒪[K]) :=
-  { inferInstanceAs (SMulZeroClass 𝒪[K] (AdicSeries 𝒪[K])) with
-    zero_smul := by
+  { zero_smul := by
       intro
       ext
       simp[coeff_smul, coeff_zero]}
 
 instance : MulActionWithZero 𝒪[K] (AdicSeries 𝒪[K]) where
-  __ := inferInstanceAs (SMulWithZero 𝒪[K] (AdicSeries 𝒪[K]))
+  smul_zero := smul_zero
+  zero_smul _ := zero_smul (𝒪[K]) _
   one_smul r:= by ext n ;simp
   mul_smul r j d:= by
     ext n
     simp only [coeff_smul,mul_smul]
 
 instance : Module 𝒪[K] (AdicSeries 𝒪[K]) where
-  __ := inferInstanceAs (MulActionWithZero 𝒪[K] (AdicSeries 𝒪[K]))
+  smul_zero := smul_zero
   smul_add _ _ _ :=by ext _;simp only [coeff_smul, coeff_add, smul_add]
   add_smul _ _ _ :=by ext _; simp only [coeff_smul, coeff_add,add_smul]
   zero_smul _:=by ext _;simp only [zero_smul, coeff_zero]
@@ -309,31 +308,31 @@ theorem coeff_smul' {r : ℤ_[p]} {x : AdicSeries 𝒪[K]} {a} : (r • x).coeff
   rfl
 
 instance : SMulZeroClass ℤ_[p] (AdicSeries 𝒪[K]) :=
-  { inferInstanceAs (SMul ℤ_[p] (AdicSeries 𝒪[K])) with
-    smul_zero := by
+  { smul_zero := by
       intro
       ext
       simp only [coeff_smul', coeff_zero, smul_zero]}
 
 instance :  SMulWithZero ℤ_[p] (AdicSeries 𝒪[K]) :=
-  { inferInstanceAs (SMulZeroClass ℤ_[p] (AdicSeries 𝒪[K])) with
-    zero_smul := by
+  { zero_smul := by
       intro
       ext
       simp[coeff_smul', coeff_zero]}
 
 instance : MulActionWithZero ℤ_[p] (AdicSeries 𝒪[K]) where
-  __ := inferInstanceAs (SMulWithZero ℤ_[p] (AdicSeries 𝒪[K]))
+  smul_zero := smul_zero
+  zero_smul _ := zero_smul (ℤ_[p]) _
   one_smul r:= by ext n ;simp
   mul_smul r j d:= by
     ext n
     simp only [coeff_smul',mul_smul]
 
 instance : Module ℤ_[p] (AdicSeries 𝒪[K]) where
-  __ := inferInstanceAs (MulActionWithZero ℤ_[p] (AdicSeries 𝒪[K]))
+  smul_zero := smul_zero
+  zero_smul _ := zero_smul (ℤ_[p]) _
   smul_add _ _ _ :=by ext _;simp only [coeff_smul', coeff_add, smul_add]
   add_smul _ _ _ :=by ext _; simp only [coeff_smul', coeff_add,add_smul]
-  zero_smul _:=by ext _;simp only [zero_smul, coeff_zero]
+
 
 @[simps]
 def single.linearMap (a :ℤ) : 𝒪[K] →ₗ[ℤ_[p]] (AdicSeries 𝒪[K]) :=
@@ -392,7 +391,9 @@ theorem AdicSeries_map_add {s t : AdicSeries 𝒪[K]} :norm_mk _ (s + t) = norm_
 
 @[simp]
 theorem AdicSeries_map_sub {s t : AdicSeries 𝒪[K]} :norm_mk _ (s - t) = norm_mk _ s -
-norm_mk _ t := Eq.symm (Mathlib.Tactic.Ring.sub_pf rfl rfl)
+norm_mk _ t := by
+  refine BoundedContinuousFunction.ext_iff.mpr fun x => ?_
+  simp
 
 @[simp]
 theorem AdicSeries_norm_eq {s : AdicSeries 𝒪[K]} : ‖s‖ = ‖norm_mk _ s‖:=by rfl
@@ -667,8 +668,7 @@ lemma Summable_of_addAntidiagonal (n : ℤ) {f g : ℤ → 𝒪[K]} (hf : Tendst
     (norm_nonneg _) Real.zero_lt_one
 
 instance: Distrib ((AdicSeries 𝒪[K])) :=
-  { inferInstanceAs (Mul _),
-    inferInstanceAs (Add _) with
+  {
     left_distrib := fun x y z => by
       ext n
       simp only[coeff_add,coeff_mul]
@@ -706,8 +706,7 @@ private theorem mul_assoc' (x y z : AdicSeries 𝒪[K]) :
   sorry
 
 instance : NonUnitalNonAssocSemiring (AdicSeries 𝒪[K]) :=
-  { inferInstanceAs (AddCommMonoid (AdicSeries 𝒪[K])),
-    inferInstanceAs (Distrib (AdicSeries 𝒪[K])) with
+  {
     zero_mul := fun _ => by
       ext
       simp [coeff_mul]
@@ -716,12 +715,11 @@ instance : NonUnitalNonAssocSemiring (AdicSeries 𝒪[K]) :=
       simp [coeff_mul] }
 
 instance : NonUnitalSemiring (AdicSeries 𝒪[K]) :=
-  { inferInstanceAs (NonUnitalNonAssocSemiring (AdicSeries 𝒪[K])) with
+  {
     mul_assoc := mul_assoc' _ }
 
 instance : NonAssocSemiring (AdicSeries 𝒪[K]) :=
-  { AddMonoidWithOne.unary,
-    inferInstanceAs (NonUnitalNonAssocSemiring (AdicSeries 𝒪[K])) with
+  {
     one_mul := fun x => by
       ext n
       simpa only [SetLike.coe_eq_coe] using (coeff_single_zero_mul K).trans (one_mul _)
@@ -732,8 +730,7 @@ instance : NonAssocSemiring (AdicSeries 𝒪[K]) :=
       exact (coeff_single_zero_mul K).trans (one_mul _) }
 
 instance  : Semiring (AdicSeries 𝒪[K]) :=
-  { inferInstanceAs (NonAssocSemiring (AdicSeries 𝒪[K])),
-    inferInstanceAs (NonUnitalSemiring (AdicSeries 𝒪[K])) with }
+  { }
 
 instance : NonUnitalCommSemiring (AdicSeries 𝒪[K]) where
   __ : NonUnitalSemiring (AdicSeries 𝒪[K]) := inferInstance
@@ -742,32 +739,25 @@ instance : NonUnitalCommSemiring (AdicSeries 𝒪[K]) where
     rw[coeff_mul_comm]
 
 instance  : CommSemiring (AdicSeries 𝒪[K]) :=
-  { inferInstanceAs (NonUnitalCommSemiring (AdicSeries 𝒪[K])),
-    inferInstanceAs (Semiring (AdicSeries 𝒪[K])) with }
+  { }
 
 instance  : NonUnitalNonAssocRing (AdicSeries 𝒪[K]) :=
-  { inferInstanceAs (NonUnitalNonAssocSemiring (AdicSeries 𝒪[K])),
-    inferInstanceAs (AddGroup (AdicSeries 𝒪[K])) with }
+  { }
 
 instance: NonUnitalRing (AdicSeries 𝒪[K]) :=
-  { inferInstanceAs (NonUnitalNonAssocRing (AdicSeries 𝒪[K])),
-    inferInstanceAs (NonUnitalSemiring (AdicSeries 𝒪[K])) with }
+  { }
 
 instance : NonAssocRing (AdicSeries 𝒪[K]) :=
-  { inferInstanceAs (NonUnitalNonAssocRing (AdicSeries 𝒪[K])),
-    inferInstanceAs (NonAssocSemiring (AdicSeries 𝒪[K])) with }
+  { }
 
 instance: Ring (AdicSeries 𝒪[K]) :=
-  { inferInstanceAs (Semiring (AdicSeries 𝒪[K])),
-    inferInstanceAs (AddCommGroup (AdicSeries 𝒪[K])) with }
+  { }
 
 instance  : NonUnitalCommRing (AdicSeries 𝒪[K]) :=
-  { inferInstanceAs (NonUnitalCommSemiring (AdicSeries 𝒪[K])),
-    inferInstanceAs (NonUnitalRing (AdicSeries 𝒪[K])) with }
+  { }
 
 instance : CommRing (AdicSeries 𝒪[K]) :=
-  { inferInstanceAs (CommSemiring (AdicSeries 𝒪[K])),
-    inferInstanceAs (Ring (AdicSeries 𝒪[K])) with }
+  { }
 
 
 @[simps]
@@ -1026,6 +1016,7 @@ PowerSeriesEmbadding _ f  :=  rfl
 theorem  PowerSeries_Smul (f : 𝒪[K]⟦X⟧) (g : AdicSeries 𝒪[K]) : f • g =
 PowerSeriesEmbadding _ f * g :=  rfl
 
+set_option backward.isDefEq.respectTransparency false
 instance :IsScalarTower 𝒪[K] 𝒪[K]⟦X⟧ (AdicSeries 𝒪[K]) where
   smul_assoc a b c:=by
    ext n

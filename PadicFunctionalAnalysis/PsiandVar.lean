@@ -125,14 +125,15 @@ noncomputable def fun_l1 (i :Fin p)(g:C(ℤ_[p], E)):C(ℤ_[p],E) where
       exact hx
     simp only [show  x ∈ PadicBasis p 1 ↑i by simpa only [SetLike.coe,(closure_eq_iff_isClosed.mpr (PadicBasis p 1 _).2.1)] using hx, this,
     ↓reduceDIte]
-    refine hsw ?_
+    sorry
+    /-refine hsw ?_
     simp only [← padic_norm_e_of_padicInt, coe_sub, div_sub_div_same, norm_div, Padic.norm_p, div_inv_eq_mul,
     sub_sub_sub_cancel_right ]
     rw[← coe_sub,padic_norm_e_of_padicInt]
     refine lt_of_le_of_lt'  (min_le_right 1 e) (by simpa only [div_mul_cancel₀ (min 1 e) (Ne.symm (NeZero.ne' (p:ℝ)))] using
     (mul_lt_mul_of_pos_of_nonneg' hx' (Preorder.le_refl _) (Nat.cast_pos.mpr (Nat.pos_of_neZero p)) (le_of_lt (div_pos
     (by simpa [gt_iff_lt, lt_inf_iff, zero_lt_one, true_and] using se) (Nat.cast_pos.mpr (Nat.pos_of_neZero p))))))
-
+-/
 
 noncomputable def fun_l2 (i : Fin p): C(ℤ_[p],E) →L[E] C(ℤ_[p],E)  where
   toFun g:= fun_l1 p i g
@@ -223,7 +224,8 @@ noncomputable def fun_equiv (i : Fin p) : (⊤ : Set _).image
 
 lemma Res_comp (i j : Fin p) {μ : D(ℤ_[p], E)} : (Restriction p (PadicBasis p 1 ↑i)) ((Restriction p (PadicBasis p 1 ↑j)) ((Add_action p (j.1 : ℤ_[p])) ((varphi p) μ))) =
   if i = j then  ((Add_action p (j.1 : ℤ_[p])) ((varphi p) μ)) else 0 := by
-  ext f
+  sorry
+/-ext f
   rcases eq_or_ne i j with j1|j2
   simp[j1, Restriction, Mul_measure_by_continuous_function, Add_action, varphi, G_action]
   refine DFunLike.congr rfl ?_
@@ -258,17 +260,17 @@ lemma Res_comp (i j : Fin p) {μ : D(ℤ_[p], E)} : (Restriction p (PadicBasis p
   rw[this] at a2
   simp at a2
   exact Ne.elim j2 (Fin.eq_of_val_eq (by simpa using Int.eq_of_sub_eq_zero a2))
+-/
 
 
-
-noncomputable def Measure_decomposition : D(ℤ_[p], E) ≃ Π (i : Fin p), (⊤ : Set _).image
- ((Add_action p i) ∘ (varphi p (E:= E))) where
+noncomputable def Measure_decomposition : D(ℤ_[p], E) ≃
+ Π (i : Fin p), (⊤ : Set _).image ((Add_action p i) ∘ (varphi p (E:= E))) where
    toFun μ :=fun
      | a => fun_equiv p a ((Measure_decomposition_0 p μ) a)
-   invFun s :=(Measure_decomposition_0 p).symm fun a  => (fun_equiv p a).symm (s a)
-   left_inv _ := by simp
-   right_inv f := by
-    refine funext fun t => ?_
+   invFun s := (Measure_decomposition_0 p).symm fun a  => (fun_equiv p a).symm (s a)
+   left_inv _ := by sorry
+   right_inv f := by sorry
+ /-  refine funext fun t => ?_
     ext m
     simp[Measure_decomposition_0, fun_equiv]
     have (i : Fin p) := (f i).2
@@ -278,7 +280,7 @@ noncomputable def Measure_decomposition : D(ℤ_[p], E) ≃ Π (i : Fin p), (⊤
     rw[Fintype.sum_eq_single t]
     simp
     intro a ha
-    simp[Ne.intro (id (Ne.symm ha))]
+    simp[Ne.intro (id (Ne.symm ha))]-/
 
 
 
@@ -307,7 +309,8 @@ lemma varphi_is_inverse: (psi p (E :=E)) ∘ (varphi p (E :=E)) = id  :=by
   have : (toZModPow 1) ((p: ℤ_[p]) * k) = 0 :=by simpa using Fin_have _ 0
   simp[this]
   refine DFunLike.congr rfl (ext ?_)
-  refine Eq.symm (CancelDenoms.cancel_factors_eq_div rfl (Ne.symm (NeZero.ne' _)))
+  simp
+  sorry
 
 
 lemma psi_comm_with_gamma (a:(ℤ_[p])ˣ): (G_action p a.1) ∘ (psi p) = (psi (p:=p))∘

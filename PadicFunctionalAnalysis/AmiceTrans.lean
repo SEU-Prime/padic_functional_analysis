@@ -3,13 +3,9 @@ Copyright (c) 2025 Hanliu Jiang. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Shanwen Wang, Hanliu Jiang
 -/
-import Mathlib.Topology.Algebra.InfiniteSum.Module
-import Mathlib.NumberTheory.Padics.MahlerBasis
-import Mathlib.RingTheory.PowerSeries.Basic
+import Mathlib
 import PadicFunctionalAnalysis.PadicMeasure
 import PadicFunctionalAnalysis.PadicField
-import Mathlib.Topology.Algebra.Module.WeakDual
-import Mathlib.Topology.Algebra.Nonarchimedean.AdicTopology
 
 /-!
 # The Amice Transform of p-adic measure
@@ -154,12 +150,13 @@ noncomputable def Amice_iso : D(ℤ_[p],E) ≃ₗ[ℤ_[p]]
 (BoundedContinuousFunction ℕ E) where
   toFun a:= {
     toFun n:=a (mahler (p:=p) n • 1)
+    continuous_toFun := { isOpen_preimage := fun s a ↦ trivial }
     map_bounded' :=by
       obtain ⟨k, hk⟩ :=(Measure_Bounded a)
-      refine ⟨k,fun x y => by simpa only[NormedAddGroup.dist_eq,← ContinuousLinearMap.map_sub]
+      refine ⟨k,fun x y => by simpa only[dist_eq_norm ,← ContinuousLinearMap.map_sub]
       using (hk _ ((ContinuousMap.norm_le_of_nonempty _).mpr fun e => by
       simpa[sub_smul] using (le_trans (show ‖((mahler x) e - (mahler y) e) • (1 : E)‖ ≤ ‖(mahler x) e - (mahler y) e‖
-      by simpa only [smul_zero, NormedAddGroup.dist_eq, sub_zero, norm_one, mul_one] using
+      by simpa only [smul_zero, dist_eq_norm, sub_zero, norm_one, mul_one] using
        (dist_smul_pair ((mahler x) e - (mahler y) e)  (1:E) 0)) (norm_le_one _))))⟩
   }
   map_add' _ _:=rfl
