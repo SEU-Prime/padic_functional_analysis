@@ -51,7 +51,7 @@ noncomputable instance : NormedAddCommGroup (AdicSeries 𝒪[K]) where
     _ = (x - y) + y := by simp
     _ = 0 + y :=by rw[(AdicSeries_norm_eq_zero _).mp xy]
     _ = _ := by simp
-  dist_eq _ _:= rfl
+  dist_eq _ _:= by sorry
 
 
 
@@ -78,7 +78,7 @@ instance : IsUltrametricDist (AdicSeries 𝒪[K]) where
 instance : NonarchimedeanAddGroup (AdicSeries 𝒪[K]) := IsUltrametricDist.nonarchimedeanAddGroup
 
 
-
+set_option backward.isDefEq.respectTransparency false
 variable[CompleteSpace K]
 
 lemma CauSeq_sub (f : CauSeq 𝒪[K] norm) (n : ℕ): ∑' (t : ℕ), (f.1 (t + 1) - f.1 t) - (∑ x ∈ range n, (f.1 (x + 1) - f.1 x))

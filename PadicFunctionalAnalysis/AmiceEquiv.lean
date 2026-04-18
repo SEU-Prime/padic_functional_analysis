@@ -163,6 +163,7 @@ instance : SMulWithZero 𝒪[K] C(ℤ_[p], 𝒪[K]) := sorry
 
 
 set_option maxHeartbeats 0
+
 lemma G_action_commute_with_Amice (a : ℤ_[p]) :   G_action p K a ∘ (PadicInt.Amice_Transform p K) =
  PadicInt.Amice_Transform p K ∘ (PadicInt.G_action p a)  :=by
   refine funext fun f => ?_
@@ -171,13 +172,13 @@ lemma G_action_commute_with_Amice (a : ℤ_[p]) :   G_action p K a ∘ (PadicInt
   have h1 (x: ℕ → C(ℤ_[p], 𝒪[K])) (l1 :(support ((fun i ↦ (x i)))).Finite ): ∑ᶠ (i : ℕ), f (x i)=
   f (∑ᶠ (i : ℕ), x i) :=by
     simp only [finsum]
-    have l1: (support ((fun i ↦ (x i)) ∘ PLift.down)).Finite :=by
+    have l1: HasFiniteSupport  ((fun i ↦ (x i)) ∘ PLift.down) := by
       have d: support ((fun i ↦ (x i)) ∘ PLift.down) ≃ support ((fun i ↦ (x i))) :=by
         refine Set.BijOn.equiv PLift.down (Set.BijOn.mk (fun ⦃x_1⦄ a ↦ a)
         (Set.injOn_of_eq_iff_eq (support ((fun i ↦ x i) ∘ PLift.down))  fun x y => PLift.down_inj)
         fun s hs => by simpa using hs)
       exact (Equiv.set_finite_iff (id d.symm)).mp l1
-    have l3:(support ((fun i ↦ f (x i)) ∘ PLift.down)).Finite :=by
+    have l3: HasFiniteSupport ((fun i ↦ f (x i)) ∘ PLift.down) := by
       exact Set.Finite.subset l1 (support_subset_iff'.mpr fun s hs => (by simp[show x s.down = 0 by simpa using hs]))
     simp [l1, ↓reduceDIte, l3]
     have : l3.toFinset ⊆ l1.toFinset  :=by sorry
