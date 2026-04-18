@@ -143,7 +143,7 @@ theorem cyclotomic_build (n:ℕ) : Irreducible (cyclotomic (p ^ (n + 1)) ℚ_[p]
 #check IsCyclotomicExtension (Submonoid.powers p) ℚ_[p]
 
 
-abbrev Γ_Field :IntermediateField ℚ_[p] (AlgebraicClosure ℚ_[p]) :=
+noncomputable abbrev Γ_Field :IntermediateField ℚ_[p] (AlgebraicClosure ℚ_[p]) :=
   IntermediateField.adjoin ℚ_[p] ((Set.iUnion (fun n => (cyclotomic (p ^ n) ℚ_[p]).rootSet (AlgebraicClosure ℚ_[p]))))
 
 instance  : IsGalois ℚ_[p] (Γ_Field p) := sorry

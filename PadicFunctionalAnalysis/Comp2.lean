@@ -749,13 +749,8 @@ lemma L0_mul_comp {n1 n2 : 𝒪[K]⸨X⸩} {g : 𝒪[K]⟦X⟧} (hg1 : PowerSeri
   (PowerSeries.HasComp_of_constantCoeff_eq_zero hg1), PowerSeriesEmbadding_mul, sub_self]
 
 
-
-set_option maxHeartbeats 0
-theorem mul_comp {f₁ f₂ : AdicSeries 𝒪[K]} {g : 𝒪[K]⟦X⟧} (hg1 : PowerSeries.constantCoeff g = 0)
-(hg2 : (IsUnit (g : AdicSeries 𝒪[K]))) :
-    (f₁ * f₂) ∘ᵃ g = f₁ ∘ᵃ g * f₂ ∘ᵃ g  :=by
-  by_contra hs
-  have lm {x y x' y': AdicSeries 𝒪[K]}{s : ℝ}(hs : s > 0)(hx : ‖x - x'‖ < s)(hy : ‖y - y'‖ < s ) :
+lemma lm {x y x' y': AdicSeries 𝒪[K]}{g : 𝒪[K]⟦X⟧} (hg1 : PowerSeries.constantCoeff g = 0)
+(hg2 : (IsUnit (g : AdicSeries 𝒪[K]))){s : ℝ}(hs : s > 0)(hx : ‖x - x'‖ < s)(hy : ‖y - y'‖ < s ) :
   ‖((x * y) ∘ᵃ g - (x' * y') ∘ᵃ g) -(x ∘ᵃ g * y ∘ᵃ g - x' ∘ᵃ g * y' ∘ᵃ g)‖ < s  := by
     rw[sub_eq_add_neg]
     refine Std.lt_of_le_of_lt (IsUltrametricDist.norm_add_le_max _ _) ?_
@@ -780,12 +775,18 @@ theorem mul_comp {f₁ f₂ : AdicSeries 𝒪[K]} {g : 𝒪[K]⟦X⟧} (hg1 : Po
       (norm_le_one _ _) (norm_nonneg _) (Real.zero_lt_one)
     rw[← sub_comp (has_comp_nil hg1 hg2) (has_comp_nil hg1 hg2), ← one_mul s]
     refine mul_lt_mul_of_nonneg_of_pos' (norm_le_one _ _) (Std.lt_of_le_of_lt comp_norm hy) (norm_nonneg _) (Real.zero_lt_one)
-  obtain ⟨n1 , hn1⟩ := (denseRange_L0 (K := K)).exists_dist_lt f₁ (norm_sub_pos_iff.mpr hs)
-  obtain ⟨n2 , hn2⟩ := (denseRange_L0 (K := K)).exists_dist_lt f₂ (norm_sub_pos_iff.mpr hs)
-  simp only[NormedAddGroup.dist_eq] at hn1 hn2
-  have f1:= lm (norm_sub_pos_iff.mpr hs) hn1 hn2
+
+theorem mul_comp {f₁ f₂ : AdicSeries 𝒪[K]} {g : 𝒪[K]⟦X⟧} (hg1 : PowerSeries.constantCoeff g = 0)
+(hg2 : (IsUnit (g : AdicSeries 𝒪[K]))) :
+    (f₁ * f₂) ∘ᵃ g = f₁ ∘ᵃ g * f₂ ∘ᵃ g  :=by
+  by_contra ha
+  obtain ⟨n1 , hn1⟩ := (denseRange_L0 (K := K)).exists_dist_lt f₁ (norm_sub_pos_iff.mpr ha)
+  obtain ⟨n2 , hn2⟩ := (denseRange_L0 (K := K)).exists_dist_lt f₂ (norm_sub_pos_iff.mpr ha)
+  simp only[dist_eq_norm] at hn1 hn2
+  have f1:= lm hg1 hg2 (norm_sub_pos_iff.mpr ha) hn1 hn2
   rw[sub_sub_sub_comm, L0_mul_comp hg1 hg2] at f1
   simp at f1
+
 
 lemma CompUnit {f : AdicSeries 𝒪[K]} {g : 𝒪[K]⟦X⟧} (hf : IsUnit f) (hg1 : PowerSeries.constantCoeff g = 0)
 (hg2 : (IsUnit (g : AdicSeries 𝒪[K]))) : IsUnit (f ∘ᵃ g) := by
@@ -794,7 +795,6 @@ lemma CompUnit {f : AdicSeries 𝒪[K]} {g : 𝒪[K]⟦X⟧} (hf : IsUnit f) (hg
   exact hg2
   exact hg1
   exact hg2
-
 
 lemma smul_comp {a : 𝒪[K]} {g : 𝒪[K]⟦X⟧}{f : AdicSeries 𝒪[K]}  (hg1 : PowerSeries.constantCoeff g = 0)
 (hg2 : (IsUnit (g : AdicSeries 𝒪[K]))) :
@@ -922,7 +922,7 @@ lemma doublecomp {x : AdicSeries 𝒪[K]} {g1 g2 : 𝒪[K]⟦X⟧} (hg1 : PowerS
     exact CompUnit kg1 hg2 kg2
   by_contra hs
   obtain ⟨n1 , hn1⟩ := (denseRange_L0 (K := K)).exists_dist_lt x (norm_sub_pos_iff.mpr hs)
-  simp only[NormedAddGroup.dist_eq] at hn1
+  simp only[dist_eq_norm] at hn1
   have f1:= lm (norm_sub_pos_iff.mpr hs) hn1
   rw[L0_doublecomp hg1 hg2 kg1 kg2] at f1
   simp at f1
@@ -1136,7 +1136,7 @@ noncomputable def LMap {r : ℤ_[p]} (hr : r ≠ 0): (AdicSeries 𝒪[K]) →ₐ
     simp
     exact IsUnit_HasComp p hr
 
-
+#check AdicSeries.doublecomp
 
 noncomputable def G_action : (ℤ_[p])ˣ  →* ((AdicSeries 𝒪[K]) →ₐ[𝒪[K]] (AdicSeries 𝒪[K])) where
   toFun r := LMap _ (IsUnit.ne_zero (Units.isUnit r))

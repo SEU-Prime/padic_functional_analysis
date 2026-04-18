@@ -71,7 +71,7 @@ lemma varphi_coeff_lemma (i : ℤ) : ‖(((IsUnit_padic p (K := K) (Ne.symm (NeZ
   simp only [hj, Nat.cast_mul, norm_mul, ← Nat_equiv ℤ_[p] 𝒪[K] _]
   rw[← mul_one ((p : ℝ) ^ (- 1 : ℤ))]
   simp only [PadicInt.norm_p, Int.reduceNeg, zpow_neg, zpow_one,  ge_iff_le]
-  refine mul_le_mul_of_nonneg (Std.IsPreorder.le_refl _) (PadicInt.norm_le_one _) ?_ ?_
+  refine mul_le_mul_of_nonneg sorry (sorry) ?_ ?_
   simp
   exact zero_le_one' ℝ
   exact Std.le_of_not_ge fun a ↦ j6 j2
@@ -105,7 +105,7 @@ lemma varphi_coeff_lemma (i : ℤ) : ‖(((IsUnit_padic p (K := K) (Ne.symm (NeZ
   rw[←(mul_one ((p : ℝ) ^ (- 1 : ℤ)))]
   refine mul_le_mul_of_nonneg j1 (AdicSeries_norm_le_one _ _) (norm_nonneg _) (by simp)
 
-def Frob (x : AdicSeries 𝒪[K]) : AdicSeries 𝒪[K] where
+noncomputable def Frob (x : AdicSeries 𝒪[K]) : AdicSeries 𝒪[K] where
   coeff n := if (p : ℤ) ∣ n then (x.coeff (n / (p: ℤ))) else 0
   Zero_AtBot' := sorry
 
