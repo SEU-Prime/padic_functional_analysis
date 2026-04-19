@@ -1079,17 +1079,7 @@ lemma IsUnit_Hascomp1 {f : AdicSeries 𝒪[K]} {a : ℤ_[p]} (ha : IsUnit a)
 
 lemma binomialmul {a b : ℤ_[p]}: (PowerSeries.binomialSeries 𝒪[K] b - 1) ∘ᶠ
  (PowerSeries.binomialSeries 𝒪[K] a - 1) =  (PowerSeries.binomialSeries 𝒪[K] (a * b) - 1) := by
-
   sorry
-
-
-  /-rw [← Compplus.equiv , ← Comp.equiv _ (a * b) _]
-  refine AdicSeries.SummableFamily.hsum_equiv _  (SummableFamily.ext fun a1 => ?_)
- simp [SummableFamily.self, SummableFamily.comp, SummableFamily.PS_Smul, mul_comp (has_comp p K _) (has_comp p K _),
-  pow_comp (has_comp p K _)]
-  refine Or.symm (Or.inr ?_)
-  rw[binomialmul]-/
-
 
 
 lemma IsUnit_padic2 {r : ℤ_[p]} (hr : IsUnit r) {s : ℤ_[p]} (hs : IsUnit ((PowerSeries.binomialSeries 𝒪[K] s - 1 :  𝒪[K]⟦X⟧) : AdicSeries 𝒪[K]))
