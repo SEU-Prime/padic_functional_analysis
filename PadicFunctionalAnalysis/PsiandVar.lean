@@ -11,32 +11,37 @@ variable(p : ℕ)[hp : Fact p.Prime]{E :Type*}[NormedCommRing E]
 
 namespace PadicInt
 
-noncomputable def G_action(c:ℤ_[p]):(D(ℤ_[p], E)) →ₐ[E]
+noncomputable def G_action :ℤ_[p] →* (D(ℤ_[p], E)) →ₐ[E]
 (D(ℤ_[p], E)) where
-  toFun μ:=⟨⟨⟨fun (f : C(ℤ_[p],E)) => μ (f.comp (c • ContinuousMap.id ℤ_[p])),
-  fun _ _ => by simp only [ContinuousMap.add_comp, map_add]⟩,
-  fun _ _ =>id (Eq.symm ((ContinuousLinearMap.map_smul_of_tower μ _  _).symm))⟩, by simpa using
-  (Continuous.comp μ.2 (ContinuousMap.continuous_precomp (c • ContinuousMap.id ℤ_[p])))⟩
-  map_add' _ _:=rfl
-  map_mul' _ _ :=by
-    refine Eq.symm (ContinuousLinearMap.ext fun _ => ?_)
-    simp only [Measure_mul, Convolution,ContinuousLinearMap.coe_mk', LinearMap.coe_mk, AddHom.coe_mk]
-    refine DFunLike.congr rfl (ContinuousMap.ext fun _ => ?_)
-    simp only [ContinuousMap.coe_mk, ContinuousMap.comp_apply, ContinuousMap.coe_smul,
-      ContinuousMap.coe_id, Pi.smul_apply, id_eq, smul_eq_mul]
-    refine DFunLike.congr rfl (ContinuousMap.ext fun _ => ?_)
-    simp only [ContinuousMap.coe_mk, Pi.smul_apply, id_eq, smul_eq_mul,
-      ContinuousMap.comp_apply, ContinuousMap.coe_smul, ContinuousMap.coe_id,
-       LeftDistribClass.left_distrib]
-  map_one':= Eq.symm (ContinuousLinearMap.ext fun _ => by simp only [Measure_one, ContinuousLinearMap.coe_mk', LinearMap.coe_mk, AddHom.coe_mk, Measure_One,
-    ContinuousLinearMap.coe_mk', LinearMap.coe_mk, AddHom.coe_mk, ContinuousMap.comp_apply, ContinuousMap.coe_smul,
-    ContinuousMap.coe_id, Pi.smul_apply, id_eq, smul_eq_mul, mul_zero])
-  map_zero' := Eq.symm (ContinuousLinearMap.ext fun _ => by simp only [ContinuousLinearMap.zero_apply, ContinuousLinearMap.coe_mk', LinearMap.coe_mk,
+  toFun c := {
+    toFun μ:=⟨⟨⟨fun (f : C(ℤ_[p],E)) => μ (f.comp (c • ContinuousMap.id ℤ_[p])),
+     fun _ _ => by simp only [ContinuousMap.add_comp, map_add]⟩,
+     fun _ _ =>id (Eq.symm ((ContinuousLinearMap.map_smul_of_tower μ _  _).symm))⟩, by simpa using
+      (Continuous.comp μ.2 (ContinuousMap.continuous_precomp (c • ContinuousMap.id ℤ_[p])))⟩
+    map_add' _ _:=rfl
+    map_mul' _ _ :=by
+      refine Eq.symm (ContinuousLinearMap.ext fun _ => ?_)
+      simp only [Measure_mul, Convolution,ContinuousLinearMap.coe_mk', LinearMap.coe_mk, AddHom.coe_mk]
+      refine DFunLike.congr rfl (ContinuousMap.ext fun _ => ?_)
+      simp only [ContinuousMap.coe_mk, ContinuousMap.comp_apply, ContinuousMap.coe_smul,
+        ContinuousMap.coe_id, Pi.smul_apply, id_eq, smul_eq_mul]
+      refine DFunLike.congr rfl (ContinuousMap.ext fun _ => ?_)
+      simp only [ContinuousMap.coe_mk, Pi.smul_apply, id_eq, smul_eq_mul,
+        ContinuousMap.comp_apply, ContinuousMap.coe_smul, ContinuousMap.coe_id,
+        LeftDistribClass.left_distrib]
+    map_one':= Eq.symm (ContinuousLinearMap.ext fun _ => by simp only [Measure_one, ContinuousLinearMap.coe_mk', LinearMap.coe_mk, AddHom.coe_mk, Measure_One,
+      ContinuousLinearMap.coe_mk', LinearMap.coe_mk, AddHom.coe_mk, ContinuousMap.comp_apply, ContinuousMap.coe_smul,
+      ContinuousMap.coe_id, Pi.smul_apply, id_eq, smul_eq_mul, mul_zero])
+    map_zero' := Eq.symm (ContinuousLinearMap.ext fun _ => by simp only [ContinuousLinearMap.zero_apply, ContinuousLinearMap.coe_mk', LinearMap.coe_mk,
       AddHom.coe_mk])
-  commutes' s:= Eq.symm (ContinuousLinearMap.ext fun _ => by  simp only [Algebra_map, Measure_one,
-    Measure_One, ContinuousLinearMap.coe_smul', ContinuousLinearMap.coe_mk', LinearMap.coe_mk,
-    AddHom.coe_mk, Pi.smul_apply, smul_eq_mul, ContinuousMap.comp_apply, ContinuousMap.coe_smul,
-    ContinuousMap.coe_id, id_eq, mul_zero])
+    commutes' s:= Eq.symm (ContinuousLinearMap.ext fun _ => by  simp only [Algebra_map, Measure_one,
+      Measure_One, ContinuousLinearMap.coe_smul', ContinuousLinearMap.coe_mk', LinearMap.coe_mk,
+      AddHom.coe_mk, Pi.smul_apply, smul_eq_mul, ContinuousMap.comp_apply, ContinuousMap.coe_smul,
+      ContinuousMap.coe_id, id_eq, mul_zero])
+  }
+  map_one' := sorry
+  map_mul' := sorry
+
 
 noncomputable def Add_action (b : ℤ_[p]): D(ℤ_[p], E) →ₗ[E] D(ℤ_[p], E) where
   toFun μ:= ⟨⟨⟨fun (f : C(ℤ_[p],E)) => μ (f.comp ⟨fun (x : ℤ_[p]) => x + b , by exact continuous_add_right b ⟩),
