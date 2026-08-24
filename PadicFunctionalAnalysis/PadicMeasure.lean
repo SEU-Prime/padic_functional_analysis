@@ -5,12 +5,12 @@ import Mathlib.Analysis.Normed.Group.Ultra
 open Filter Finset
 
 variable (p : ℕ) [hp : Fact p.Prime]{E : Type*}
-[NormedCommRing E]
+variable [NormedCommRing E]
 
 namespace PadicInt
 
-lemma Continuous_At (g : C(ℤ_[p], E)) :Continuous
-fun b => g.comp ⟨fun(x : ℤ_[p])=> x + b , (continuous_add_right b)⟩  :=by
+lemma Continuous_At (g : C(ℤ_[p], E)) :
+    Continuous (fun b => g.comp ⟨fun (x : ℤ_[p]) => x + b, continuous_add_right b⟩) := by
   refine (continuous_iff_continuousAt.mpr fun x => ContinuousAt.tendsto
   (NormedAddCommGroup.tendsto_nhds_nhds.mpr fun s hs => ?_) )
   choose e se hsw using (ContinuousMap.uniform_continuity g s hs)
@@ -102,8 +102,8 @@ theorem Convolution_mul_one(μ_1 : D(ℤ_[p], E)) :  Convolution p μ_1 1=
 
 @[simp]
 theorem Convolution_mul_zero(μ_1 : D(ℤ_[p], E)) :  Convolution p μ_1 0  =0
- :=by simpa [Convolution, ContinuousLinearMap.zero_apply] using ( ContinuousLinearMap.ext fun f
- => (by simp only [ContinuousLinearMap.coe_mk', LinearMap.coe_mk, AddHom.coe_mk, ContinuousLinearMap.zero_apply]))
+ :=by simpa [Convolution] using (ContinuousLinearMap.ext fun f =>
+   (by simp only [ContinuousLinearMap.coe_mk', LinearMap.coe_mk, AddHom.coe_mk, zero_apply]))
 
 noncomputable instance : NatCast D(ℤ_[p], E)  where
   natCast n := n • 1
@@ -123,7 +123,7 @@ lemma Mul_neg (f : C(ℤ_[p], ℤ_[p])) (n : ℕ) : (- (n + 1 : ℕ) : ℤ) • 
 @[simp]
 theorem Convolution_natCast_zero : (0 : ℕ ) =(0 : D(ℤ_[p], E))
  :=Eq.symm (ContinuousLinearMap.ext fun x => by simp only
-[ContinuousLinearMap.zero_apply, Convolution_NatCast, Measure_one, zero_nsmul])
+[zero_apply, Convolution_NatCast, Measure_one, zero_nsmul])
 
 
 @[simp]
@@ -151,7 +151,7 @@ lemma  Double_Riemman_Sum (μ_1 μ_2:  D(ℤ_[p], E))(f :  C(ℤ_[p], E)) (ε :�
   =∑ i :Fin (p^n), ⟨fun b => μ_1 (Padic_cover p n i • (f.comp ⟨fun(x : ℤ_[p])=> x + b ,
   (continuous_add_right b)⟩) ), Continuous.comp' μ_1.2 (Continuous.comp' (continuous_const_smul (Padic_cover p n i (E:=E)))
   (Continuous_At _ _))⟩ by refine (ContinuousMap.ext fun t => by
-  simp only [ContinuousMap.coe_mk, smul_eq_mul, ContinuousMap.coe_sum, sum_apply,
+  simp only [ContinuousMap.coe_mk, smul_eq_mul, ContinuousMap.coe_sum, Fintype.sum_apply,
   Mea_decompose p n μ_1 ( f.comp ⟨fun(x : ℤ_[p])=> x + _ ,(continuous_add_right _)⟩)]) , smul_sum, map_sum, ← Finset.sum_sub_distrib]
   refine IsUltrametricDist.Nonarchimedean univ_nonempty fun j sj => ?_
   simp only [Restriction, Mul_measure_by_continuous_function, TopologicalSpace.Clopens.coe_mk,
@@ -170,18 +170,38 @@ lemma  Double_Riemman_Sum (μ_1 μ_2:  D(ℤ_[p], E))(f :  C(ℤ_[p], E)) (ε :�
     ContinuousMap.sub_apply]
   rcases (eq_or_ne ((toZModPow n) t) i) with i1|i2
   rcases (eq_or_ne ((toZModPow n) t') j) with j1|j2
-  simp only [i1, ↓reduceIte, ContinuousMap.coe_smul, ContinuousMap.coe_mk, Pi.smul_apply,
-    Set.mem_preimage, j1, Set.mem_singleton_iff, Set.indicator_of_mem, Pi.one_apply, smul_eq_mul,
-    mul_one, ContinuousMap.mul_apply, TopologicalSpace.Clopens.coe_mk, ContinuousMap.comp_apply,
-    one_mul,]
-  refine hsw (lt_of_le_of_lt (le_trans ?_ ((zpow_le_zpow_iff_right₀
-     (show 1 < (p:ℝ)  by simpa using (Nat.Prime.one_lt hp.1))).mpr (show
-     (- n : ℤ) ≤ (- ms : ℤ) by simpa using hn)) ) hm1)
-  simp only[norm_le_pow_iff_mem_span_pow,← ker_toZModPow, RingHom.mem_ker,
-   map_sub, map_add, map_natCast, j1, i1]
-  ring
-  simpa[i1,j2] using sh1
-  simpa[i2] using sh1
+  · have ht : t ∈ (PadicBasis p n i : Set ℤ_[p]) := by
+      change toZModPow n t = (i : ZMod (p ^ n))
+      simpa using i1
+    have ht' : t' ∈ (PadicBasis p n j : Set ℤ_[p]) := by
+      change toZModPow n t' = (j : ZMod (p ^ n))
+      simpa using j1
+    simp only [ht, ht', if_pos, ContinuousMap.coe_smul, ContinuousMap.coe_mk,
+      Pi.smul_apply, Set.indicator_of_mem, Pi.one_apply, smul_eq_mul, mul_one,
+      ContinuousMap.mul_apply, ContinuousMap.comp_apply, one_mul]
+    refine hsw (lt_of_le_of_lt (le_trans ?_ ((zpow_le_zpow_iff_right₀
+       (show 1 < (p:ℝ)  by simpa using (Nat.Prime.one_lt hp.1))).mpr (show
+       (- n : ℤ) ≤ (- ms : ℤ) by simpa using hn)) ) hm1)
+    simp only[norm_le_pow_iff_mem_span_pow,← ker_toZModPow, RingHom.mem_ker,
+     map_sub, map_add, map_natCast, j1, i1]
+    ring
+  · have ht' : t' ∉ (PadicBasis p n j : Set ℤ_[p]) := by
+      intro h
+      apply j2
+      change t' ∈ Set.preimage (toZModPow n)
+        ({(j : ZMod (p ^ n))} : Set (ZMod (p ^ n))) at h
+      simpa using h
+    have ht : t ∈ (PadicBasis p n i : Set ℤ_[p]) := by
+      change toZModPow n t = (i : ZMod (p ^ n))
+      simpa using i1
+    simp [ht, ht', Padic_cover, sh1]
+  · have ht : t ∉ (PadicBasis p n i : Set ℤ_[p]) := by
+      intro h
+      apply i2
+      change t ∈ Set.preimage (toZModPow n)
+        ({(i : ZMod (p ^ n))} : Set (ZMod (p ^ n))) at h
+      simpa using h
+    simp [ht, Padic_cover, sh1]
 
 @[simp]
 theorem Convolution_Comm ( μ_1 μ_2 : D(ℤ_[p], E)):  Convolution p μ_1 μ_2 = Convolution p μ_2 μ_1 := by
@@ -196,7 +216,6 @@ theorem Convolution_Comm ( μ_1 μ_2 : D(ℤ_[p], E)):  Convolution p μ_1 μ_2 
    S (Nat.le_max_left _ _)
   have n12 := HN2 (‖ (Convolution p μ_1 μ_2) f- (Convolution p μ_2 μ_1) f‖ / 2)  (half_pos (norm_sub_pos_iff.mpr ha))
    S  (Nat.le_max_right _ _)
-  simp at n11 n12
   nth_rw 2[← add_halves (‖(Convolution p μ_1 μ_2) f - (Convolution p μ_2 μ_1) f‖ )]
   refine lt_of_le_of_lt ?_ (add_lt_add n11 n12)
   nth_rw 1 [← sub_add_sub_cancel _  (∑ x :Fin (p ^ S), (∑ y : Fin (p ^ S) , f (x + y) * (Restriction p (PadicBasis p S y) μ_2) 1 *

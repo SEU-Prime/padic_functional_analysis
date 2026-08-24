@@ -2,12 +2,14 @@ import PadicFunctionalAnalysis.AdicSeries
 import PadicFunctionalAnalysis.AmiceEquiv
 import PadicFunctionalAnalysis.ColmezTrans
 import PadicFunctionalAnalysis.AdicSummable
+import Mathlib.Analysis.Normed.Group.Completeness
+import Mathlib.Tactic.Cases
 
 
 
 variable  {K : Type*} [NontriviallyNormedField K] [IsUltrametricDist K]
 
-open Finset Filter Polynomial ValuativeRel Valued.integer
+open Finset Filter Polynomial ValuativeRel
 open scoped PowerSeries LaurentSeries
 
 namespace AdicSeries
@@ -51,7 +53,8 @@ noncomputable instance : NormedAddCommGroup (AdicSeries 𝒪[K]) where
     _ = (x - y) + y := by simp
     _ = 0 + y :=by rw[(AdicSeries_norm_eq_zero _).mp xy]
     _ = _ := by simp
-  dist_eq _ _:= by sorry
+  dist_eq x y := by
+    simpa [sub_eq_add_neg, add_comm] using AdicSeries.dist_comm x y
 
 
 
@@ -81,7 +84,7 @@ instance : NonarchimedeanAddGroup (AdicSeries 𝒪[K]) := IsUltrametricDist.nona
 set_option backward.isDefEq.respectTransparency false
 variable[CompleteSpace K]
 
-lemma CauSeq_sub (f : CauSeq 𝒪[K] norm) (n : ℕ): ∑' (t : ℕ), (f.1 (t + 1) - f.1 t) - (∑ x ∈ range n, (f.1 (x + 1) - f.1 x))
+lemma CauSeq_sub (f : CauSeq 𝒪[K] norm) (n : ℕ): ∑' (t : ℕ), (f.1 (t + 1) - f.1 t) - (∑ x ∈ Finset.range n, (f.1 (x + 1) - f.1 x))
   = ∑' (t : ℕ), (f.1 (t + 1 + n) - f.1 (t + n)) := by
   induction' n with n ih
   simp
@@ -193,8 +196,8 @@ noncomputable def AdicLim (c : CauSeq (AdicSeries 𝒪[K]) norm) :  AdicSeries �
 lemma AdicLim_coeff (c : CauSeq (AdicSeries 𝒪[K]) norm) {n} : (AdicLim c).coeff n =
 (Coeff_lim c n).lim := rfl
 
-lemma Tendsto_lim (f : CauSeq (AdicSeries 𝒪[K]) norm): Tendsto f.1 atTop
-(nhds (AdicLim f)) := by
+lemma Tendsto_lim (f : CauSeq (AdicSeries 𝒪[K]) norm) :
+    Tendsto f.1 atTop (nhds (AdicLim f)) := by
   refine NormedAddCommGroup.tendsto_atTop.mpr fun s hs => ?_
   obtain ⟨m, hm⟩ := f.2 (s/2) (half_pos hs)
   use m
@@ -243,7 +246,6 @@ theorem continuous_coeff (d : ℤ) : Continuous (coeff.addMonoidHom (K := 𝒪[K
 
 
 
-#check Summable.map_tsum
 theorem coeff_Summable_tsum {ι : Type*} [AddCommMonoid ι] [TopologicalSpace ι] [T2Space ι]
 {f : ι → AdicSeries 𝒪[K]} (hf : Summable f) (n)  :
  (∑' i , f i).coeff n =  ∑' i , (f i).coeff n := by

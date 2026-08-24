@@ -1,15 +1,17 @@
 import PadicFunctionalAnalysis.PadicField
+import Mathlib.RingTheory.PowerSeries.Basic
+import Mathlib.Topology.ContinuousMap.Bounded.Normed
 
 
 namespace PowerSeriesNorm
 
-open ValuativeRel Valued.integer
+open ValuativeRel
 
 open scoped WithZero
 
 open Finset IsUltrametricDist NNReal Filter PowerSeries
 
-open scoped fwdDiff ZeroAtInfty Topology
+open scoped Topology
 
 
 variable (K : Type*) [NontriviallyNormedField K] [IsUltrametricDist K]
@@ -23,8 +25,17 @@ fun a => {
     using PadicField.val_int_le_one K _⟩
 }
 
-noncomputable instance :Norm 𝒪[K]⟦X⟧  where
-  norm s:= ‖norm_mk _ s‖
+noncomputable def norm_mk_addMonoidHom :
+    𝒪[K]⟦X⟧ →+ BoundedContinuousFunction ℕ 𝒪[K] where
+  toFun := norm_mk K
+  map_zero' := rfl
+  map_add' _ _ := rfl
+
+noncomputable instance : NormedAddCommGroup 𝒪[K]⟦X⟧ :=
+  NormedAddCommGroup.induced _ _ (norm_mk_addMonoidHom K) fun s t h => by
+    apply PowerSeries.ext
+    intro n
+    exact DFunLike.congr_fun h n
 
 @[simp]
 theorem PowerSeries_norm_mk {n} {s : 𝒪[K]⟦X⟧}: norm_mk _ s n = s.coeff n := by rfl
@@ -40,7 +51,6 @@ theorem PowerSeries_eq_zero_iff {s}: norm_mk _ s  = (0 : BoundedContinuousFuncti
  ↔ s = 0 :=by
   constructor
   intro h1
-  simp only at h1
   ext n
   simp only [← PowerSeries_norm_mk, h1, BoundedContinuousFunction.coe_zero, Pi.ofNat_apply,
     PowerSeries_zero]

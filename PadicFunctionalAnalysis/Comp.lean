@@ -446,7 +446,6 @@ private lemma coeff_comp_of_constantCoeff_eq_zero {f g : R⟦X⟧} {n} (h : cons
     rw[h]
     exact IsNilpotent.zero
   · intro m hm
-    simp only at hm
     apply mul_eq_zero_of_right
     have : X^m ∣ g^m :=by
       apply pow_dvd_pow_of_dvd

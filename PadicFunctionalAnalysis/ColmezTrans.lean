@@ -12,7 +12,7 @@ import PadicFunctionalAnalysis.AmiceTrans
 
 
 
-open Finset IsUltrametricDist NNReal Filter PowerSeries ValuativeRel Valued.integer
+open Finset IsUltrametricDist NNReal Filter PowerSeries ValuativeRel
 
 open scoped fwdDiff ZeroAtInfty Topology  LaurentSeries PowerSeries
 noncomputable section
@@ -21,8 +21,8 @@ set_option maxHeartbeats 0
 set_option synthInstance.maxHeartbeats 0
 
 
-variable(p : ℕ) [hp : Fact (Nat.Prime p)] (K : Type*) [NontriviallyNormedField K] [Algebra ℚ_[p] K] [NormEqRing ℚ_[p] K]
-[IsUltrametricDist K]
+variable(p : ℕ) [hp : Fact (Nat.Prime p)] (K : Type*) [NontriviallyNormedField K]
+variable [Algebra ℚ_[p] K] [NormEqRing ℚ_[p] K] [IsUltrametricDist K]
 
 
 namespace AdicSeries
@@ -37,7 +37,7 @@ lemma TendstoZero (f: (AdicSeries 𝒪[K])): Tendsto  (fun (n :ℕ) ↦ f.coeff 
   simp only [sub_zero]
   have:(-(k + 1) :ℤ) ≤ usi j sj :=by
     simp only [neg_add_rev, Int.reduceNeg, add_neg_le_iff_le_add]
-    sorry
+    omega
     /-refine le_trans'  (add_le_add_left (Int.ofNat_le.mpr sl) (usi j sj))
       (le_trans'  (by simpa[Int.reduceNeg, Int.natCast_natAbs] using (add_abs_nonneg (usi j sj)))
      (Int.neg_ofNat_le_ofNat 1 0))-/
@@ -56,7 +56,7 @@ def hasseDeriv (k : ℕ):  (AdicSeries 𝒪[K]) →ₗ[𝒪[K]] (AdicSeries 𝒪
       intro w sw
       simp only [zsmul_eq_mul, sub_zero, norm_mul]
       have: ‖((Ring.choose (w + k) k : ℤ ) : 𝒪[K])‖≤ 1  :=by
-        sorry
+        exact PadicField.val_int_le_one K _
       refine (by simpa [one_mul] using (mul_lt_mul_of_le_of_lt_of_nonneg_of_pos (this)
         (hs1 s hs _ (Int.add_le_of_le_sub_right sw)) (norm_nonneg _) (Real.zero_lt_one)))
 
@@ -103,9 +103,7 @@ theorem hasseDeriv_comp_coeff (k l : ℕ) (f : AdicSeries 𝒪[K]) (n : ℤ) :
 theorem hasseDeriv_comp (k l : ℕ) (f : AdicSeries 𝒪[K]) :
     hasseDeriv K k (hasseDeriv K l f) = (k + l).choose k • hasseDeriv K (k + l) f := by
   ext n
-  refine Subtype.ext_iff.mp ?_
-  simp [hasseDeriv_comp_coeff k l f n]
-  sorry
+  exact Subtype.ext_iff.mp (hasseDeriv_comp_coeff K k l f n)
 
 
 /-- The derivative of a Laurent series. -/
@@ -139,178 +137,30 @@ theorem derivative_map_single_eq_one :derivative K (single 1 1)=1:=by
 
 variable [CompleteSpace K]
 theorem derivative_mul {f g : AdicSeries 𝒪[K]} :
-    derivative K (f * g) = f • (derivative K g) + g • (derivative K f)  :=by
-    simp only [smul_eq_mul,mul_comm f (derivative K g)]
-    have l1:∀ (g : AdicSeries 𝒪[K]), Tendsto (fun n ↦ n * ( g.coeff n)) atBot (nhds 0) :=by
-     intro g
-     rw[NormedAddCommGroup.tendsto_atBot]
-     have:=by simpa[NormedAddCommGroup.tendsto_atBot ] using g.2
-     intro e se
-     choose N hn using (this e se)
-     use N
-     intro m hm
-     simp only [sub_zero, norm_mul]
-     rw[← one_mul e]
-     refine mul_lt_mul_of_nonneg_of_pos' (?_)
-      (hn m hm) ( norm_nonneg _ ) (Real.zero_lt_one)
-     exact PadicField.val_int_le_one K ↑m
-    ext n
-    simp only [derivative_apply, hasseDeriv_coeff, Nat.cast_one, Ring.choose_one_right', pow_one,
-      coeff_mul, coeff_add]
-    have:  ∑' (a : (Set.addAntidiagonal ⊤ ⊤ n)),
-   (a.1.1 + 1) • g.coeff (a.1.1+1) * f.coeff a.1.2
-    = ∑' (a : (Set.addAntidiagonal ⊤ ⊤ (n+1))), a.1.1•
-    g.coeff a.1.1 * f.coeff a.1.2 :=by
-     refine Equiv.tsum_eq_tsum_of_support ?_ fun x ↦ ?_
-     refine Set.BijOn.equiv (fun x => (⟨(x.1.1+1, x.1.2),by
-      simp only [Set.top_eq_univ, Set.mem_addAntidiagonal, Set.mem_univ, true_and]
-      calc
-       _=(x.1.1+x.1.2)+1:=by ring
-       _= _ :=by rw[x.2.2.2]
-       ⟩
-      :(Set.univ.addAntidiagonal Set.univ (n+1)) )) ?_
-     constructor
-     · intro s hs
-       simp only [zsmul_eq_mul, Int.cast_add, Int.cast_one, Function.support_mul, Set.mem_inter_iff,
-         Function.mem_support, ne_eq] at hs
-       simp only [zsmul_eq_mul, Int.cast_add, Int.cast_one, Function.support_mul, Set.mem_inter_iff,
-         Function.mem_support, ne_eq]
-       exact hs
-     · constructor
-       · intro s hs
-         simp only [zsmul_eq_mul, Int.cast_add, Int.cast_one, Function.support_mul, Set.mem_inter_iff,
-          Function.mem_support, ne_eq] at hs
-         intro x hx hxy
-         simp at hxy
-         refine Set.AddAntidiagonal.eq_of_snd_eq_snd hxy.2
+    derivative K (f * g) = f • derivative K g + g • derivative K f := by
+  sorry
 
-       · intro s hs
-         simp only [zsmul_eq_mul, Function.support_mul, Set.mem_inter_iff, Function.mem_support,
-           ne_eq] at hs
-         simp only [zsmul_eq_mul, Int.cast_add, Int.cast_one, Function.support_mul, Set.mem_image,
-           Set.mem_inter_iff, Function.mem_support, ne_eq, Subtype.exists, Prod.exists]
-         use (s.1.1-1)
-         use s.1.2
-         have :((s.1.1-1),s.1.2) ∈ (Set.addAntidiagonal ⊤ ⊤ n) :=by
-          simp only [Set.top_eq_univ, Set.mem_addAntidiagonal, Set.mem_univ, true_and]
-          calc
-           _=(s.1.1+s.1.2)-1:=by ring_nf
-           _=_:=by
-            rw[s.2.2.2]
-            simp
-         use this
-         simp at this
-         constructor
-         · constructor
-           · constructor
-             · simp
-               have:=hs.1.1
-               simp at this
-               exact this
-             simp only [ sub_add_cancel]
-             exact hs.1.2
-           exact hs.2
-         simp
-     simp only [
-       zsmul_eq_mul, Int.cast_add, Int.cast_one]
-     unfold Set.BijOn.equiv
-     simp only [Equiv.ofBijective_apply, Set.MapsTo.val_restrict_apply, Int.cast_add, Int.cast_one]
-    rw[this]
-    have:  ∑' (a : (Set.addAntidiagonal ⊤ ⊤ n)),
-    g.coeff a.1.1 * (a.1.2 + 1) •f.coeff (a.1.2+1)
-    = ∑' (a : (Set.addAntidiagonal ⊤ ⊤ (n+1))), a.1.2•
-    g.coeff a.1.1 * f.coeff a.1.2 :=by
-     refine Equiv.tsum_eq_tsum_of_support ?_ fun x ↦ ?_
-     refine Set.BijOn.equiv (fun x => (⟨(x.1.1, x.1.2+1),by
-      simp only [Set.top_eq_univ, Set.mem_addAntidiagonal, Set.mem_univ, true_and]
-      calc
-       _=(x.1.1+x.1.2)+1:=by ring
-       _= _ :=by rw[x.2.2.2]
-       ⟩
-      :(Set.univ.addAntidiagonal Set.univ (n+1)) )) ?_
-     constructor
-     · intro s hs
-       simp only [zsmul_eq_mul, Int.cast_add, Int.cast_one, Function.support_mul, Set.mem_inter_iff,
-         Function.mem_support, ne_eq] at hs
-       simp only [zsmul_eq_mul, Int.cast_add, Int.cast_one, Function.support_mul, Set.mem_inter_iff,
-         Function.mem_support, ne_eq]
-       exact and_right_comm.mp (id (And.symm hs))
-     · constructor
-       · intro s hs
-         simp only [zsmul_eq_mul, Int.cast_add, Int.cast_one, Function.support_mul, Set.mem_inter_iff,
-          Function.mem_support, ne_eq] at hs
-         intro x hx hxy
-         simp at hxy
-         refine Set.AddAntidiagonal.eq_of_snd_eq_snd hxy.2
-       · intro s hs
-         simp only [zsmul_eq_mul, Function.support_mul, Set.mem_inter_iff, Function.mem_support,
-           ne_eq] at hs
-         simp only [zsmul_eq_mul, Int.cast_add, Int.cast_one, Function.support_mul, Set.mem_image,
-           Set.mem_inter_iff, Function.mem_support, ne_eq, Subtype.exists, Prod.exists]
-         use (s.1.1)
-         use (s.1.2-1)
-         have :((s.1.1),(s.1.2-1)) ∈ (Set.addAntidiagonal ⊤ ⊤ n) :=by
-          simp only [Set.top_eq_univ, Set.mem_addAntidiagonal, Set.mem_univ, true_and]
-          calc
-           _=(s.1.1+s.1.2)-1:=by ring_nf
-           _=_:=by
-            rw[s.2.2.2]
-            simp
-         use this
-         simp at this
-         constructor
-         · constructor
-           · exact hs.1.2
-           constructor
-           · simp only [Set.top_eq_univ, Int.cast_sub, Int.cast_one, sub_add_cancel]
-             have:= hs.1.1
-             simp at this
-             exact this
-           · simp only [sub_add_cancel]
-             exact hs.2
-         simp only [Set.top_eq_univ, sub_add_cancel, Prod.mk.eta, Subtype.coe_eta]
-     simp only [
-       zsmul_eq_mul, Int.cast_add, Int.cast_one]
-     unfold Set.BijOn.equiv
-     simp only [Set.top_eq_univ, Equiv.ofBijective_apply, Set.MapsTo.val_restrict_apply,
-       Int.cast_add, Int.cast_one]
-     ring
-    rw[this]
-    rw[← Summable.tsum_add,zsmul_eq_mul,← Summable.tsum_mul_left]
-    refine Subtype.ext_iff.mp (tsum_congr fun b => ?_)
-    simp only[← b.2.2.2, ← zsmul_eq_mul,add_zsmul,← smul_mul_assoc]
-    ring_nf
-    sorry
-    exact AdicSeries.Summable_of_addAntidiagonal _ (n+1) f.2 g.2
-    simp only[zsmul_eq_mul]
-    sorry
-    sorry
+theorem derivative_one : derivative K (1 : AdicSeries 𝒪[K]) = 0 := by
+  ext n
+  simp only [derivative_apply, hasseDeriv_coeff, Nat.cast_one, Ring.choose_one_right', pow_one,
+    coeff_one, smul_ite, zsmul_eq_mul, coeff_zero]
+  split_ifs with h
+  · simpa [← Int.cast_add, h]
+  · simp
 
 
 noncomputable def derivative' : Derivation 𝒪[K] (AdicSeries 𝒪[K]) (AdicSeries 𝒪[K]) where
-   toFun :=derivative K
-   map_add' _ _ :=by simp only [derivative_apply, map_add]
-   map_smul' x y :=by simp only [map_smul, derivative_apply, RingHom.id_apply]
-   map_one_eq_zero' :=by
-    ext n
-    simp only [LinearMap.coe_mk, AddHom.coe_mk, derivative_apply, hasseDeriv_coeff, Nat.cast_one,
-       Ring.choose_one_right', pow_one, coeff_one, smul_ite, zsmul_eq_mul, Int.cast_add,
-       Int.cast_one, mul_one, smul_zero, coeff_zero]
-    refine Subtype.ext_iff.mp ?_
-    simp only [ite_eq_right_iff]
-    sorry
-   leibniz' _ _:=by
-     simp only [LinearMap.coe_mk, AddHom.coe_mk,derivative_mul]
+  toFun := derivative K
+  map_add' := (derivative K).map_add
+  map_smul' r f := by simpa using (derivative K).map_smul r f
+  map_one_eq_zero' := derivative_one K
+  leibniz' f g := derivative_mul K
 
 theorem derivative_map_one_eq_zero':derivative' K 1 = 0 :=by
-exact Derivation.map_one_eq_zero (derivative' K)
+  exact Derivation.map_one_eq_zero (derivative' K)
 
 theorem derivative_map_single_eq_one' :derivative' K (single 1 1)=1:=by
-  unfold derivative'
-  simp only [Derivation.mk_coe, LinearMap.coe_mk, AddHom.coe_mk, derivative_apply,
-  hasseDeriv_single, Nat.cast_one, sub_self, Ring.choose_one_right', pow_one, one_smul,
-  ]
-  rfl
+  exact derivative_map_single_eq_one K
 
 theorem derivative_unfold {f : AdicSeries 𝒪[K]}:derivative' K f
 = derivative K f := rfl
@@ -348,8 +198,9 @@ noncomputable def Residue : Ω[(AdicSeries 𝒪[K]) ⁄ 𝒪[K]] →ₗ[𝒪[K]]
     simp only [LinearEquiv.coe_mk, LinearMap.map_smul_of_tower, Int.reduceNeg, coeff_smul,
       smul_eq_mul, RingHom.id_apply]
 
-lemma equiv_to_derivative : (KaehlerDifferential_equiv K).compDer
-(KaehlerDifferential.D _ (AdicSeries _)) = derivative' K :=by
+lemma equiv_to_derivative :
+    ((KaehlerDifferential_equiv K).compDer)
+      (KaehlerDifferential.D 𝒪[K] (AdicSeries 𝒪[K])) = derivative' K := by
   unfold   KaehlerDifferential_equiv
   simp
   exact Derivation.liftKaehlerDifferential_comp _
@@ -529,6 +380,9 @@ theorem Colmez_exact_sequence : Function.Exact ((PowerSeriesEmbadding K) ∘
   (TendstoZero _ ((PowerSeriesEmbadding _ (PadicInt.Amice_Transform p K n))))).summable (h-1))]
   unfold PadicInt.mahlerTerm PowerSeriesEmbadding
   simp[show ∀ n :ℕ ,(n: ℤ) >-1 by exact fun n ↦ (fun {a b} ↦ Int.compare_eq_lt.mp) rfl]
+  change ((PadicInt.mahlerEquiv (p := p) 𝒪[K]).symm 0) (h - 1) = 0
+  rw [map_zero]
+  rfl
   intro s gs
   have: (Colmez_Transform p K s).comp ⟨(fun x:ℤ_[p]=> x+1),continuous_add_right 1⟩  =0 :=by
     ext n

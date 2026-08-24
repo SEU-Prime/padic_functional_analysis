@@ -1,4 +1,7 @@
-import Mathlib
+import Mathlib.Analysis.Normed.Group.Ultra
+import Mathlib.NumberTheory.Padics.RingHoms
+import Mathlib.Topology.Algebra.Valued.ValuativeRel
+import Mathlib.Topology.Algebra.Valued.ValuedField
 
 class NormEqRing (L K : Type*) [NormedCommRing L] [NormedCommRing K] [Algebra L K]  where
   Norm_equiv : ∀ x : L , ‖x‖ = ‖algebraMap L K x‖
@@ -10,13 +13,13 @@ lemma Nat_equiv (L K : Type*) (x : ℕ) [NormedCommRing L]
 
 namespace PadicField
 
-open ValuativeRel Valued.integer
+open ValuativeRel
 
 open scoped WithZero
 
 
 variable (p : ℕ) [hp : Fact (Nat.Prime p)] (K : Type*)
-[NontriviallyNormedField K] [Algebra ℚ_[p] K] [NormEqRing ℚ_[p] K]
+variable [NontriviallyNormedField K] [Algebra ℚ_[p] K] [NormEqRing ℚ_[p] K]
 
 lemma norm_eq (x : ℚ_[p])(y : K) : ‖x • y‖ = ‖x‖ * ‖y‖ :=by
   simp[Algebra.smul_def]
@@ -44,29 +47,26 @@ instance IsUltrametricDist_val : ValuativeRel K where
       refine MulPosStrictMono.mul_lt_mul_of_pos_right (norm_pos_iff.mpr h1) hs
     exact this h2
   not_vle_one_zero := by simp
+  vle_mul_comm := by simp [mul_comm]
 
 
 lemma val_int_mk {k} (rk : k ∈ 𝒪[K]): k =(⟨k,rk⟩ : 𝒪[K]).1 :=by rfl
 
 lemma val_int_le_one (x : 𝒪[K]) : ‖x‖ ≤ 1 := by
-  simpa [ValuativeRel.vle] using (Valuation.vle_one_iff (valuation K)).mpr ((Valuation.mem_integer_iff _ _).mp x.2)
+  simpa [ValuativeRel.vle] using (Valuation.vle_one_iff (ValuativeRel.valuation K)).mpr
+    ((Valuation.mem_integer_iff _ _).mp x.2)
 
 lemma le_one_val_int {x : K} (hx : ‖x‖ ≤ 1) : x ∈ 𝒪[K] :=by
   have : x ≤ᵥ 1 :=by simpa[ValuativeRel.vle] using hx
-  exact (Valuation.mem_integer_iff _ _).mpr ((Valuation.vle_one_iff (valuation K)).mp this)
+  exact (Valuation.mem_integer_iff _ _).mpr
+    ((Valuation.vle_one_iff (ValuativeRel.valuation K)).mp this)
 
 lemma Int_equiv_le_one_set : (𝒪[K] : Set K) = {x | ‖x‖ ≤ 1} := by
-  refine Set.ext fun x => ⟨fun hx => Set.mem_setOf.mpr (by simpa [ValuativeRel.vle] using (Valuation.vle_one_iff (valuation K)).mpr ((Valuation.mem_integer_iff _ _).mp hx)
+  refine Set.ext fun x => ⟨fun hx => Set.mem_setOf.mpr (by simpa [ValuativeRel.vle] using (Valuation.vle_one_iff (ValuativeRel.valuation K)).mpr ((Valuation.mem_integer_iff _ _).mp hx)
 ),fun sx => SetLike.mem_coe.mpr (le_one_val_int K (by simpa))⟩
-
-instance : Norm 𝒪[K] := ⟨fun z => ‖(z : K)‖⟩
 
 @[simp]
 theorem norm_def {z : 𝒪[K]} : ‖z‖ = ‖(z : K)‖ := rfl
-
-noncomputable instance : NormedCommRing 𝒪[K] where
-  dist_eq _ _:= NormedAddGroup.dist_eq _ _
-  norm_mul_le _ _ := norm_mul_le _ _
 
 instance : IsUltrametricDist 𝒪[K] := IsUltrametricDist.subtype _
 
@@ -108,7 +108,8 @@ theorem mem_nonunits {z : 𝒪[K]} : z ∈ nonunits 𝒪[K] ↔ ‖z‖ < 1 := b
   simpa using val_int_le_one K z
 
 theorem not_isUnit_iff {z : 𝒪[K]} : ¬IsUnit z ↔ ‖z‖ < 1 := by
-  simpa [← mem_nonunits_iff] using mem_nonunits _
+  rw [← mem_nonunits_iff]
+  exact mem_nonunits K
 
 
 noncomputable instance : Algebra ℤ_[p] 𝒪[K] :=by
@@ -116,7 +117,8 @@ noncomputable instance : Algebra ℤ_[p] 𝒪[K] :=by
     toFun x:= {
       val := algebraMap ℚ_[p] K x.1
       property := by
-        refine (Valuation.mem_integer_iff _ _).mpr ((Valuation.vle_one_iff (valuation K)).mp ?_)
+        refine (Valuation.mem_integer_iff _ _).mpr
+          ((Valuation.vle_one_iff (ValuativeRel.valuation K)).mp ?_)
         simp[ValuativeRel.vle, ← NormEqRing.Norm_equiv, PadicInt.norm_le_one x]
     }
     map_one' := by

@@ -9,7 +9,7 @@ open Filter Finset
 variable (p : ℕ) [hp : Fact p.Prime]
 
 variable {R : Type*} {E : Type*} [Semiring R] [TopologicalSpace R]
-[TopologicalSpace E] [CommRing E] [IsTopologicalSemiring E] [Module R E]
+variable [TopologicalSpace E] [CommRing E] [IsTopologicalSemiring E] [Module R E]
 
 notation "D(" R "," E ")" => ContinuousLinearMap (RingHom.id E) C(R, E) E
 
@@ -41,7 +41,7 @@ D(ℤ_[p], E) →+ D(ℤ_[p], E) := ⟨⟨fun μ =>⟨⟨⟨fun g => μ (g • f
   by simp only [smul_eq_mul, Algebra.smul_mul_assoc, map_smul, RingHom.id_apply, implies_true]
    ⟩,by simpa using Continuous.comp' μ.2 (continuous_mul_const f)⟩, by simp ; rfl⟩, fun x y => by ext f ; simp⟩
 
-noncomputable instance Restriction (U : TopologicalSpace.Clopens ℤ_[p]
+noncomputable def Restriction (U : TopologicalSpace.Clopens ℤ_[p]
 ):  D(ℤ_[p], E) →+D(ℤ_[p], E) := Mul_measure_by_continuous_function p (⟨Set.indicator U 1,
   IsClopen.continuous_indicator U.2 continuous_one⟩)
 
@@ -91,6 +91,15 @@ lemma Fun_decompose (n : ℕ)(f : C(ℤ_[p], E)) : f =  ∑ i : Fin (p ^ n) , Pa
     f x * ( ∑ (i : Fin (p^n) ), if i =⟨(x.appr n),appr_lt x n⟩ then 1 else 0) :=by
     simpa only[ Finset.mul_sum Finset.univ (fun i: Fin (p^n) ↦ if i = ⟨(x.appr n), appr_lt x n⟩ then 1 else 0) (f x)]
     using Finset.sum_congr rfl fun s hs  =>( by simp only [l1, ite_mul, one_mul, zero_mul, mul_ite, mul_one, mul_zero])
+  change f x = (Finset.univ.sum fun i : Fin (p ^ n) =>
+    Padic_cover p (E := E) n (i : ℕ) • f) x
+  rw [ContinuousMap.coe_sum]
+  change f x = (∑ i : Fin (p ^ n),
+    ((Padic_cover p (E := E) n (i : ℕ) • f : C(ℤ_[p], E)) : ℤ_[p] → E)) x
+  rw [Fintype.sum_apply]
+  simp only [ContinuousMap.smul_apply', Padic_cover]
+  change f x = ∑ i : Fin (p ^ n),
+    (Set.preimage (PadicInt.toZModPow n) {(i : ZMod (p ^ n))}).indicator 1 x * f x
   simpa using id (Eq.symm flk)
 
 lemma Mea_decompose (n:ℕ )(μ : D(ℤ_[p],E))(f : C(ℤ_[p], E)) :
@@ -101,8 +110,8 @@ variable [IsUltrametricDist E]
 
 
 lemma Riemann_Sum (μ : D(ℤ_[p], E))(f:C(ℤ_[p], E)) :
-Tendsto (fun n : ℕ ↦ ∑ (i : Fin (p^n)) , f i * (Restriction p (PadicBasis p n i) μ 1))
-(atTop) (nhds (μ f)) :=by
+  Tendsto (fun n : ℕ ↦ ∑ (i : Fin (p^n)) , f i * (Restriction p (PadicBasis p n i) μ) 1)
+    atTop (nhds (μ f)) :=by
   refine NormedAddCommGroup.tendsto_atTop.mpr fun ε hε => ?_
   obtain ⟨h1, sh, use⟩ :=(NormedAddCommGroup.tendsto_nhds_nhds.mp (Continuous.tendsto' μ.2 0 0 (ContinuousLinearMap.map_zero μ))) ε hε
   choose e se hsw using (ContinuousMap.uniform_continuity f h1 sh)
@@ -113,15 +122,23 @@ Tendsto (fun n : ℕ ↦ ∑ (i : Fin (p^n)) , f i * (Restriction p (PadicBasis 
   simp only [sub_zero, AddHom.toFun_eq_coe, LinearMap.coe_toAddHom, ContinuousLinearMap.coe_coe] at use
   refine use _ ((ContinuousMap.norm_lt_iff _ sh).mpr fun x => ?_)
   simp only [smul_eq_mul, ContinuousMap.sub_apply, ContinuousMap.coe_smul, ContinuousMap.coe_mk,
-    TopologicalSpace.Clopens.coe_mk, Pi.smul_apply, Set.indicator, Set.mem_preimage,
+    TopologicalSpace.Clopens.coe_mk, Pi.smul_apply, Set.indicator, PadicBasis, Set.mem_preimage,
     Set.mem_singleton_iff, Pi.one_apply, mul_ite, mul_one, mul_zero, ContinuousMap.mul_apply,
     ite_mul, one_mul, zero_mul]
   rcases (eq_or_ne ((toZModPow n) x) ↑m) with l1|l2
-  · simp only[l1,↓reduceIte,← dist_eq_norm]
+  · have hxmem : x ∈ (PadicBasis p n m : Set ℤ_[p]) := by
+      change toZModPow n x ∈ ({(m : ZMod (p ^ n))} : Set (ZMod (p ^ n)))
+      simpa using l1
+    simp only [hxmem, if_pos, ← dist_eq_norm]
     refine hsw (lt_of_le_of_lt ?_ hm)
     refine Preorder.le_trans _  ((p :ℝ)^ (-n :ℤ )) _  (by simp only[dist_eq_norm,
      norm_le_pow_iff_mem_span_pow,← ker_toZModPow, RingHom.mem_ker,map_sub, map_natCast,l1,sub_self]) ((zpow_le_zpow_iff_right₀ (Nat.one_lt_cast.mpr
      (Nat.Prime.one_lt hp.1)) ).mpr (by simpa [neg_le_neg_iff, Nat.cast_le] using smm))
-  · simpa [l2,↓reduceIte,sub_self, norm_zero] using sh
+  · have hxmem : x ∉ (PadicBasis p n m : Set ℤ_[p]) := by
+      intro hx
+      apply l2
+      change x ∈ Set.preimage (toZModPow n) ({(m : ZMod (p ^ n))} : Set (ZMod (p ^ n))) at hx
+      simpa using hx
+    simpa [hxmem, sub_self, norm_zero] using sh
 
 end PadicInt

@@ -2,7 +2,7 @@ import PadicFunctionalAnalysis.AdicSeries
 
 
 open Finset Function Filter Metric AdicSeries Polynomial
-open ValuativeRel Valued.integer
+open ValuativeRel
 open Pointwise
 
 noncomputable section
@@ -11,7 +11,6 @@ set_option maxHeartbeats 100000000000
 namespace AdicSeries
 
 section
-#check   Summable.hasSum
 structure SummableFamily (K) [NormedCommRing K] (α : Type*) where
   toFun : α → AdicSeries K
   Summable : ∀ g : ℤ , Summable  (fun a  => (toFun a).coeff g)
@@ -27,13 +26,17 @@ variable (R : Type*)[NormedCommRing R] (α : Type*)
 
 instance : FunLike (SummableFamily R α) α (AdicSeries R) where
   coe := toFun
-  coe_injective'
+  coe_injective
   | ⟨_, _, _⟩, ⟨_, _, _⟩, rfl => rfl
 
 
 @[simp]
 theorem coe_mk (toFun : α → AdicSeries R) (h1) (h2) :
     (⟨toFun, h1, h2⟩ : SummableFamily R α) = toFun :=
+  rfl
+
+@[simp]
+theorem toFun_apply (s : SummableFamily R α) (a : α) : s.toFun a = s a :=
   rfl
 
 
@@ -46,7 +49,7 @@ theorem ext {s t : SummableFamily R α} (h : ∀ a : α, s a = t a) : s = t :=
 
 instance : Add (SummableFamily R α) :=
   ⟨fun x y =>
-     { toFun := x + y
+     { toFun := fun a => x a + y a
        Summable := by
         intro g
         simpa using (x.Summable g).add (y.Summable g)
@@ -57,7 +60,7 @@ instance : Add (SummableFamily R α) :=
           } ⟩
 
 instance : Zero (SummableFamily R α) :=
-  ⟨0,fun g => by simpa using summable_zero  , by simp⟩
+  ⟨fun _ => 0, fun g => by simpa using summable_zero, by simp⟩
 
 instance : Inhabited (SummableFamily R α) :=
   ⟨0⟩
@@ -106,8 +109,8 @@ instance : AddCommMonoid (SummableFamily R α) where
   add_assoc _ _ _ := by ext _ _ ; simp [add_assoc]
   zero_add _ := by ext _ _ ; simp
   add_zero _ := by ext _ _ ; simp
-  nsmul n g:= {
-    toFun i := n • (g i)
+  nsmul n g := {
+    toFun := fun i => n • g i
     Summable := by
       intro z
       simpa [coeff_nsmul] using (Summable.const_smul n (g.Summable z))
@@ -115,10 +118,10 @@ instance : AddCommMonoid (SummableFamily R α) where
       have hg := g.Zero_AtBot'
       have hsum {z}: ∑' i, (n • g i).coeff z = n • ∑' i, (g i).coeff z := by
         simpa [coeff_nsmul] using (Summable.tsum_const_smul (b := n) (g.Summable z))
-      simpa only [hsum, nsmul_zero] using hg.const_smul n
+      simpa only [toFun_apply, hsum, nsmul_zero] using hg.const_smul n
   }
-  nsmul_zero _ := by ext _ _ ; simp
-  nsmul_succ _ _ := by ext _ _ ; simp[add_mul]
+  nsmul_zero _ := by ext _ _; rfl
+  nsmul_succ _ _ := by ext _ _; rfl
   add_comm _ _ := by ext _ _ ; simp[add_comm]
 
 theorem hsum_sum {n : ℕ}{s : Fin n → SummableFamily R α} : (∑ i : Fin n , s i).hsum = ∑ i : Fin n , (s i).hsum := by
@@ -149,7 +152,7 @@ variable (p : ℕ) [hp : Fact (Nat.Prime p)] (K : Type*) [NontriviallyNormedFiel
 
 instance : SMul ℤ_[p] (SummableFamily 𝒪[K] β) :=
   ⟨fun r t =>
-    { toFun := r • t
+    { toFun := fun i => r • t i
       Summable := by
         intro g
         simpa [coeff_smul'] using (Summable.const_smul r (t.Summable g))
@@ -157,21 +160,21 @@ instance : SMul ℤ_[p] (SummableFamily 𝒪[K] β) :=
         have hg := t.Zero_AtBot'
         have hsum {z}: ∑' i, r • (t i).coeff z = r • ∑' i, (t i).coeff z := by
           simpa [coeff_nsmul] using (Summable.tsum_const_smul (b := r) (t.Summable z))
-        simpa only [Pi.smul_apply, coeff_smul', hsum, smul_zero] using hg.const_smul r } ⟩
+        simpa only [toFun_apply, Pi.smul_apply, coeff_smul', hsum, smul_zero] using
+          hg.const_smul r } ⟩
 
 
 variable [CompleteSpace K]
 
 
-#check summable_sum
 lemma coeff_smul_poly (r : 𝒪[K][X]) (x : AdicSeries 𝒪[K]) (g : ℤ) :
     (r • x).coeff g =
       ∑ i ∈ Polynomial.support r, ((PowerSeriesEmbadding K) r).coeff i * x.coeff (g - i) := by
   classical
   have hx : r • x = (r : AdicSeries 𝒪[K]) * x := by rfl
-  let mkPair : ℕ → Set.addAntidiagonal ⊤ ⊤ g := fun i =>
+  let mkPair : ℕ → Set.antidiagonal ⊤ ⊤ g := fun i =>
     ⟨⟨(i : ℤ), g - i⟩, by simp⟩
-  let f : (Set.addAntidiagonal ⊤ ⊤ g) → 𝒪[K] :=
+  let f : (Set.antidiagonal ⊤ ⊤ g) → 𝒪[K] :=
     fun a_1 => ((PowerSeriesEmbadding K) r).coeff a_1.1.1 * x.coeff a_1.1.2
   have hsupp : Function.support f ⊆ (Polynomial.support r).image mkPair := by
     intro a_1 ha
@@ -217,7 +220,7 @@ lemma coeff_smul_poly (r : 𝒪[K][X]) (x : AdicSeries 𝒪[K]) (g : ℤ) :
 
 instance : SMul 𝒪[K][X] (SummableFamily 𝒪[K] β) :=
   ⟨fun r t =>
-    { toFun := r • t
+    { toFun := fun i => r • t i
       Summable g := by
         simp only [Pi.smul_apply, coeff_smul_poly]
         refine summable_sum fun i hi => ((t.2 (g - i)).mul_left _)

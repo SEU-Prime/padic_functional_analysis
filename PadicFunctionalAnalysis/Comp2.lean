@@ -2,9 +2,9 @@ import PadicFunctionalAnalysis.TopologicalSpace
 
 
 variable (p : ℕ) [hp : Fact (Nat.Prime p)] {K : Type*} [NontriviallyNormedField K]
-[Algebra ℚ_[p] K] [NormEqRing ℚ_[p] K] [IsUltrametricDist K] [CompleteSpace K]
+variable [Algebra ℚ_[p] K] [NormEqRing ℚ_[p] K] [IsUltrametricDist K] [CompleteSpace K]
 
-open Finset Filter Polynomial ValuativeRel Valued.integer
+open Finset Filter Polynomial ValuativeRel
 open scoped PowerSeries LaurentSeries
 
 namespace AdicSeries
@@ -34,7 +34,7 @@ lemma ToPS_single {a : 𝒪[K]} (n):  ToPS (single n a) = if n ≥ 0 then a • 
     by_contra ja
     rw[← ja] at j2
     have : ¬  (s : ℤ) < 0 := by exact Int.not_ofNat_neg s
-    exact Ne.elim (fun a ↦ this j2) ja
+    exact False.elim (this j2)
   simp[this]
 
 lemma ToPS_equal  (f : 𝒪[K]⟦X⟧):  ToPS f = f := by
@@ -99,14 +99,14 @@ ToPS (single n 1 * (f : AdicSeries 𝒪[K])) * PowerSeries.X ^ n.natAbs +
   simp only [ToPS_equal, ToPS_single_nle_zero hn, map_add, map_sum, map_smul, smul_eq_mul,
   PowerSeries.coeff_mul_X_pow']
   rcases  Decidable.em (n.natAbs ≤ m) with j1 | j2
-  simp[j1]
-  refine sum_eq_zero fun j sj => ?_
-  simp[PowerSeries.coeff_X_pow]
-  intro s
-  simp at sj
-  rw[← s] at sj
-  exact Function.notMem_support.mp fun a ↦ (Nat.not_lt.mpr j1) sj
-  simp[j2, PowerSeries.coeff_X_pow]
+  · rw [if_pos j1, PowerSeries.coeff_mk, Nat.sub_add_cancel j1]
+    simp only [left_eq_add]
+    refine Finset.sum_eq_zero fun j sj => ?_
+    rw [PowerSeries.coeff_X_pow]
+    simp only [mul_ite, mul_one, mul_zero, ite_eq_right_iff]
+    intro hjm
+    exact False.elim (ne_of_lt (lt_of_lt_of_le (Finset.mem_range.mp sj) j1) hjm.symm)
+  · simp [j2, PowerSeries.coeff_X_pow]
 
 lemma F_Pow_comp_equal {a : 𝒪[K]} {f g : 𝒪[K]⟦X⟧} {h : f.HasComp g}:  (a • f) ∘ᶠ g = a • (f ∘ᶠ g) := by
   rw[PowerSeries.smul_eq_C_mul f a, PowerSeries.mul_comp PowerSeries.C_HasComp h, PowerSeries.C_comp, ← PowerSeries.smul_eq_C_mul _ a]
@@ -192,8 +192,9 @@ noncomputable def comp (f : AdicSeries 𝒪[K]) (g : 𝒪[K]⟦X⟧)
 
 scoped infixr:90 " ∘ᵃ " => AdicSeries.comp
 
-lemma Has_Sum_Comp {f : AdicSeries 𝒪[K]} {g : 𝒪[K]⟦X⟧} (h : f.HasComp g) : Summable
-(fun i : ℕ => (f.coeff (- i - 1)) • ((IsUnit.unit h.1)^ (- (i : ℤ) - 1)).1) := by
+lemma Has_Sum_Comp {f : AdicSeries 𝒪[K]} {g : 𝒪[K]⟦X⟧} (h : f.HasComp g) :
+    Summable (fun i : ℕ =>
+      (f.coeff (- i - 1)) • ((IsUnit.unit h.1)^ (- (i : ℤ) - 1)).1) := by
   refine (NonarchimedeanAddGroup.summable_of_tendsto_cofinite_zero (G := AdicSeries 𝒪[K]) ?_)
   simp only [Nat.cofinite_eq_atTop, NormedAddCommGroup.tendsto_atTop]
   intro s hs
@@ -228,16 +229,53 @@ lemma Has_Sum_Comp {f : AdicSeries 𝒪[K]} {g : 𝒪[K]⟦X⟧} (h : f.HasComp 
 theorem coeff_summable1 {f : AdicSeries 𝒪[K]} {g : 𝒪[K]⟦X⟧} {n} (h : f.HasComp g) :
   Summable fun (i : ℕ) => (f.coeff (- i - 1)) * (((IsUnit.unit h.1)
   ^ (- (i : ℤ) - 1)).1).coeff n :=by
-  sorry
+  have hs := (Has_Sum_Comp h).map
+    (coeff.addMonoidHom (K := 𝒪[K]) n) (continuous_coeff (K := K) n)
+  refine hs.congr fun i => ?_
+  change (f.coeff (-i - 1) •
+      ((IsUnit.unit h.1) ^ (- (i : ℤ) - 1)).1).coeff n = _
+  rw [AdicSeries.coeff_smul]
+  rw [smul_eq_mul]
 
 theorem coeff_summable2 {f : AdicSeries 𝒪[K]} {g : 𝒪[K]⟦X⟧} {n} (h : f.HasComp g) :
   Summable fun (i : ℕ) =>  (f.coeff i) * (((IsUnit.unit h.1) ^ i).1).coeff n :=by
-  sorry
+  have hpow (i : ℕ) :
+      (PowerSeriesEmbadding K) (g ^ i) = ((IsUnit.unit h.1) ^ i).1 := by
+    simp only [map_pow, Units.val_pow_eq_pow_val, IsUnit.unit_spec]
+  by_cases hn : n < 0
+  · have hzero :
+        (fun i : ℕ => f.coeff i * (((IsUnit.unit h.1) ^ i).1).coeff n) =
+          fun _ : ℕ => 0 := by
+      funext i
+      rw [← hpow i]
+      simp only [PowerSeriesEmbadding, AlgHom.coe_mk, RingHom.coe_mk,
+        MonoidHom.coe_mk, OneHom.coe_mk, hn, ↓reduceIte, mul_zero]
+    rw [hzero]
+    exact summable_zero
+  · obtain ⟨N, hN⟩ := h.2 n.natAbs
+    have hterm (i : ℕ) :
+        f.coeff i * (((IsUnit.unit h.1) ^ i).1).coeff n =
+          PowerSeries.coeff i (ToPS f) * PowerSeries.coeff n.natAbs (g ^ i) := by
+      rw [← hpow i]
+      simp only [ToPS, AddMonoidHom.coe_mk, ZeroHom.coe_mk,
+        PowerSeries.coeff_mk, PowerSeriesEmbadding, AlgHom.coe_mk,
+        RingHom.coe_mk, MonoidHom.coe_mk, OneHom.coe_mk, hn, ↓reduceIte]
+    apply summable_of_hasFiniteSupport
+    refine Set.Finite.subset (Set.finite_Iio N) ?_
+    intro i hi
+    simp only [Function.mem_support, Set.mem_Iio] at hi ⊢
+    by_contra hlt
+    apply hi
+    rw [hterm]
+    exact hN i (Nat.le_of_not_gt hlt)
 
 
 theorem coeff_summable {f : AdicSeries 𝒪[K]} {g : 𝒪[K]⟦X⟧} {n} (h : f.HasComp g) :
   Summable fun (i : ℤ) =>  (f.coeff i) * (((IsUnit.unit h.1) ^ i).1).coeff n :=by
-  sorry
+  apply Summable.of_nat_of_neg_add_one
+  · simpa only [Int.ofNat_eq_natCast, zpow_natCast] using coeff_summable2 h
+  · simpa only [neg_add_rev, Int.reduceNeg, add_comm, Int.add_neg_one] using
+      coeff_summable1 h
 
 
 theorem coeff_comp_N {f : AdicSeries 𝒪[K]} {g : 𝒪[K]⟦X⟧} {n : ℕ} (h : f.HasComp g) :
@@ -247,7 +285,27 @@ theorem coeff_comp_N {f : AdicSeries 𝒪[K]} {g : 𝒪[K]⟦X⟧} {n : ℕ} (h 
 
 theorem coeff_comp_toPS {f : AdicSeries 𝒪[K]} {g : 𝒪[K]⟦X⟧} {n : ℕ} (h : f.HasComp g) :
   (ToPS f ∘ᶠ g).coeff n =  ∑' (i : ℕ) , (f.coeff i) * (((IsUnit.unit h.1) ^ i).1).coeff n :=by
-  sorry
+  rw [PowerSeries.coeff_comp h.2]
+  have hpow (i : ℕ) :
+      (PowerSeriesEmbadding K) (g ^ i) = ((IsUnit.unit h.1) ^ i).1 := by
+    simp only [map_pow, Units.val_pow_eq_pow_val, IsUnit.unit_spec]
+  have hsupport : Function.HasFiniteSupport
+      (fun i : ℕ => PowerSeries.coeff i (ToPS f) *
+        PowerSeries.coeff n (g ^ i)) := by
+    obtain ⟨N, hN⟩ := h.2 n
+    refine Set.Finite.subset (Set.finite_Iio N) ?_
+    intro i hi
+    simp only [Function.mem_support, Set.mem_Iio] at hi ⊢
+    by_contra hlt
+    exact hi (hN i (Nat.le_of_not_gt hlt))
+  rw [← tsum_eq_finsum (L := SummationFilter.unconditional ℕ) hsupport]
+  apply tsum_congr
+  intro i
+  rw [← hpow i]
+  simp only [ToPS, AddMonoidHom.coe_mk, ZeroHom.coe_mk,
+    PowerSeries.coeff_mk, PowerSeriesEmbadding, AlgHom.coe_mk, RingHom.coe_mk,
+    MonoidHom.coe_mk, OneHom.coe_mk, Int.not_ofNat_neg, ↓reduceIte,
+    Int.natAbs_natCast]
 
 --(ToPS f ∘ᶠ g).coeff n
 theorem coeff_comp_invN {f : AdicSeries 𝒪[K]} {g : 𝒪[K]⟦X⟧} {n : ℕ} (h : f.HasComp g) :
@@ -295,7 +353,7 @@ theorem coeff_comp {f : AdicSeries 𝒪[K]} {g : 𝒪[K]⟦X⟧} {n} (h : f.HasC
 
 
 lemma Summable_of_Z {f g : ℤ → 𝒪[K]} (hf : Tendsto f atBot (nhds 0))
-(hg : Tendsto g atTop (nhds 0)) : Summable (fun a : ℤ ↦ f a * g a) := by
+    (hg : Tendsto g atTop (nhds 0)) : Summable (fun a : ℤ ↦ f a * g a) := by
   rw[summable_iff_vanishing_norm]
   intro ε hs
   rw[NormedAddCommGroup.tendsto_atBot] at hf
@@ -337,22 +395,25 @@ theorem sub_HasComp {f₁ f₂ : AdicSeries 𝒪[K]} {g : 𝒪[K]⟦X⟧}
   simp
   refine PowerSeries.sub_HasComp h₁.2 h₂.2
 
+lemma PowerSeriesEmbadding_X :
+    (PowerSeriesEmbadding K) PowerSeries.X = single 1 1 := by
+  ext n
+  refine Subtype.ext_iff.mp ?_
+  have {n} := PowerSeries.coeff_X_pow (R := 𝒪[K]) n 1
+  simp at this
+  simp [coeff_single, PowerSeriesEmbadding, this]
+  rcases Decidable.em (n < 0) with j1 | j2
+  simp [j1]
+  by_contra hs
+  simp [hs] at j1
+  simp [j2]
+  have hn : n = n.natAbs := (Int.natAbs_of_nonneg (by simpa using j2)).symm
+  refine ite_cond_congr ?_
+  nth_rw 2 [hn]
+  exact Nat.ToInt.eq_eq rfl rfl
+
 lemma Comp_X {f : AdicSeries 𝒪[K]}  : f ∘ᵃ PowerSeries.X  = f := by
-  have l: (PowerSeriesEmbadding K) PowerSeries.X = single 1 1 := by
-    ext n
-    refine Subtype.ext_iff.mp ?_
-    have {n}:=PowerSeries.coeff_X_pow (R := 𝒪[K]) n 1
-    simp at this
-    simp[coeff_single ,PowerSeriesEmbadding, this]
-    rcases Decidable.em (n < 0) with j1|j2
-    simp[j1]
-    by_contra hs
-    simp[hs] at j1
-    simp[j2]
-    have : n = n.natAbs   := by refine (Int.natAbs_of_nonneg (by simpa using j2)).symm
-    refine ite_cond_congr ?_
-    nth_rw 2 [this]
-    exact Nat.ToInt.eq_eq rfl rfl
+  have l := PowerSeriesEmbadding_X (K := K)
   have : f.HasComp PowerSeries.X := by
     refine ⟨?_, ?_ ⟩
     refine IsUnit.of_mul_eq_one (single (-1) 1) ?_
@@ -573,7 +634,7 @@ lemma comp_norm {f : AdicSeries 𝒪[K]} {g : 𝒪[K]⟦X⟧}
 
 variable [IsDiscreteValuationRing 𝒪[K]]
 
-def Lfun : AdicSeries 𝒪[K] →+*  𝓀[K]⸨X⸩ where
+noncomputable def Lfun : AdicSeries 𝒪[K] →+*  𝓀[K]⸨X⸩ where
   toFun f := {
     coeff n := Ideal.Quotient.mk _ (f.coeff n)
     isPWO_support' := sorry
@@ -600,7 +661,7 @@ lemma Ker_lemma2 (f : AdicSeries 𝒪[K]) : Lfun f ≠ 0 ↔ ‖f‖ = 1 := by
   have : ∃ n , (Lfun f).coeff n ≠ 0 := by
     refine forall_imp_iff_exists_imp.mp fun t => ?_
     have : Lfun f = 0 := by ext n ; simp[t]
-    exact Ne.elim h1 this
+    exact False.elim (h1 this)
   choose n hn using this
   simp[Lfun] at hn
   rw[← ((PadicField.isUnit_iff K).mp ((IsLocalRing.residue_ne_zero_iff_isUnit (f.coeff n)).mp
@@ -625,7 +686,7 @@ lemma Ker_lemma2 (f : AdicSeries 𝒪[K]) : Lfun f ≠ 0 ↔ ‖f‖ = 1 := by
         simp at ha
         simp[ha] at n1
         rw[n1] at this
-        exact Ne.elim (fun a ↦ this (Units.isUnit t1)) h2
+        exact False.elim (this (Units.isUnit t1))
       have : t1 * ϖ ^ u = (t1 * ϖ ^ (u - 1)) * ϖ := by
         have : u = (u - 1) + 1 := by exact (Nat.sub_eq_iff_eq_add this).mp rfl
         nth_rw 1 [this]
@@ -638,8 +699,8 @@ lemma Ker_lemma2 (f : AdicSeries 𝒪[K]) : Lfun f ≠ 0 ↔ ‖f‖ = 1 := by
       simp at j2
       simp[j2]
     rw[h2] at this
-    exact Ne.elim (fun a ↦  hϖ.not_isUnit ((PadicField.isUnit_iff K).mpr (le_antisymm_iff.mpr ⟨PadicField.val_int_le_one
-      _ _ , this⟩))) h2
+    exact False.elim (hϖ.not_isUnit ((PadicField.isUnit_iff K).mpr
+      (le_antisymm_iff.mpr ⟨PadicField.val_int_le_one _ _, this⟩)))
   exact HahnSeries.support_nonempty_iff.mp this
 
 lemma AdicSerieslift (f : AdicSeries 𝒪[K]) (hf : f ≠ 0) :
@@ -667,7 +728,7 @@ lemma AdicSerieslift (f : AdicSeries 𝒪[K]) (hf : f ≠ 0) :
     by_contra h
     simp at h
     have : f = 0 := by ext n ; simp[h]
-    exact Ne.elim hf this
+    exact False.elim (hf this)
   have : ∃ n : f.1.support , l1 n = iInf l1  :=  by
     refine csInf_mem (Set.range_nonempty fun i ↦ l1 i)
   obtain ⟨k, hk⟩ := this
@@ -688,14 +749,14 @@ instance : NoZeroDivisors (AdicSeries 𝒪[K]) where
     rcases this with j1 | j2
     rcases j1 with j3 | j4
     simp[j3] at hf1
-    exact Ne.elim ha.1 hf1
+    exact False.elim (ha.1 hf1)
     simp[j4] at hf2
-    exact Ne.elim ha.2 hf2
+    exact False.elim (ha.2 hf2)
     have : Lfun (f1 * f2) = 0 := by exact (TwoSidedIdeal.mem_ker Lfun).mp (congrArg (⇑Lfun) j2)
     simp at this
     rcases this with j1 | j2
-    exact Ne.elim ((Ker_lemma2 f1).mpr ht1) j1
-    exact Ne.elim ((Ker_lemma2 f2).mpr ht2) j2
+    exact False.elim (((Ker_lemma2 f1).mpr ht1) j1)
+    exact False.elim (((Ker_lemma2 f2).mpr ht2) j2)
 
 
 
@@ -745,7 +806,7 @@ lemma single_mul_comp  {x g : 𝒪[K]⟦X⟧} (hg1 : PowerSeries.constantCoeff g
       refine Int.add_nonneg_iff_neg_le'.mp ?_
       refine Int.add_nonneg ?_ j1
       exact Int.natCast_nonneg i
-    refine False.elim (Ne.elim (fun a ↦ this j) hg1)
+    omega
   simp[v]
   simp at j2
   have := ToPS_nle_zero_equal j2 x
@@ -779,7 +840,9 @@ lemma single_mul_comp  {x g : 𝒪[K]⟦X⟧} (hg1 : PowerSeries.constantCoeff g
     have : - (b : ℤ) ≤ y := by
       rw[Int.eq_neg_natAbs_of_nonpos (Int.le_of_lt j2)]
       refine Int.neg_le_neg (Int.ofNat_le.mpr hb)
-    simp[this]
+    simp [this]
+    intro h
+    omega
   nth_rw 1 [this, ← Finset.sum_range_reflect _ y.natAbs]
   refine Finset.sum_congr rfl fun t lt => ?_
   simp only [Algebra.mul_smul_comm]
@@ -1200,7 +1263,9 @@ noncomputable def G_action : (ℤ_[p])ˣ  →* ((AdicSeries 𝒪[K]) →ₐ[𝒪
   toFun r := LMap _ (IsUnit.ne_zero (Units.isUnit r))
   map_one' :=by
     simp[LMap]
-    have : PowerSeries.binomialSeries (𝒪[K]) (1 : ℤ_[p]) - 1 = PowerSeries.X := by sorry
+    have : PowerSeries.binomialSeries (𝒪[K]) (1 : ℤ_[p]) - 1 = PowerSeries.X := by
+      simpa using congrArg (fun f : 𝒪[K]⟦X⟧ => f - 1)
+        (PowerSeries.binomialSeries_nat (R := ℤ_[p]) (A := 𝒪[K]) 1)
     simp[this, Comp_X]
     rfl
   map_mul' x y  := by

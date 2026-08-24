@@ -7,9 +7,11 @@ import Mathlib.Algebra.Group.Support
 import Mathlib.Algebra.Order.Monoid.Unbundled.WithTop
 import Mathlib.Order.WellFoundedSet
 import Mathlib.Algebra.Group.ForwardDiff
+import Mathlib.Data.Set.MulAntidiagonal
 import Mathlib.Analysis.Normed.Group.Ultra
 import Mathlib.NumberTheory.Padics.ProperSpace
 import Mathlib.RingTheory.Binomial
+import Mathlib.RingTheory.PowerSeries.Basic
 import Mathlib.Topology.Algebra.InfiniteSum.Nonarchimedean
 import Mathlib.Topology.Algebra.Polynomial
 import Mathlib.Topology.ContinuousMap.ZeroAtInfty
@@ -33,7 +35,7 @@ import PadicFunctionalAnalysis.PadicField
 
 
 open Finset Function Filter Metric PowerSeries Polynomial
-open ValuativeRel Valued.integer
+open ValuativeRel
 
 open scoped WithZero
 noncomputable section
@@ -154,8 +156,10 @@ variable {K : Type*}[NormedCommRing K]
 
 instance : Add (AdicSeries K) where
   add x y :=
-    { coeff := x.coeff + y.coeff
-      Zero_AtBot' := by simpa only [add_zero] using (Zero_AtBot' x).add (Zero_AtBot' _)
+    { coeff := fun n => x.coeff n + y.coeff n
+      Zero_AtBot' := by
+        change Tendsto (fun n => x.coeff n + y.coeff n) atBot (nhds 0)
+        simpa only [add_zero] using (Zero_AtBot' x).add (Zero_AtBot' y)
  }
 
 instance : AddMonoid (AdicSeries K) where
@@ -255,13 +259,15 @@ instance {K : Type*} [NormedCommRing K] : AddCommGroup (AdicSeries K) :=
 section Mul
 
 variable (p : ℕ) [hp : Fact (Nat.Prime p)] (K : Type*)
-[NontriviallyNormedField K] [Algebra ℚ_[p] K] [NormEqRing ℚ_[p] K]
-[IsUltrametricDist K]
+variable [NontriviallyNormedField K] [Algebra ℚ_[p] K] [NormEqRing ℚ_[p] K]
+variable [IsUltrametricDist K]
 
 instance : SMul 𝒪[K] (AdicSeries 𝒪[K]) :=
   ⟨fun r x =>
-    { coeff := r • x.coeff
-      Zero_AtBot' :=by simpa [smul_zero] using (Zero_AtBot' x).const_smul r
+    { coeff := fun n => r • x.coeff n
+      Zero_AtBot' := by
+        change Tendsto (fun n => r • x.coeff n) atBot (nhds 0)
+        simpa only [smul_zero] using (Zero_AtBot' x).const_smul r
          }⟩
 
 @[simp]
@@ -298,8 +304,10 @@ instance : Module 𝒪[K] (AdicSeries 𝒪[K]) where
 
 instance : SMul ℤ_[p] (AdicSeries 𝒪[K]) :=
   ⟨fun r x =>
-    { coeff := r • x.coeff
-      Zero_AtBot' :=by simpa [smul_zero] using (Zero_AtBot' x).const_smul r
+    { coeff := fun n => r • x.coeff n
+      Zero_AtBot' := by
+        change Tendsto (fun n => r • x.coeff n) atBot (nhds 0)
+        simpa only [smul_zero] using (Zero_AtBot' x).const_smul r
          }⟩
 
 @[simp]
@@ -375,7 +383,6 @@ theorem AdicSeries_eq_zero_iff {s}: norm_mk _ s  = (0 : BoundedContinuousFunctio
  ↔ s = 0 :=by
   constructor
   intro h1
-  simp only at h1
   ext n
   simp only [← AdicSeries_norm_mk, h1, BoundedContinuousFunction.coe_zero, Pi.ofNat_apply,
     AdicSeries_zero]
@@ -469,7 +476,7 @@ theorem single_zero_one  : single 0 (1:𝒪[K]) = 1 :=
 
 instance : Mul (AdicSeries 𝒪[K]) where
   mul x y:={
-    coeff n:= ∑' a : (Set.addAntidiagonal ⊤ ⊤ n) , x.coeff a.1.1 * y.coeff a.1.2
+    coeff n:= ∑' a : (Set.antidiagonal ⊤ ⊤ n) , x.coeff a.1.1 * y.coeff a.1.2
     Zero_AtBot' :=by
       rcases (Or.symm (lt_or_eq_of_le (norm_nonneg (norm_mk _ x)))) with l1|l2
       have l1:=id (Eq.symm l1)
@@ -505,7 +512,7 @@ instance : Mul (AdicSeries 𝒪[K]) where
 @[simp]
 theorem coeff_mul {x y : (AdicSeries 𝒪[K])} {a} :
     (x * y).coeff a =
-    ∑' a :(Set.addAntidiagonal ⊤ ⊤ a) , x.coeff a.1.1* y.coeff a.1.2:=
+    ∑' a :(Set.antidiagonal ⊤ ⊤ a) , x.coeff a.1.1* y.coeff a.1.2:=
   rfl
 
 @[simp]
@@ -514,7 +521,7 @@ theorem coeff_mul_comm {x y : (AdicSeries 𝒪[K])} {a} :
     simp only[coeff_mul]
     refine Equiv.tsum_eq_tsum_of_support ?_ fun s ↦ ?_
     refine Set.BijOn.equiv (fun n =>(⟨⟨n.1.2,n.1.1⟩,⟨trivial,⟨trivial, by simpa [add_comm] using n.2.2⟩⟩⟩
-    :(Set.univ.addAntidiagonal Set.univ a))) ?_
+    :(Set.univ.antidiagonal Set.univ a))) ?_
     constructor
     · intro s hs
       simp at hs
@@ -522,8 +529,9 @@ theorem coeff_mul_comm {x y : (AdicSeries 𝒪[K])} {a} :
       exact id (And.symm hs)
     constructor
     · intro a ha b sb ns
-      simp_all
-      refine Set.AddAntidiagonal.eq_of_snd_eq_snd ns.1
+      apply Subtype.ext
+      have h : (a.1.2, a.1.1) = (b.1.2, b.1.1) := congrArg Subtype.val ns
+      exact Prod.ext (congrArg Prod.snd h) (congrArg Prod.fst h)
     intro t hs
     simp_all
     use t.1.2
@@ -542,10 +550,10 @@ theorem coeff_single_mul_add {r : 𝒪[K]} {a b} {x: (AdicSeries 𝒪[K])}
   unfold single Pi.single Function.update
   simp only [ eq_rec_constant, Pi.zero_apply, dite_eq_ite, ZeroHom.coe_mk,
   ite_mul, zero_mul,Set.top_eq_univ]
-  have :Function.support  (fun a : (Set.univ.addAntidiagonal Set.univ (a+b)) ↦
+  have :Function.support  (fun a : (Set.univ.antidiagonal Set.univ (a+b)) ↦
    if a.1.1 = b then (r * x.coeff a.1.2) else 0)  ⊆ ({(⟨⟨b,a⟩,⟨trivial,⟨trivial, Int.add_comm _ _⟩⟩⟩
-    :(Set.univ.addAntidiagonal Set.univ (a+b))) }  : Finset
-    (Set.univ.addAntidiagonal Set.univ (a+b))) :=by
+    :(Set.univ.antidiagonal Set.univ (a+b))) }  : Finset
+    (Set.univ.antidiagonal Set.univ (a+b))) :=by
       intro c hc
       simp_all
       refine Set.AddAntidiagonal.eq_of_fst_eq_fst (by simpa using hc.1)
@@ -589,7 +597,7 @@ theorem single_mul {r s : 𝒪[K]} {a b} :
   refine Subtype.ext_iff.mp ?_
   simp
   calc
-   _= ∑ a_1 ∈ ({(⟨⟨a,b⟩,⟨by simp,⟨by simp,rfl⟩⟩⟩ : (Set.addAntidiagonal ⊤ ⊤ (a + b)))} : Finset _) ,
+   _= ∑ a_1 ∈ ({(⟨⟨a,b⟩,⟨by simp,⟨by simp,rfl⟩⟩⟩ : (Set.antidiagonal ⊤ ⊤ (a + b)))} : Finset _) ,
      ((single a) r).coeff (a_1).1.1 * ((single b) s).coeff (a_1).1.2 := by
      refine tsum_eq_sum' (α := 𝒪[K]) ?_
      intro n sn
@@ -603,8 +611,8 @@ theorem single_mul {r s : 𝒪[K]} {a b} :
   simp only [coeff_single_of_ne l2]
   simp
   calc
-   (∑' a_1 :(Set.addAntidiagonal ⊤ ⊤ n) , ((single a) r).coeff (a_1).1.1 * ((single b) s).coeff (a_1).1.2)
-     = ∑' a :(Set.addAntidiagonal ⊤ ⊤ n) , 0 :=by
+   (∑' a_1 :(Set.antidiagonal ⊤ ⊤ n) , ((single a) r).coeff (a_1).1.1 * ((single b) s).coeff (a_1).1.2)
+     = ∑' a :(Set.antidiagonal ⊤ ⊤ n) , 0 :=by
       refine tsum_congr ?_
       intro c
       simp only [Set.top_eq_univ, mul_eq_zero]
@@ -624,9 +632,9 @@ theorem single_mul {r s : 𝒪[K]} {a b} :
 variable [CompleteSpace K]
 
 lemma Summable_of_addAntidiagonal (n : ℤ) {f g : ℤ → 𝒪[K]} (hf : Tendsto f atBot (nhds 0))
-(hg : Tendsto g atBot (nhds 0)) : Summable (fun a : (Set.univ.addAntidiagonal Set.univ n) ↦ f a.val.1 * g a.val.2) := by
-  let e : ℤ ≃ (Set.univ.addAntidiagonal Set.univ n) :=
-  { toFun := fun x₀ ↦ (⟨(x₀, n - x₀),by simp only [Set.mem_addAntidiagonal, Set.mem_univ, add_sub_cancel, and_self] ⟩ :(Set.univ.addAntidiagonal Set.univ n) ),
+(hg : Tendsto g atBot (nhds 0)) : Summable (fun a : (Set.univ.antidiagonal Set.univ n) ↦ f a.val.1 * g a.val.2) := by
+  let e : ℤ ≃ (Set.univ.antidiagonal Set.univ n) :=
+  { toFun := fun x₀ ↦ (⟨(x₀, n - x₀),by simp only [Set.mem_antidiagonal, Set.mem_univ, add_sub_cancel, and_self] ⟩ :(Set.univ.antidiagonal Set.univ n) ),
     invFun := fun pair_in_S ↦ pair_in_S.val.1,
     left_inv := fun x₀ ↦ by simp,
     right_inv := fun pair_in_S ↦ by
@@ -637,7 +645,7 @@ lemma Summable_of_addAntidiagonal (n : ℤ) {f g : ℤ → 𝒪[K]} (hf : Tendst
       rw[← l3]
       simp only [add_sub_cancel_left]}
   rw [←  Equiv.summable_iff e ]
-  have: (fun a : (Set.univ.addAntidiagonal Set.univ n) ↦ f a.val.1 * g a.val.2) ∘ e =
+  have: (fun a : (Set.univ.antidiagonal Set.univ n) ↦ f a.val.1 * g a.val.2) ∘ e =
   (fun (x₀ : ℤ) => f x₀ * g (n - x₀)) :=by
    unfold e
    ext n
@@ -700,10 +708,139 @@ theorem right_distrib : ∀ (x y z : AdicSeries 𝒪[K]),
   (x + y) * z = x * z + y * z := RightDistribClass.right_distrib
 
 
---this is so difficult T T
+private def intEquivAntidiagonal (n : ℤ) :
+    ℤ ≃ (Set.univ.antidiagonal Set.univ n) where
+  toFun i := ⟨(i, n - i), by
+    simp only [Set.mem_antidiagonal, Set.mem_univ, add_sub_cancel, and_self]⟩
+  invFun a := a.1.1
+  left_inv i := rfl
+  right_inv a := by
+    apply Subtype.ext
+    rcases a with ⟨⟨i, j⟩, hij⟩
+    simp only [Prod.mk.injEq, true_and]
+    simp at hij
+    rw [← hij]
+    simp only [add_sub_cancel_left]
+
+private lemma summable_coeff_mul (x y : AdicSeries 𝒪[K]) (n : ℤ) :
+    Summable (fun i : ℤ => x.coeff i * y.coeff (n - i)) := by
+  let e := intEquivAntidiagonal n
+  have h := Summable_of_addAntidiagonal K n x.2 y.2
+  have heq :
+      (fun a : (Set.univ.antidiagonal Set.univ n) =>
+        x.coeff a.1.1 * y.coeff a.1.2) ∘ e =
+        fun i : ℤ => x.coeff i * y.coeff (n - i) := rfl
+  rw [← heq]
+  exact (Equiv.summable_iff e).mpr h
+
+private lemma coeff_mul_eq_tsum (x y : AdicSeries 𝒪[K]) (n : ℤ) :
+    (x * y).coeff n = ∑' i : ℤ, x.coeff i * y.coeff (n - i) := by
+  rw [coeff_mul]
+  let e := intEquivAntidiagonal n
+  exact (e.tsum_eq (fun a : (Set.univ.antidiagonal Set.univ n) =>
+    x.coeff a.1.1 * y.coeff a.1.2)).symm
+
+private lemma summable_assoc_coeff (x y z : AdicSeries 𝒪[K]) (n : ℤ) :
+    Summable (Function.uncurry fun a i : ℤ =>
+      (x.coeff i * y.coeff (a - i)) * z.coeff (n - a)) := by
+  rw [summable_iff_vanishing_norm]
+  intro ε hε
+  have hx := x.2
+  have hy := y.2
+  have hz := z.2
+  rw [NormedAddCommGroup.tendsto_atBot] at hx hy hz
+  obtain ⟨Nx, hNx⟩ := hx ε hε
+  obtain ⟨Ny, hNy⟩ := hy ε hε
+  obtain ⟨Nz, hNz⟩ := hz ε hε
+  let core : Finset (ℤ × ℤ) :=
+    (Ioc (Nx + Ny) (n - Nz)).product (Ioc Nx (n - Nz - Ny))
+  refine ⟨core, fun t ht => ?_⟩
+  rcases t.eq_empty_or_nonempty with hzero | htne
+  · rw [hzero]
+    simpa only [sum_empty, norm_zero] using hε
+  · apply IsUltrametricDist.Nonarchimedean htne
+    intro q hq
+    have hqcore : q ∉ core := (Finset.disjoint_left.mp ht) hq
+    have hsmall : q.2 ≤ Nx ∨ q.1 - q.2 ≤ Ny ∨ n - q.1 ≤ Nz := by
+      by_contra hs
+      simp only [not_or, not_le] at hs
+      apply hqcore
+      change q ∈ (Ioc (Nx + Ny) (n - Nz)).product
+        (Ioc Nx (n - Nz - Ny))
+      apply Finset.mem_product.mpr
+      constructor <;> simp only [mem_Ioc] <;> omega
+    change ‖(x.coeff q.2 * y.coeff (q.1 - q.2)) * z.coeff (n - q.1)‖ < ε
+    rw [norm_mul, norm_mul]
+    rcases hsmall with hi | hj | hk
+    · calc
+        ‖x.coeff q.2‖ * ‖y.coeff (q.1 - q.2)‖ * ‖z.coeff (n - q.1)‖
+            ≤ ‖x.coeff q.2‖ * 1 * 1 := by
+              gcongr
+              · exact PadicField.val_int_le_one K _
+              · exact PadicField.val_int_le_one K _
+        _ = ‖x.coeff q.2‖ := by ring
+        _ < ε := by simpa only [sub_zero] using hNx _ hi
+    · calc
+        ‖x.coeff q.2‖ * ‖y.coeff (q.1 - q.2)‖ * ‖z.coeff (n - q.1)‖
+            ≤ 1 * ‖y.coeff (q.1 - q.2)‖ * 1 := by
+              gcongr
+              · exact PadicField.val_int_le_one K _
+              · exact PadicField.val_int_le_one K _
+        _ = ‖y.coeff (q.1 - q.2)‖ := by ring
+        _ < ε := by simpa only [sub_zero] using hNy _ hj
+    · calc
+        ‖x.coeff q.2‖ * ‖y.coeff (q.1 - q.2)‖ * ‖z.coeff (n - q.1)‖
+            ≤ 1 * 1 * ‖z.coeff (n - q.1)‖ := by
+              gcongr
+              · exact PadicField.val_int_le_one K _
+              · exact PadicField.val_int_le_one K _
+        _ = ‖z.coeff (n - q.1)‖ := by ring
+        _ < ε := by simpa only [sub_zero] using hNz _ hk
+
 private theorem mul_assoc' (x y z : AdicSeries 𝒪[K]) :
     x * y * z = x * (y * z) := by
-  sorry
+  ext n
+  rw [coeff_mul_eq_tsum K (x * y) z n, coeff_mul_eq_tsum K x (y * z) n]
+  refine SetLike.coe_eq_coe.mpr ?_
+  calc
+    ∑' a : ℤ, (x * y).coeff a * z.coeff (n - a) =
+        ∑' a : ℤ, (∑' i : ℤ, x.coeff i * y.coeff (a - i)) *
+          z.coeff (n - a) := by
+            apply tsum_congr
+            intro a
+            rw [coeff_mul_eq_tsum K x y a]
+    _ = ∑' a : ℤ, ∑' i : ℤ,
+          (x.coeff i * y.coeff (a - i)) * z.coeff (n - a) := by
+            apply tsum_congr
+            intro a
+            exact (summable_coeff_mul K x y a).tsum_mul_right _ |>.symm
+    _ = ∑' i : ℤ, ∑' a : ℤ,
+          (x.coeff i * y.coeff (a - i)) * z.coeff (n - a) :=
+            (summable_assoc_coeff K x y z n).tsum_comm.symm
+    _ = ∑' i : ℤ, x.coeff i *
+          (∑' j : ℤ, y.coeff j * z.coeff (n - i - j)) := by
+            apply tsum_congr
+            intro i
+            calc
+              ∑' a : ℤ, (x.coeff i * y.coeff (a - i)) * z.coeff (n - a) =
+                  ∑' j : ℤ, (x.coeff i * y.coeff (j + i - i)) *
+                    z.coeff (n - (j + i)) :=
+                      ((Equiv.addRight i).tsum_eq fun a : ℤ =>
+                        (x.coeff i * y.coeff (a - i)) * z.coeff (n - a)).symm
+              _ = ∑' j : ℤ, x.coeff i *
+                    (y.coeff j * z.coeff (n - i - j)) := by
+                      apply tsum_congr
+                      intro j
+                      have hji : j + i - i = j := by omega
+                      have hnij : n - (j + i) = n - i - j := by omega
+                      rw [hji, hnij, mul_assoc]
+              _ = x.coeff i *
+                    (∑' j : ℤ, y.coeff j * z.coeff (n - i - j)) := by
+                      exact (summable_coeff_mul K y z (n - i)).tsum_mul_left _
+    _ = ∑' i : ℤ, x.coeff i * (y * z).coeff (n - i) := by
+            apply tsum_congr
+            intro i
+            rw [coeff_mul_eq_tsum K y z (n - i)]
 
 instance : NonUnitalNonAssocSemiring (AdicSeries 𝒪[K]) :=
   {
@@ -722,7 +859,8 @@ instance : NonAssocSemiring (AdicSeries 𝒪[K]) :=
   {
     one_mul := fun x => by
       ext n
-      simpa only [SetLike.coe_eq_coe] using (coeff_single_zero_mul K).trans (one_mul _)
+      rw [show (1 : AdicSeries 𝒪[K]) = single 0 1 by rfl]
+      exact congrArg Subtype.val ((coeff_single_zero_mul K).trans (one_mul _))
     mul_one := fun x => by
       ext n
       simp only [SetLike.coe_eq_coe]
@@ -787,28 +925,30 @@ instance :Algebra 𝒪[K] (AdicSeries 𝒪[K]) :=by
 
 @[simp]
 theorem Algebra_map_equiv {e : 𝒪[K]}: single 0 e =algebraMap _ _ e :=by
-  unfold algebraMap Algebra.algebraMap  instAlgebraSubtypeMemSubringIntegerValueGroupWithZeroValuation
-  simp only [RingHom.coe_mk, MonoidHom.coe_mk, OneHom.coe_mk]
+  rw [Algebra.algebraMap_eq_smul_one]
   ext n
   simp only [coeff_smul, coeff_one, smul_eq_mul, mul_ite, mul_one, mul_zero]
   refine Subtype.ext_iff.mp coeff_single
 
 instance :Algebra ℤ_[p] (AdicSeries 𝒪[K]) :=by
   refine Algebra.ofModule ?_ ?_
-  sorry
-  sorry
+  intro a b c
+  ext n
+  simp only [coeff_mul, Set.top_eq_univ, coeff_smul', Algebra.smul_mul_assoc]
+  refine Subtype.ext_iff.mp ?_
+  exact Summable.tsum_const_smul a (Summable_of_addAntidiagonal _ n b.2 c.2)
+  intro a b c
+  ext n
+  simp only [coeff_mul, Set.top_eq_univ, coeff_smul', Algebra.mul_smul_comm]
+  refine Subtype.ext_iff.mp ?_
+  exact Summable.tsum_const_smul a (Summable_of_addAntidiagonal _ n b.2 c.2)
 
 @[simp]
 theorem Algebra_map_equiv_Z_p {e : ℤ_[p]}: single 0 (algebraMap _ 𝒪[K] e) =algebraMap _ _ e :=by
-  unfold algebraMap Algebra.algebraMap PadicField.instAlgebraPadicIntSubtypeMemSubringIntegerValueGroupWithZeroValuation_padicFunctionalAnalysis
-   instAlgebraPadicIntSubtypeMemSubringIntegerValueGroupWithZeroValuation
-  simp only [RingHom.coe_mk, MonoidHom.coe_mk, OneHom.coe_mk]
+  rw [Algebra.algebraMap_eq_smul_one (R := ℤ_[p]) (A := AdicSeries 𝒪[K]) e]
   ext n
-  refine Subtype.ext_iff.mp ?_
-  simp [single, Pi.single ,Function.update , coeff_smul', coeff_one, smul_ite, smul_zero]
-  refine ite_congr rfl (fun s => ?_) (congrFun rfl)
-  refine Subtype.ext ?_
-  sorry
+  simp only [coeff_single, coeff_smul', coeff_one]
+  by_cases hn : n = 0 <;> simp [hn, Algebra.smul_def]
 
 
 @[simp]
@@ -834,8 +974,8 @@ end Mul
 section PowerSeriesEmbadding
 
 variable (p : ℕ) [hp : Fact (Nat.Prime p)] (K : Type*)
-[NontriviallyNormedField K] [Algebra ℚ_[p] K] [NormEqRing ℚ_[p] K]
-[IsUltrametricDist K]
+variable [NontriviallyNormedField K] [Algebra ℚ_[p] K] [NormEqRing ℚ_[p] K]
+variable [IsUltrametricDist K]
 
 
 @[simp]
@@ -888,7 +1028,7 @@ def PowerSeriesEmbadding : 𝒪[K]⟦X⟧ →ₐ[𝒪[K]] AdicSeries 𝒪[K] whe
     rcases (Decidable.em (n < 0)) with h1|h2
     simp only [h1, ↓reduceIte, coeff_mul, mul_ite, mul_zero, ite_mul, zero_mul]
     refine Subtype.ext_iff.mp ?_
-    rw[← tsum_zero (α := 𝒪[K]) (β:=(Set.addAntidiagonal ⊤ ⊤ n))]
+    rw[← tsum_zero (α := 𝒪[K]) (β:=(Set.antidiagonal ⊤ ⊤ n))]
     refine tsum_congr fun s => ?_
     have: s.1.1+s.1.2<0 := by
      rw[s.2.2.2]
@@ -899,12 +1039,12 @@ def PowerSeriesEmbadding : 𝒪[K]⟦X⟧ →ₐ[𝒪[K]] AdicSeries 𝒪[K] whe
     simp only [Set.top_eq_univ, j2, ↓reduceIte, tsum_zero]
     refine Subtype.ext_iff.mp ?_
     simp[h2,PowerSeries.coeff_mul]
-    have(a : ℤ × ℤ): Decidable  (a ∈ (Set.addAntidiagonal ⊤ ⊤ n)) :=Classical.propDecidable
-     (a ∈ (Set.addAntidiagonal ⊤ ⊤ n))
-    have l1 :  ∑' ( a : (Set.addAntidiagonal ⊤ ⊤ n) ),(if a.1.2 < 0 then 0
+    have(a : ℤ × ℤ): Decidable  (a ∈ (Set.antidiagonal ⊤ ⊤ n)) :=Classical.propDecidable
+     (a ∈ (Set.antidiagonal ⊤ ⊤ n))
+    have l1 :  ∑' ( a : (Set.antidiagonal ⊤ ⊤ n) ),(if a.1.2 < 0 then 0
        else if a.1.1 < 0 then (0 : 𝒪[K]) else ((PowerSeries.coeff a.1.1.natAbs) f
         *(PowerSeries.coeff a.1.2.natAbs) ↑g)) =∑' (a : ℤ× ℤ),( if a.1 < 0 then 0 else if a.2 < 0 then 0 else
-        if a ∈ (Set.addAntidiagonal ⊤ ⊤ n) then ((PowerSeries.coeff a.1.natAbs) f
+        if a ∈ (Set.antidiagonal ⊤ ⊤ n) then ((PowerSeries.coeff a.1.natAbs) f
         *(PowerSeries.coeff a.2.natAbs) g) else (0 : 𝒪[K])) :=by
         refine Equiv.tsum_eq_tsum_of_support ?_ fun x ↦ ?_
         refine Set.BijOn.equiv (fun x => x.1) ?_
@@ -912,7 +1052,7 @@ def PowerSeriesEmbadding : 𝒪[K]⟦X⟧ →ₐ[𝒪[K]] AdicSeries 𝒪[K] whe
           · intro a fa
             simp only [Set.top_eq_univ, mem_support, ne_eq, ite_eq_left_iff, not_lt, mul_eq_zero,
               Classical.not_imp, not_or] at fa
-            simp only [Set.top_eq_univ, Set.mem_addAntidiagonal, Set.mem_univ, true_and,
+            simp only [Set.top_eq_univ, Set.mem_antidiagonal, Set.mem_univ, true_and,
               mem_support, ne_eq, ite_eq_left_iff, not_lt, ite_eq_right_iff, mul_eq_zero,
               Classical.not_imp, not_or]
             exact ⟨fa.2.1,⟨fa.1,⟨a.2.2.2,fa.2.2⟩⟩⟩
@@ -921,32 +1061,32 @@ def PowerSeriesEmbadding : 𝒪[K]⟦X⟧ →ₐ[𝒪[K]] AdicSeries 𝒪[K] whe
             · intro a ha
               simp only [Set.top_eq_univ, Set.mem_image, mem_support, ne_eq, ite_eq_left_iff,
                 not_lt, mul_eq_zero, Classical.not_imp, not_or, Subtype.exists,
-                Set.mem_addAntidiagonal, Set.mem_univ, true_and, exists_and_left, exists_prop,
+                Set.mem_antidiagonal, Set.mem_univ, true_and, exists_and_left, exists_prop,
                 exists_eq_right_right]
-              simp only [Set.top_eq_univ, Set.mem_addAntidiagonal, Set.mem_univ, true_and,
+              simp only [Set.top_eq_univ, Set.mem_antidiagonal, Set.mem_univ, true_and,
                 mem_support, ne_eq, ite_eq_left_iff, not_lt, ite_eq_right_iff, mul_eq_zero,
                 Classical.not_imp, not_or] at ha
               exact ⟨⟨ha.2.1,⟨ha.1,ha.2.2.2⟩⟩,ha.2.2.1⟩
         · unfold Set.BijOn.equiv
           rcases x with ⟨⟨x,j1⟩,j2⟩
-          simp only [Set.top_eq_univ, Set.mem_addAntidiagonal, Set.mem_univ, true_and] at j1
+          simp only [Set.top_eq_univ, Set.mem_antidiagonal, Set.mem_univ, true_and] at j1
           simp only [Set.top_eq_univ, mem_support, ne_eq, ite_eq_left_iff, mul_eq_zero,
             Classical.not_imp, not_or] at j2
-          simp only [Set.top_eq_univ, Set.mem_addAntidiagonal, Set.mem_univ,
+          simp only [Set.top_eq_univ, Set.mem_antidiagonal, Set.mem_univ,
             Equiv.ofBijective_apply, Set.MapsTo.val_restrict_apply, j2.2.1, ↓reduceIte, j2.1, j1,
             and_self]
     simp only [Set.top_eq_univ] at l1
     rw[l1]
     have:  ∑ p ∈ antidiagonal n.natAbs, (PowerSeries.coeff p.1) f * (PowerSeries.coeff p.2) g
-     = ∑ a ∈ addAntidiagonal ISPWO ISPWO (n.natAbs:ℤ), ( if a.1 < 0 then 0 else if a.2<0 then 0 else
-        if a ∈ (Set.addAntidiagonal ⊤ ⊤ n) then ((PowerSeries.coeff a.1.natAbs) f *(PowerSeries.coeff a.2.natAbs) g) else (0 : 𝒪[K]))  :=by
+     = ∑ a ∈ antidiagonal ISPWO ISPWO (n.natAbs:ℤ), ( if a.1 < 0 then 0 else if a.2<0 then 0 else
+        if a ∈ (Set.antidiagonal ⊤ ⊤ n) then ((PowerSeries.coeff a.1.natAbs) f *(PowerSeries.coeff a.2.natAbs) g) else (0 : 𝒪[K]))  :=by
           refine sum_bij' (fun a ha ↦ ⟨a.1,a.2⟩ ) (fun a ha ↦ ⟨a.1.natAbs,a.2.natAbs⟩ )
            (fun a ha ↦ ?_) (fun a ha ↦ ?_) (fun a ha ↦ ?_) (fun a ha ↦ ?_) (fun a ha ↦ ?_)
-          simp only [ge_iff_le, mem_addAntidiagonal, Set.mem_setOf_eq, Nat.cast_nonneg, true_and]
-          simp only [mem_antidiagonal] at ha
+          simp only [ge_iff_le, Finset.mem_antidiagonal, Set.mem_setOf_eq, Nat.cast_nonneg, true_and]
+          simp only [HasAntidiagonal.mem_antidiagonal] at ha
           rw[← ha,Nat.cast_add]
-          simp only [ge_iff_le, Int.natCast_natAbs, mem_addAntidiagonal, Set.mem_setOf_eq] at ha
-          simp only [mem_antidiagonal]
+          simp only [ge_iff_le, Int.natCast_natAbs, Finset.mem_antidiagonal, Set.mem_setOf_eq] at ha
+          simp only [HasAntidiagonal.mem_antidiagonal]
           refine Int.ofNat_inj.mp ?_
           simp only [Nat.cast_add,Int.natAbs_of_nonneg ha.1,Int.natAbs_of_nonneg ha.2.1,ha.2.2,Int.natCast_natAbs]
           refine Prod.ext_iff.mpr ?_
@@ -954,7 +1094,7 @@ def PowerSeriesEmbadding : 𝒪[K]⟦X⟧ →ₐ[𝒪[K]] AdicSeries 𝒪[K] whe
           simp
           simp
           simp only
-          simp only [ge_iff_le, mem_addAntidiagonal, Set.mem_setOf_eq] at ha
+          simp only [ge_iff_le, Finset.mem_antidiagonal, Set.mem_setOf_eq] at ha
           refine Prod.ext_iff.mpr ⟨?_,?_⟩
           simp only
           refine Int.natAbs_of_nonneg ha.1
@@ -965,9 +1105,9 @@ def PowerSeriesEmbadding : 𝒪[K]⟦X⟧ →ₐ[𝒪[K]] AdicSeries 𝒪[K] whe
             Int.cast_abs, Int.cast_eq, abs_eq_self, (Int.not_lt.mp h2)]
     rw[this]
     refine Eq.symm (tsum_eq_sum' fun s sg => ?_)
-    simp only [Set.mem_addAntidiagonal, Set.mem_univ, true_and, mem_support, ne_eq,
+    simp only [Set.mem_antidiagonal, Set.mem_univ, true_and, mem_support, ne_eq,
       ite_eq_left_iff, not_lt, ite_eq_right_iff, mul_eq_zero, Classical.not_imp, not_or] at sg
-    simp only [ge_iff_le, Int.natCast_natAbs, mem_coe, mem_addAntidiagonal, Set.mem_setOf_eq]
+    simp only [ge_iff_le, Int.natCast_natAbs, mem_coe, Finset.mem_antidiagonal, Set.mem_setOf_eq]
     have :|n|=n :=by
      refine abs_of_nonneg ?_
      rw[← sg.2.2.1]
@@ -1003,7 +1143,8 @@ r • PowerSeriesEmbadding _ g := AlgHom.map_smul_of_tower (PowerSeriesEmbadding
 theorem Injective_Embadding :Function.Injective (PowerSeriesEmbadding K) :=by
   intro a1 a2 hab
   ext n
-  simpa[RingHom.coe_mk, MonoidHom.coe_mk, OneHom.coe_mk, Int.not_ofNat_neg n, ↓reduceIte,
+  simpa[PowerSeriesEmbadding, RingHom.coe_mk, MonoidHom.coe_mk, OneHom.coe_mk,
+    Int.not_ofNat_neg n, ↓reduceIte,
   ] using (congrFun (congrArg coeff hab) n)
 
 instance :Algebra 𝒪[K]⟦X⟧ (AdicSeries 𝒪[K]) :=RingHom.toAlgebra (PowerSeriesEmbadding K)
@@ -1025,15 +1166,18 @@ instance :IsScalarTower 𝒪[K] 𝒪[K]⟦X⟧ (AdicSeries 𝒪[K]) where
 
 instance : IsScalarTower ℤ_[p] 𝒪[K] (AdicSeries 𝒪[K]) where
   smul_assoc a b c:=by
-   sorry
+   ext n
+   refine Subtype.ext_iff.mp ?_
+   simp only [coeff_smul, coeff_smul', smul_assoc]
 
 end PowerSeriesEmbadding
 
 
 section Polymap
 
-variable (p : ℕ) [hp : Fact (Nat.Prime p)] (K : Type*) [NontriviallyNormedField K] [Algebra ℚ_[p] K] [NormEqRing ℚ_[p] K]
-[IsUltrametricDist K] [CompleteSpace K]
+variable (p : ℕ) [hp : Fact (Nat.Prime p)] (K : Type*)
+variable [NontriviallyNormedField K] [Algebra ℚ_[p] K] [NormEqRing ℚ_[p] K]
+variable [IsUltrametricDist K] [CompleteSpace K]
 
 instance : Algebra 𝒪[K][X] (AdicSeries 𝒪[K]) :=RingHom.toAlgebra ((PowerSeriesEmbadding K).toRingHom.comp
   Polynomial.coeToPowerSeries.ringHom)
@@ -1043,7 +1187,8 @@ instance : Coe 𝒪[K][X] (AdicSeries 𝒪[K]) := ⟨(PowerSeriesEmbadding K).to
 lemma Poly_Power_equiv (f : 𝒪[K][X]) : ((f : 𝒪[K]⟦X⟧) : (AdicSeries 𝒪[K])) =  f := by
   simp
 
-lemma Poly_smul_equiv (f : 𝒪[K][X]) (g : AdicSeries 𝒪[K]) : f • g = (f : (AdicSeries 𝒪[K])) * g := by sorry
+lemma Poly_smul_equiv (f : 𝒪[K][X]) (g : AdicSeries 𝒪[K]) : f • g = (f : (AdicSeries 𝒪[K])) * g := by
+  rfl
 
 end Polymap
 
